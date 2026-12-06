@@ -1,0 +1,168 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/models.dart';
+import '../../state/providers.dart';
+
+class FoodTab extends ConsumerWidget {
+  const FoodTab({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final targets = ref.watch(nutritionTargetsProvider);
+    final entries = ref.watch(foodProvider);
+    final now = DateTime.now();
+    final today = entries
+        .where((e) => e.date.year == now.year && e.date.month == now.month && e.date.day == now.day)
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    final cals = today.fold<int>(0, (s, e) => s + e.calories);
+    final protein = today.fold<double>(0, (s, e) => s + e.proteinG);
+
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        icon: const Icon(Icons.add),
+        label: const Text('Add food'),
+        onPressed: () => _addFood(context, ref),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        children: [
+          if (targets != null) ...[
+            if (targets.calories != null)
+              _Meter(label: 'Calories', value: cals.toDouble(), target: targets.calories!.toDouble(), unit: 'kcal'),
+            _Meter(label: 'Protein', value: protein, target: targets.proteinG.toDouble(), unit: 'g'),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(targets.note, style: Theme.of(context).textTheme.bodySmall),
+            ),
+          ],
+          const Divider(),
+          if (today.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('Nothing logged today yet.')),
+            ),
+          for (final e in today)
+            Dismissible(
+              key: ValueKey(e.id),
+              direction: DismissDirection.endToStart,
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 16),
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: const Icon(Icons.delete_outline),
+              ),
+              onDismissed: (_) => ref.read(foodProvider.notifier).remove(e.id),
+              child: ListTile(
+                title: Text(e.name),
+                subtitle: Text('${e.meal} · ${e.proteinG.toStringAsFixed(0)} g protein'),
+                trailing: Text('${e.calories} kcal'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _addFood(BuildContext context, WidgetRef ref) async {
+    final name = TextEditingController();
+    final cals = TextEditingController();
+    final protein = TextEditingController();
+    var meal = 'Breakfast';
+    final formKey = GlobalKey<FormState>();
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                Text('Add food', style: Theme.of(ctx).textTheme.titleLarge),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'Breakfast', label: Text('Breakfast')),
+                    ButtonSegment(value: 'Lunch', label: Text('Lunch')),
+                    ButtonSegment(value: 'Dinner', label: Text('Dinner')),
+                    ButtonSegment(value: 'Snack', label: Text('Snack')),
+                  ],
+                  selected: {meal},
+                  onSelectionChanged: (s) => setState(() => meal = s.first),
+                ),
+                TextFormField(
+                  controller: name,
+                  autofocus: true,
+                  decoration: const InputDecoration(labelText: 'What did you eat?'),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a food' : null,
+                ),
+                TextFormField(
+                  controller: cals,
+                  decoration: const InputDecoration(labelText: 'Calories (kcal)'),
+                  keyboardType: TextInputType.number,
+                  validator: (v) => int.tryParse(v ?? '') == null ? 'Enter a number' : null,
+                ),
+                TextFormField(
+                  controller: protein,
+                  decoration: const InputDecoration(labelText: 'Protein (g), optional'),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () {
+                      if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
+                    },
+                    child: const Text('Save'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (ok == true) {
+      await ref.read(foodProvider.notifier).add(
+        FoodEntry(
+          id: uuid.v4(),
+          date: DateTime.now(),
+          name: name.text.trim(),
+          calories: int.parse(cals.text),
+          proteinG: double.tryParse(protein.text) ?? 0,
+          meal: meal,
+        ),
+      );
+    }
+  }
+}
+
+class _Meter extends StatelessWidget {
+  const _Meter({required this.label, required this.value, required this.target, required this.unit});
+  final String label;
+  final double value;
+  final double target;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$label: ${value.round()} of ${target.round()} $unit',
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          LinearProgressIndicator(value: pct, minHeight: 10, borderRadius: BorderRadius.circular(5)),
+        ],
+      ),
+    );
+  }
+}

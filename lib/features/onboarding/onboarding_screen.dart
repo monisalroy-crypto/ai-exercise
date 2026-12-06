@@ -1,0 +1,366 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/conditions.dart';
+import '../../domain/models.dart';
+import '../../domain/safety_screen.dart';
+import '../../state/providers.dart';
+import 'labels.dart';
+
+/// Step-by-step profile setup: basics, goal, safety screen, conditions.
+class OnboardingScreen extends ConsumerStatefulWidget {
+  const OnboardingScreen({super.key, this.editProfileId, this.addChild = false});
+
+  final String? editProfileId;
+  final bool addChild;
+
+  @override
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  int _step = 0;
+  final _formKey = GlobalKey<FormState>();
+
+  late String _id;
+  final _name = TextEditingController();
+  final _age = TextEditingController();
+  final _height = TextEditingController();
+  final _weight = TextEditingController();
+  final _custom = TextEditingController();
+  Sex _sex = Sex.female;
+  Goal _goal = Goal.generalFitness;
+  int _days = 3;
+  Set<Equipment> _equipment = {Equipment.none};
+  Map<String, bool> _safety = {};
+  Set<String> _conditions = {};
+  List<String> _customConditions = [];
+  Set<BodyArea> _physio = {};
+  bool _simple = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _id = uuid.v4();
+    final existing = widget.editProfileId == null
+        ? null
+        : ref.read(profilesProvider).where((p) => p.id == widget.editProfileId).firstOrNull;
+    if (existing != null) {
+      _id = existing.id;
+      _name.text = existing.name;
+      _age.text = '${existing.age}';
+      _height.text = existing.heightCm.toStringAsFixed(0);
+      _weight.text = existing.weightKg.toStringAsFixed(1);
+      _sex = existing.sex;
+      _goal = existing.goal;
+      _days = existing.daysPerWeek;
+      _equipment = {...existing.equipment};
+      _safety = {...existing.safetyAnswers};
+      _conditions = {...existing.conditionIds};
+      _customConditions = [...existing.customConditions];
+      _physio = {...existing.physioAreas};
+      _simple = existing.simpleMode;
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _age, _height, _weight, _custom]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _isEdit => widget.editProfileId != null;
+
+  Future<void> _finish() async {
+    final age = int.parse(_age.text);
+    final profile = Profile(
+      id: _id,
+      name: _name.text.trim(),
+      age: age,
+      sex: _sex,
+      heightCm: double.parse(_height.text),
+      weightKg: double.parse(_weight.text),
+      goal: _goal,
+      daysPerWeek: _days,
+      equipment: _equipment,
+      conditionIds: _conditions,
+      customConditions: _customConditions,
+      physioAreas: _physio,
+      safetyAnswers: _safety,
+      simpleMode: _simple || age < 13,
+      parentManaged: widget.addChild || age < 13,
+    );
+    await ref.read(profilesProvider.notifier).upsert(profile);
+    await ref.read(activeProfileIdProvider.notifier).set(profile.id);
+    if (mounted) context.go('/');
+  }
+
+  void _next() {
+    if (_step == 0 && !(_formKey.currentState?.validate() ?? false)) return;
+    if (_step < 3) {
+      setState(() => _step++);
+    } else {
+      _finish();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = _isEdit
+        ? 'Edit profile'
+        : widget.addChild
+        ? 'Add a child profile'
+        : 'Set up your profile';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title),
+        leading: _step > 0
+            ? IconButton(
+                tooltip: 'Back',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => setState(() => _step--),
+              )
+            : (context.canPop() ? const BackButton() : null),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            LinearProgressIndicator(value: (_step + 1) / 4),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: switch (_step) {
+                  0 => _basics(),
+                  1 => _goals(),
+                  2 => _safetyStep(),
+                  _ => _conditionsStep(),
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _next,
+                  child: Text(_step < 3 ? 'Next' : 'Build my plan'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _basics() {
+    String? number(String? v, double min, double max) {
+      final n = double.tryParse(v ?? '');
+      if (n == null || n < min || n > max) return 'Enter a number from ${min.toInt()} to ${max.toInt()}';
+      return null;
+    }
+
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 16,
+        children: [
+          Text('About you', style: Theme.of(context).textTheme.headlineSmall),
+          TextFormField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'Name'),
+            textCapitalization: TextCapitalization.words,
+            validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+          ),
+          TextFormField(
+            controller: _age,
+            decoration: const InputDecoration(labelText: 'Age'),
+            keyboardType: TextInputType.number,
+            validator: (v) => number(v, 5, 110),
+          ),
+          SegmentedButton<Sex>(
+            segments: const [
+              ButtonSegment(value: Sex.female, label: Text('Female')),
+              ButtonSegment(value: Sex.male, label: Text('Male')),
+              ButtonSegment(value: Sex.other, label: Text('Other')),
+            ],
+            selected: {_sex},
+            onSelectionChanged: (s) => setState(() => _sex = s.first),
+          ),
+          TextFormField(
+            controller: _height,
+            decoration: const InputDecoration(labelText: 'Height (cm)'),
+            keyboardType: TextInputType.number,
+            validator: (v) => number(v, 80, 230),
+          ),
+          TextFormField(
+            controller: _weight,
+            decoration: const InputDecoration(labelText: 'Weight (kg)'),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: (v) => number(v, 15, 300),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _goals() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Your goal', style: Theme.of(context).textTheme.headlineSmall),
+        RadioGroup<Goal>(
+          groupValue: _goal,
+          onChanged: (g) => setState(() => _goal = g!),
+          child: Column(
+            children: [
+              for (final g in Goal.values)
+                RadioListTile<Goal>(value: g, title: Text(goalLabel(g))),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Workout days per week: $_days', style: Theme.of(context).textTheme.titleMedium),
+        Slider(
+          value: _days.toDouble(),
+          min: 1,
+          max: 6,
+          divisions: 5,
+          label: '$_days',
+          onChanged: (v) => setState(() => _days = v.round()),
+        ),
+        const SizedBox(height: 16),
+        Text('Equipment you have', style: Theme.of(context).textTheme.titleMedium),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final e in Equipment.values.where((e) => e != Equipment.none))
+              FilterChip(
+                label: Text(equipmentLabel(e)),
+                selected: _equipment.contains(e),
+                onSelected: (on) => setState(() {
+                  on ? _equipment.add(e) : _equipment.remove(e);
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SwitchListTile(
+          title: const Text('Simple mode'),
+          subtitle: const Text('Bigger buttons and fewer choices. Good for children and older adults.'),
+          value: _simple,
+          onChanged: (v) => setState(() => _simple = v),
+        ),
+      ],
+    );
+  }
+
+  Widget _safetyStep() {
+    final result = evaluateSafety(_safety);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Health check', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 8),
+        const Text('Answer honestly. This keeps your plan safe. Your answers stay on this phone.'),
+        const SizedBox(height: 8),
+        for (final q in safetyQuestions)
+          SwitchListTile(
+            title: Text(q.text),
+            value: _safety[q.id] ?? false,
+            onChanged: (v) => setState(() => _safety[q.id] = v),
+          ),
+        if (result.anyYes)
+          Card(
+            color: Theme.of(context).colorScheme.errorContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(result.message),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _conditionsStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Conditions and injuries', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 8),
+        const Text('Pick anything that applies. We leave out exercises that could make it worse.'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final c in conditions)
+              FilterChip(
+                label: Text(c.label),
+                selected: _conditions.contains(c.id),
+                onSelected: (on) => setState(() {
+                  on ? _conditions.add(c.id) : _conditions.remove(c.id);
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _custom,
+          decoration: InputDecoration(
+            labelText: 'Something else? Type it here',
+            suffixIcon: IconButton(
+              tooltip: 'Add',
+              icon: const Icon(Icons.add),
+              onPressed: () {
+                final t = _custom.text.trim();
+                if (t.isEmpty) return;
+                setState(() {
+                  _customConditions.add(t);
+                  _custom.clear();
+                });
+              },
+            ),
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final c in _customConditions)
+              InputChip(
+                label: Text(c),
+                onDeleted: () => setState(() => _customConditions.remove(c)),
+              ),
+          ],
+        ),
+        if (_customConditions.isNotEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'We can\'t adjust the plan automatically for conditions you type. '
+              'Check with your doctor or physiotherapist which moves to avoid.',
+            ),
+          ),
+        const SizedBox(height: 16),
+        Text('Physiotherapy areas', style: Theme.of(context).textTheme.titleMedium),
+        const Text('Add daily physio moves for these areas.'),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final a in BodyArea.values)
+              FilterChip(
+                label: Text(areaLabel(a)),
+                selected: _physio.contains(a),
+                onSelected: (on) => setState(() {
+                  on ? _physio.add(a) : _physio.remove(a);
+                }),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}

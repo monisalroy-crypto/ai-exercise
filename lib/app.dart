@@ -1,0 +1,76 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/theme.dart';
+import 'domain/exercise_library.dart';
+import 'features/home/home_shell.dart';
+import 'features/library/exercise_detail_screen.dart';
+import 'features/library/library_screen.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'features/settings/settings_screen.dart';
+import 'features/workout/form_check_screen.dart';
+import 'features/workout/workout_session_screen.dart';
+import 'state/providers.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    initialLocation: '/',
+    redirect: (context, state) {
+      final hasProfile = ref.read(profilesProvider).isNotEmpty;
+      if (!hasProfile && state.matchedLocation != '/setup') return '/setup';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const HomeShell()),
+      GoRoute(
+        path: '/setup',
+        builder: (_, s) => OnboardingScreen(
+          editProfileId: s.uri.queryParameters['edit'],
+          addChild: s.uri.queryParameters['child'] == '1',
+        ),
+      ),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
+      GoRoute(
+        path: '/exercise/:id',
+        builder: (_, s) => ExerciseDetailScreen(exercise: exercisesById[s.pathParameters['id']]!),
+      ),
+      GoRoute(
+        path: '/form-check/:id',
+        builder: (_, s) => FormCheckScreen(exercise: exercisesById[s.pathParameters['id']]!),
+      ),
+      GoRoute(path: '/workout', builder: (_, _) => const WorkoutSessionScreen()),
+    ],
+  );
+});
+
+class AiExerciseApp extends ConsumerWidget {
+  const AiExerciseApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final router = ref.watch(routerProvider);
+    return MaterialApp.router(
+      title: 'AI Exercise',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: switch (settings.darkMode) {
+        null => ThemeMode.system,
+        true => ThemeMode.dark,
+        false => ThemeMode.light,
+      },
+      routerConfig: router,
+      builder: (context, child) {
+        if (!settings.largeText) return child!;
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1.3)),
+          child: child!,
+        );
+      },
+    );
+  }
+}

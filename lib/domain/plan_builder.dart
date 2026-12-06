@@ -1,0 +1,162 @@
+import 'conditions.dart';
+import 'exercise_library.dart';
+import 'models.dart';
+import 'safety_screen.dart';
+
+/// Builds a weekly plan from a profile. Pure function, so it is unit tested.
+class PlanBuilder {
+  PlanBuilder({List<Exercise>? library}) : library = library ?? exerciseLibrary;
+
+  final List<Exercise> library;
+
+  static const _workoutDayPatterns = <int, List<int>>{
+    1: [3],
+    2: [2, 5],
+    3: [1, 3, 5],
+    4: [1, 2, 4, 5],
+    5: [1, 2, 3, 5, 6],
+    6: [1, 2, 3, 4, 5, 6],
+  };
+
+  WeeklyPlan build(Profile p) {
+    final picked = p.conditionIds.map(conditionById).whereType<Condition>().toList();
+    final safety = evaluateSafety(p.safetyAnswers);
+    final gentle = safety.gentleOnly || picked.any((c) => c.gentleOnly);
+
+    final avoid = <Trait>{for (final c in picked) ...c.avoid};
+    final group = p.ageGroup;
+    if (group == AgeGroup.senior) avoid.addAll({Trait.highImpact, Trait.highIntensity});
+    if (group == AgeGroup.child) avoid.addAll({Trait.highIntensity, Trait.breathHoldRisk});
+    if (gentle) avoid.addAll({Trait.highImpact, Trait.highIntensity, Trait.breathHoldRisk});
+
+    final maxLevel = switch ((gentle, group, p.goal)) {
+      (true, _, _) => 1,
+      (_, AgeGroup.senior, _) => 1,
+      (_, _, Goal.mobilityAndPain) => 1,
+      (_, AgeGroup.child, _) => 2,
+      (_, _, Goal.buildStrength) => 3,
+      _ => 2,
+    };
+
+    bool allowed(Exercise e) =>
+        e.minAge <= p.age &&
+        e.traits.intersection(avoid).isEmpty &&
+        (e.equipment == Equipment.none ||
+            e.equipment == Equipment.chair ||
+            p.equipment.contains(e.equipment));
+
+    bool allowedAtLevel(Exercise e) => allowed(e) && e.level <= maxLevel;
+
+    Exercise? pickBest(List<String> idsHardestFirst) {
+      for (final id in idsHardestFirst) {
+        final e = exercisesById[id];
+        if (e != null && allowedAtLevel(e)) return e;
+      }
+      return null;
+    }
+
+    PlannedExercise dose(Exercise e) {
+      if (group == AgeGroup.child) {
+        return PlannedExercise(
+          e,
+          sets: e.sets > 2 ? 2 : e.sets,
+          reps: e.reps == null ? null : (e.reps! > 10 ? 10 : e.reps),
+          seconds: e.seconds == null ? null : (e.seconds! > 15 ? 15 : e.seconds),
+        );
+      }
+      return PlannedExercise(e);
+    }
+
+    final physioAreas = <BodyArea>{...p.physioAreas, for (final c in picked) ...c.suggestPhysio};
+    final physio = <PlannedExercise>[];
+    for (final area in BodyArea.values.where(physioAreas.contains)) {
+      final options = library
+          .where((e) => e.category == ExerciseCategory.physio && e.areas.contains(area))
+          .where(allowed)
+          .take(2);
+      for (final e in options) {
+        if (!physio.any((x) => x.exercise.id == e.id)) physio.add(dose(e));
+      }
+    }
+
+    final mobility = library
+        .where((e) => e.category == ExerciseCategory.mobility && allowed(e))
+        .toList();
+    final coolDown = mobility.take(3).map(dose).toList();
+
+    final warm = pickBest(['march', 'step_touch']);
+    final warmUp = [if (warm != null) dose(warm)];
+
+    final main = <PlannedExercise>[];
+    void add(Exercise? e) {
+      if (e != null && !main.any((x) => x.exercise.id == e.id)) main.add(dose(e));
+    }
+
+    if (p.goal == Goal.mobilityAndPain) {
+      add(pickBest(['sit_to_stand']));
+      add(pickBest(['glute_bridge']));
+      add(pickBest(['bird_dog']));
+      add(pickBest(['wall_pushup']));
+    } else {
+      add(pickBest(['squat', 'sit_to_stand']));
+      add(pickBest(['pushup', 'knee_pushup', 'wall_pushup']));
+      add(pickBest(['glute_bridge']));
+      add(pickBest(['plank', 'bird_dog']));
+      add(pickBest(['band_row']));
+      add(pickBest(['db_shoulder_press']));
+      add(pickBest(['lunge', 'calf_raise']));
+      if (p.goal == Goal.loseWeight || p.goal == Goal.generalFitness) {
+        add(pickBest(['high_knees', 'jumping_jacks', 'step_touch']));
+      }
+    }
+    if (group == AgeGroup.senior ||
+        p.goal == Goal.stayActiveSenior ||
+        picked.any((c) => c.id == 'balance')) {
+      for (final id in ['single_leg_stand', 'heel_toe_walk', 'side_leg_raise']) {
+        final e = exercisesById[id]!;
+        if (allowed(e)) add(e);
+      }
+    }
+
+    final days = (p.daysPerWeek.clamp(1, 6));
+    final workoutDays = _workoutDayPatterns[days]!;
+    final plan = <PlanDay>[
+      for (var wd = 1; wd <= 7; wd++)
+        if (workoutDays.contains(wd))
+          PlanDay(
+            weekday: wd,
+            type: DayType.workout,
+            title: gentle ? 'Gentle workout' : 'Workout',
+            warmUp: warmUp,
+            main: main,
+            physio: physio,
+            coolDown: coolDown,
+          )
+        else if (physio.isNotEmpty)
+          PlanDay(
+            weekday: wd,
+            type: DayType.physioOnly,
+            title: 'Physio and recovery',
+            physio: physio,
+            coolDown: coolDown,
+          )
+        else
+          PlanDay(weekday: wd, type: DayType.rest, title: 'Rest and stretch', coolDown: coolDown),
+    ];
+
+    final notes = <String>[
+      if (safety.anyYes) safety.message,
+      if (gentle && !safety.anyYes)
+        'Your plan is gentle because of a condition you chose. Get medical advice before doing more.',
+      for (final c in picked)
+        if (c.note != null) c.note!,
+      if (physio.isNotEmpty)
+        'Physio moves are general. If you have a physiotherapist, follow their programme first.',
+      if (group == AgeGroup.child) 'Keep it fun and short. An adult should supervise.',
+      if (group == AgeGroup.senior) 'Keep a sturdy chair or wall close by for balance.',
+      'Stop any exercise that causes sharp pain, dizziness or chest pain.',
+    ];
+
+    return WeeklyPlan(days: plan, notes: notes, gentleOnly: gentle);
+  }
+}

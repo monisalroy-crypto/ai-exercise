@@ -1,0 +1,120 @@
+import 'package:ai_exercise/domain/models.dart';
+import 'package:ai_exercise/domain/nutrition.dart';
+import 'package:ai_exercise/domain/plan_builder.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
+import 'package:ai_exercise/domain/streaks.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Profile profile({
+  int age = 35,
+  Goal goal = Goal.generalFitness,
+  Set<String> conditions = const {},
+  Map<String, bool> safety = const {},
+  Set<BodyArea> physio = const {},
+  int days = 3,
+  Sex sex = Sex.male,
+}) => Profile(
+  id: 'p',
+  name: 'Test',
+  age: age,
+  sex: sex,
+  heightCm: 175,
+  weightKg: 80,
+  goal: goal,
+  daysPerWeek: days,
+  conditionIds: conditions,
+  safetyAnswers: safety,
+  physioAreas: physio,
+);
+
+Set<String> ids(WeeklyPlan p) => {for (final d in p.days) ...d.all.map((e) => e.exercise.id)};
+Set<Trait> traits(WeeklyPlan p) => {for (final d in p.days) for (final e in d.all) ...e.exercise.traits};
+
+void main() {
+  final builder = PlanBuilder();
+
+  test('plan has 7 days with the requested number of workouts', () {
+    for (var n = 1; n <= 6; n++) {
+      final plan = builder.build(profile(days: n));
+      expect(plan.days, hasLength(7));
+      expect(plan.days.where((d) => d.type == DayType.workout), hasLength(n));
+    }
+  });
+
+  test('knee pain removes deep knee bends and jumping', () {
+    final plan = builder.build(profile(conditions: {'knee_pain'}));
+    expect(traits(plan).intersection({Trait.deepKneeBend, Trait.highImpact}), isEmpty);
+    expect(ids(plan), contains('quad_set'));
+  });
+
+  test('shoulder pain removes overhead moves', () {
+    final plan = builder.build(profile(conditions: {'shoulder_pain'}, goal: Goal.buildStrength));
+    expect(traits(plan), isNot(contains(Trait.overhead)));
+  });
+
+  test('a serious safety answer makes the plan gentle', () {
+    final plan = builder.build(profile(safety: {'chest_pain': true}));
+    expect(plan.gentleOnly, isTrue);
+    for (final d in plan.days) {
+      for (final e in d.main) {
+        expect(e.exercise.level, 1, reason: e.exercise.id);
+      }
+    }
+    expect(plan.notes.first, contains('doctor'));
+  });
+
+  test('seniors get balance work and no high impact', () {
+    final plan = builder.build(profile(age: 72));
+    expect(ids(plan), containsAll(['single_leg_stand', 'heel_toe_walk']));
+    expect(traits(plan), isNot(contains(Trait.highImpact)));
+  });
+
+  test('children get capped doses and no high intensity', () {
+    final plan = builder.build(profile(age: 9));
+    expect(traits(plan), isNot(contains(Trait.highIntensity)));
+    for (final d in plan.days) {
+      for (final e in d.all) {
+        expect(e.exercise.minAge, lessThanOrEqualTo(9));
+        if (e.seconds != null) expect(e.seconds, lessThanOrEqualTo(15));
+      }
+    }
+  });
+
+  test('physio areas add physio on rest days too', () {
+    final plan = builder.build(profile(physio: {BodyArea.neck}, days: 3));
+    final restDays = plan.days.where((d) => d.type != DayType.workout);
+    expect(restDays.every((d) => d.physio.isNotEmpty), isTrue);
+    expect(ids(plan), contains('chin_tuck'));
+  });
+
+  test('pregnancy avoids lying on back and front', () {
+    final plan = builder.build(profile(conditions: {'pregnancy'}, sex: Sex.female));
+    expect(traits(plan).intersection({Trait.lyingOnBack, Trait.lyingOnFront}), isEmpty);
+    expect(plan.gentleOnly, isTrue);
+  });
+
+  test('safety evaluation', () {
+    expect(evaluateSafety({}).anyYes, isFalse);
+    expect(evaluateSafety({'joint': true}).gentleOnly, isFalse);
+    expect(evaluateSafety({'supervised': true}).gentleOnly, isTrue);
+  });
+
+  test('nutrition targets', () {
+    final adult = targetsFor(profile(goal: Goal.loseWeight));
+    // Mifflin-St Jeor male 80kg 175cm 35y: 800 + 1093.75 - 175 + 5 = 1723.75
+    // x1.4 = 2413.25, -400 = 2013 -> 2010
+    expect(adult.calories, 2010);
+    expect(adult.proteinG, 128);
+    final teen = targetsFor(profile(age: 15));
+    expect(teen.calories, isNull);
+  });
+
+  test('streaks', () {
+    final now = DateTime(2026, 12, 6, 18);
+    WorkoutLog log(int daysAgo) =>
+        WorkoutLog(id: '$daysAgo', date: now.subtract(Duration(days: daysAgo)), exerciseIds: const []);
+    expect(currentStreak([log(0), log(1), log(2), log(4)], now: now), 3);
+    expect(currentStreak([log(1), log(2)], now: now), 2);
+    expect(currentStreak([log(2)], now: now), 0);
+  });
+}

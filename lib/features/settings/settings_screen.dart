@@ -1,0 +1,129 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../state/providers.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final profiles = ref.watch(profilesProvider);
+    final active = ref.watch(activeProfileProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        children: [
+          const _Header('Profiles'),
+          RadioGroup<String>(
+            groupValue: active?.id,
+            onChanged: (id) => ref.read(activeProfileIdProvider.notifier).set(id!),
+            child: Column(
+              children: [
+                for (final p in profiles)
+                  RadioListTile<String>(
+                    value: p.id,
+                    title: Text(p.name),
+                    subtitle: Text('Age ${p.age}${p.parentManaged ? ' · managed by parent' : ''}'),
+                    secondary: IconButton(
+                      tooltip: 'Edit ${p.name}',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => context.push('/setup?edit=${p.id}'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.child_care),
+            title: const Text('Add a child profile'),
+            subtitle: const Text('Other adults should use the app on their own phone.'),
+            onTap: () => context.push('/setup?child=1'),
+          ),
+          const _Header('Display'),
+          ListTile(
+            title: const Text('Theme'),
+            trailing: SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Auto')),
+                ButtonSegment(value: 1, label: Text('Light')),
+                ButtonSegment(value: 2, label: Text('Dark')),
+              ],
+              selected: {switch (settings.darkMode) { null => 0, false => 1, true => 2 }},
+              onSelectionChanged: (s) => notifier.update(
+                settings.copyWith(darkMode: () => switch (s.first) { 1 => false, 2 => true, _ => null }),
+              ),
+            ),
+          ),
+          SwitchListTile(
+            title: const Text('Large text'),
+            value: settings.largeText,
+            onChanged: (v) => notifier.update(settings.copyWith(largeText: v)),
+          ),
+          SwitchListTile(
+            title: const Text('Voice coaching'),
+            subtitle: const Text('Spoken cues during the camera form check'),
+            value: settings.voiceCues,
+            onChanged: (v) => notifier.update(settings.copyWith(voiceCues: v)),
+          ),
+          const _Header('Privacy'),
+          const ListTile(
+            leading: Icon(Icons.lock_outline),
+            title: Text('Your data stays on this phone'),
+            subtitle: Text(
+              'Profiles, food and workouts are stored encrypted on this phone. '
+              'Camera video is analysed live and never saved or uploaded.',
+            ),
+          ),
+          if (active != null)
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: Text('Delete ${active.name}\'s profile'),
+              onTap: () async {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('Delete profile?'),
+                    content: Text('This removes ${active.name}\'s profile from this phone.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+                    ],
+                  ),
+                );
+                if (ok == true) {
+                  await ref.read(profilesProvider.notifier).remove(active.id);
+                  if (context.mounted) context.go('/');
+                }
+              },
+            ),
+          const _Header('About'),
+          const ListTile(
+            title: Text('Not medical advice'),
+            subtitle: Text(
+              'This app gives general fitness guidance. Follow your doctor\'s or '
+              'physiotherapist\'s advice first.',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+    child: Text(text, style: Theme.of(context).textTheme.titleSmall?.copyWith(
+      color: Theme.of(context).colorScheme.primary,
+    )),
+  );
+}
