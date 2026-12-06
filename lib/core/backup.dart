@@ -29,10 +29,10 @@ class Backup {
   /// Builds the encrypted backup bytes.
   Future<Uint8List> create(Storage storage, String password) async {
     final data = storage.exportAll();
-    final photos = <String, String>{};
+    final paths = <String>{};
     void collect(Object? v) {
-      if (v is String && (v.endsWith('.jpg') || v.endsWith('.jpeg') || v.endsWith('.png')) && File(v).existsSync()) {
-        photos[v] = base64Encode(File(v).readAsBytesSync());
+      if (v is String && _isPhoto(v) && File(v).existsSync()) {
+        paths.add(v);
       } else if (v is Map) {
         v.values.forEach(collect);
       } else if (v is List) {
@@ -41,6 +41,13 @@ class Backup {
     }
 
     data.values.forEach(collect);
+    // Photos go into the backup decrypted, because the phone key won't exist
+    // on a new phone; the whole backup is encrypted with the password instead.
+    final photos = <String, String>{};
+    for (final p in paths) {
+      final bytes = await storage.loadPhoto(p);
+      if (bytes != null) photos[p] = base64Encode(bytes);
+    }
     final plain = utf8.encode(jsonEncode({'data': data, 'photos': photos}));
     final salt = SecretKeyData.random(length: 16).bytes;
     final box = await _cipher.encrypt(plain, secretKey: await _key(password, salt));
@@ -62,7 +69,15 @@ class Backup {
 
   /// Decrypts a backup. Throws [BackupError] for a wrong password or a file
   /// that isn't a backup. Photos are written into [photoDir] and paths updated.
-  Future<Map<String, dynamic>> open(Uint8List bytes, String password, {required String photoDir}) async {
+  static bool _isPhoto(String v) =>
+      v.endsWith('.enc') || v.endsWith('.jpg') || v.endsWith('.jpeg') || v.endsWith('.png');
+
+  Future<Map<String, dynamic>> open(
+    Uint8List bytes,
+    String password, {
+    required String photoDir,
+    required Storage storage,
+  }) async {
     final Map<String, dynamic> outer;
     try {
       outer = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
@@ -94,9 +109,8 @@ class Backup {
     Directory(photoDir).createSync(recursive: true);
     var i = 0;
     for (final MapEntry(key: oldPath, value: b64) in photos.entries) {
-      final name = '${i++}_${oldPath.split('/').last}';
-      final newPath = '$photoDir/$name';
-      File(newPath).writeAsBytesSync(base64Decode(b64 as String));
+      final base = oldPath.split('/').last.replaceAll(RegExp(r'\.(enc|jpe?g|png)$'), '');
+      final newPath = await storage.savePhotoBytes(base64Decode(b64 as String), '$photoDir/${i++}_$base');
       text = text.replaceAll(jsonEncode(oldPath), jsonEncode(newPath));
     }
     return jsonDecode(text) as Map<String, dynamic>;

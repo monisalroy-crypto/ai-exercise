@@ -106,7 +106,7 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
     try {
       final bytes = await file.xFile.readAsBytes();
       final dir = '${(await getApplicationDocumentsDirectory()).path}/scans/restored';
-      final data = await Backup().open(bytes, pw, photoDir: dir);
+      final data = await Backup().open(bytes, pw, photoDir: dir, storage: ref.read(storageProvider));
       await ref.read(storageProvider).importAll(data);
       for (final p in [
         profilesProvider,

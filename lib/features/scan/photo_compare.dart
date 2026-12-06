@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../pose/body_scan.dart';
+import 'vault_image.dart';
 
 /// Compare any two scans: pick the dates, choose front or side, then drag the
 /// slider across the photo to wipe between "before" and "after".
@@ -53,7 +54,7 @@ class _PhotoCompareState extends State<PhotoCompare> {
             alignment: Alignment.center,
             child: const Text('No photo kept for this date', textAlign: TextAlign.center),
           )
-        : Image.file(File(p), fit: BoxFit.cover);
+        : VaultImage(p);
 
     final weeks = b.date.difference(a.date).inDays ~/ 7;
     return Column(

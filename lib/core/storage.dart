@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
@@ -10,9 +11,11 @@ import 'package:path_provider/path_provider.dart';
 /// (via flutter_secure_storage); the data itself is in an encrypted Hive box.
 /// Nothing is sent off the phone.
 class Storage {
-  Storage._(this._box, {this.warning});
+  Storage._(this._box, this._key, {this.warning});
 
   final Box<dynamic> _box;
+  final List<int> _key;
+  final _gcm = AesGcm.with256bits();
 
   /// Set when storage had to fall back or reset.
   final String? warning;
@@ -34,7 +37,7 @@ class Storage {
     }
     try {
       final box = await Hive.openBox<dynamic>(_boxName, encryptionCipher: HiveAesCipher(key));
-      return Storage._(box);
+      return Storage._(box, key);
     } catch (e) {
       debugPrint('Could not open data: $e');
       throw const StorageProblem(StorageProblemKind.unreadable);
@@ -53,7 +56,7 @@ class Storage {
     final lock = File('${dir.path}/$_boxName.lock');
     if (lock.existsSync()) await lock.delete();
     final box = await Hive.openBox<dynamic>(_boxName, encryptionCipher: HiveAesCipher(key));
-    return Storage._(box, warning: 'Started fresh. The old data file was kept on the phone.');
+    return Storage._(box, key, warning: 'Started fresh. The old data file was kept on the phone.');
   }
 
   static Future<List<int>> _loadOrCreateKey() async {
@@ -75,7 +78,30 @@ class Storage {
       'test_${DateTime.now().microsecondsSinceEpoch}',
       bytes: Uint8List(0),
     );
-    return Storage._(box);
+    return Storage._(box, Hive.generateSecureKey());
+  }
+
+  /// Saves photo bytes encrypted with the same phone-held key as the data.
+  /// Returns the stored path (ending in .enc).
+  Future<String> savePhotoBytes(List<int> bytes, String pathWithoutExt) async {
+    final box = await _gcm.encrypt(bytes, secretKey: SecretKey(_key));
+    final path = '$pathWithoutExt.enc';
+    await File(path).writeAsBytes(box.concatenation());
+    return path;
+  }
+
+  /// Reads a kept photo: decrypts .enc files; older plain photos are read as is.
+  Future<Uint8List?> loadPhoto(String path) async {
+    final f = File(path);
+    if (!f.existsSync()) return null;
+    final raw = await f.readAsBytes();
+    if (!path.endsWith('.enc')) return raw;
+    try {
+      final box = SecretBox.fromConcatenation(raw, nonceLength: 12, macLength: 16);
+      return Uint8List.fromList(await _gcm.decrypt(box, secretKey: SecretKey(_key)));
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Every saved value, for an encrypted backup.

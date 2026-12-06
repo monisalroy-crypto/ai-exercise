@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../pose/body_scan.dart';
 import '../../pose/form_rules.dart';
 import '../../state/providers.dart';
+import 'vault_image.dart';
 
 enum _Step { intro, front, side, measure }
 
@@ -156,8 +157,11 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
     final pid = ref.read(activeProfileProvider)?.id ?? 'me';
     final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/scans/$pid');
     await dir.create(recursive: true);
-    final dest = '${dir.path}/${DateTime.now().millisecondsSinceEpoch}_$label.jpg';
-    await File(file.path).copy(dest);
+    // Photos are kept encrypted on the phone.
+    final dest = await ref.read(storageProvider).savePhotoBytes(
+      await File(file.path).readAsBytes(),
+      '${dir.path}/${DateTime.now().millisecondsSinceEpoch}_$label',
+    );
     try {
       await File(file.path).delete();
     } catch (_) {}
@@ -275,7 +279,7 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
                       IgnorePointer(
                         child: AspectRatio(
                           aspectRatio: 1 / cam.value.aspectRatio,
-                          child: Opacity(opacity: 0.3, child: Image.file(File(_ghostPath!), fit: BoxFit.cover)),
+                          child: Opacity(opacity: 0.3, child: VaultImage(_ghostPath!)),
                         ),
                       ),
                     if (_ghostPath != null)
