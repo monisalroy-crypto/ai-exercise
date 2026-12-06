@@ -39,6 +39,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   List<String> _customConditions = [];
   Set<BodyArea> _physio = {};
   bool _simple = false;
+  bool _seated = false;
   bool _safeMode = false;
   Map<String, bool> _fall = {};
   final _why = TextEditingController();
@@ -69,6 +70,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _customConditions = [...existing.customConditions];
       _physio = {...existing.physioAreas};
       _simple = existing.simpleMode;
+      _seated = existing.seatedOnly;
       _fall = {...existing.fallAnswers};
       _why.text = existing.why;
       _when.text = existing.actionPlan.when;
@@ -106,6 +108,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       physioAreas: _physio,
       safetyAnswers: _safety,
       simpleMode: _simple || age < 13,
+      seatedOnly: _seated,
       parentManaged: widget.addChild || age < 13,
       why: _why.text.trim(),
       actionPlan: ActionPlan(
@@ -280,6 +283,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           subtitle: const Text('Bigger buttons and fewer choices. Good for children and older adults.'),
           value: _simple,
           onChanged: (v) => setState(() => _simple = v),
+        ),
+        SwitchListTile(
+          title: const Text('Seated exercises only'),
+          subtitle: const Text('Every exercise done sitting on a chair. For anyone who finds standing hard.'),
+          value: _seated,
+          onChanged: (v) => setState(() => _seated = v),
         ),
       ],
     );

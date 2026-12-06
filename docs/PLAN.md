@@ -97,7 +97,7 @@ Camera and logging:
   "log other activity" (walk, gardening, sport, physio visit), and a clear "Saved" summary after each session. **(done)**
 
 All ages and accessibility:
-- **Chair and bed versions** of exercises, with a "seated only" option.
+- **Chair and bed versions** of exercises, with a "seated only" option. **(chair versions and seated-only done)**
 - **Full simple mode:** big buttons, large text, voice guidance for every step, fewer screens.
 - **Kid-friendly mode:** game-style challenges, no calories, weight or photos; no tracking for ages 5-8.
 - **Body scan** (from Phase 1, item 4): adults only, opt-in, neutral wording.

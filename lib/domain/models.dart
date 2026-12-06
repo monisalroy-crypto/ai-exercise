@@ -58,6 +58,7 @@ class Profile {
     this.physioAreas = const {},
     this.safetyAnswers = const {},
     this.simpleMode = false,
+    this.seatedOnly = false,
     this.parentManaged = false,
     this.why = '',
     this.actionPlan = const ActionPlan(),
@@ -81,6 +82,9 @@ class Profile {
   /// Safety question id -> answered yes.
   final Map<String, bool> safetyAnswers;
   final bool simpleMode;
+
+  /// Only exercises done sitting in a chair (for limited standing or balance).
+  final bool seatedOnly;
   final bool parentManaged;
 
   /// The person's own reason for exercising, shown back to them.
@@ -110,6 +114,7 @@ class Profile {
     Set<BodyArea>? physioAreas,
     Map<String, bool>? safetyAnswers,
     bool? simpleMode,
+    bool? seatedOnly,
     bool? parentManaged,
     String? why,
     ActionPlan? actionPlan,
@@ -131,6 +136,7 @@ class Profile {
       physioAreas: physioAreas ?? this.physioAreas,
       safetyAnswers: safetyAnswers ?? this.safetyAnswers,
       simpleMode: simpleMode ?? this.simpleMode,
+      seatedOnly: seatedOnly ?? this.seatedOnly,
       parentManaged: parentManaged ?? this.parentManaged,
       why: why ?? this.why,
       actionPlan: actionPlan ?? this.actionPlan,
@@ -154,6 +160,7 @@ class Profile {
     'physioAreas': physioAreas.map((e) => e.name).toList(),
     'safetyAnswers': safetyAnswers,
     'simpleMode': simpleMode,
+    'seatedOnly': seatedOnly,
     'parentManaged': parentManaged,
     'why': why,
     'actionPlan': actionPlan.toJson(),
@@ -180,6 +187,7 @@ class Profile {
         .toSet(),
     safetyAnswers: Map<String, bool>.from((j['safetyAnswers'] as Map?) ?? const {}),
     simpleMode: j['simpleMode'] as bool? ?? false,
+    seatedOnly: j['seatedOnly'] as bool? ?? false,
     parentManaged: j['parentManaged'] as bool? ?? false,
     why: j['why'] as String? ?? '',
     actionPlan: j['actionPlan'] == null ? const ActionPlan() : ActionPlan.fromJson(j['actionPlan'] as Map),
@@ -224,6 +232,7 @@ class Exercise {
     this.equipment = Equipment.none,
     this.easierId,
     this.harderId,
+    this.seated = false,
   }) : assert(reps != null || seconds != null);
 
   final String id;
@@ -247,6 +256,9 @@ class Exercise {
   final Equipment equipment;
   final String? easierId;
   final String? harderId;
+
+  /// Done sitting on a chair, so it suits seated-only plans.
+  final bool seated;
 
   String get dose => reps != null ? '$sets × $reps reps' : '$sets × ${seconds}s';
 }

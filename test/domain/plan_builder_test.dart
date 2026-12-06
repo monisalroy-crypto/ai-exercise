@@ -168,4 +168,19 @@ void main() {
     expect(currentStreak([log(0), log(2), log(4)], now: now), 2);
     expect(currentStreak([], now: now), 0);
   });
+
+  test('seated-only plan uses only chair exercises, including swaps', () {
+    final p = Profile(
+      id: 's', name: 'Rae', age: 78, sex: Sex.female, heightCm: 160, weightKg: 60,
+      goal: Goal.stayActiveSenior, seatedOnly: true, physioAreas: {BodyArea.knee, BodyArea.shoulder},
+    );
+    final plan = PlanBuilder().build(p);
+    final all = [for (final d in plan.days) ...d.all.map((x) => x.exercise)];
+    expect(all, isNotEmpty);
+    expect(all.where((e) => !e.seated).map((e) => e.id), isEmpty);
+    expect(plan.days.firstWhere((d) => d.type == DayType.workout).main.length, greaterThanOrEqualTo(3));
+    for (final e in all) {
+      expect(alternativesFor(p, e).where((x) => !x.seated), isEmpty);
+    }
+  });
 }

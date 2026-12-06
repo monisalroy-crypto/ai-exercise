@@ -47,7 +47,8 @@ class PlanBuilder {
     bool allowed(Exercise e) =>
         e.minAge <= p.age &&
         e.traits.intersection(avoid).isEmpty &&
-        equipmentSatisfies(p.equipment, e.equipment);
+        equipmentSatisfies(p.equipment, e.equipment) &&
+        (!p.seatedOnly || e.seated);
 
     bool allowedAtLevel(Exercise e) => allowed(e) && e.level <= maxLevel;
 
@@ -83,12 +84,10 @@ class PlanBuilder {
       }
     }
 
-    final mobility = library
-        .where((e) => e.category == ExerciseCategory.mobility && allowed(e))
-        .toList();
+    final mobility = library.where((e) => e.category == ExerciseCategory.mobility && allowed(e)).toList();
     final coolDown = mobility.take(3).map(dose).toList();
 
-    final warm = pickBest(['march', 'step_touch']);
+    final warm = pickBest(['march', 'step_touch', 'seated_march']);
     final warmUp = [if (warm != null) dose(warm)];
 
     final main = <PlannedExercise>[];
@@ -96,7 +95,13 @@ class PlanBuilder {
       if (e != null && !main.any((x) => x.exercise.id == e.id)) main.add(dose(e));
     }
 
-    if (p.goal == Goal.mobilityAndPain) {
+    if (p.seatedOnly) {
+      add(pickBest(['seated_knee_extension']));
+      add(pickBest(['seated_arm_press']));
+      add(pickBest(['seated_row_squeeze']));
+      add(pickBest(['seated_heel_toe_raise']));
+      if (p.goal != Goal.mobilityAndPain) add(pickBest(['seated_punches']));
+    } else if (p.goal == Goal.mobilityAndPain) {
       add(pickBest(['sit_to_stand']));
       add(pickBest(['glute_bridge']));
       add(pickBest(['bird_dog']));
@@ -114,10 +119,11 @@ class PlanBuilder {
         add(pickBest(['jump_rope', 'high_knees', 'jumping_jacks', 'step_touch']));
       }
     }
-    if (group == AgeGroup.senior ||
-        fallRisk ||
-        p.goal == Goal.stayActiveSenior ||
-        picked.any((c) => c.id == 'balance')) {
+    if (!p.seatedOnly &&
+        (group == AgeGroup.senior ||
+            fallRisk ||
+            p.goal == Goal.stayActiveSenior ||
+            picked.any((c) => c.id == 'balance'))) {
       for (final id in ['single_leg_stand', 'heel_toe_walk', 'side_leg_raise']) {
         final e = exercisesById[id]!;
         if (allowed(e)) add(e);
@@ -172,13 +178,13 @@ class PlanBuilder {
         'Safe mode is on because you reported a warning sign. Only gentle movement until you\'ve seen a clinician.',
       if (safety.anyYes) safety.message,
       if (easier) 'Easier this week because of the pain you reported. It goes back up when the pain settles.',
+      if (p.seatedOnly) 'Seated plan: every exercise is done sitting on a sturdy chair without wheels.',
       if (fallRisk) 'Balance training is in every session to help prevent falls. Keep a sturdy chair close by.',
       if (gentle && !safety.anyYes)
         'Your plan is gentle because of a condition you chose. Get medical advice before doing more.',
       for (final c in picked)
         if (c.note != null) c.note!,
-      if (physio.isNotEmpty)
-        'Physio moves are general. If you have a physiotherapist, follow their programme first.',
+      if (physio.isNotEmpty) 'Physio moves are general. If you have a physiotherapist, follow their programme first.',
       if (group == AgeGroup.child) 'Keep it fun and short. An adult should supervise.',
       if (group == AgeGroup.senior) 'Keep a sturdy chair or wall close by for balance.',
       'Stop any exercise that causes sharp pain, dizziness or chest pain.',
@@ -196,14 +202,17 @@ List<Exercise> alternativesFor(Profile p, Exercise e, {List<Exercise>? library})
   final picked = p.conditionIds.map(conditionById).whereType<Condition>();
   final avoid = <Trait>{for (final c in picked) ...c.avoid};
   return lib
-      .where((x) =>
-          x.id != e.id &&
-          x.category == e.category &&
-          !inPlan.contains(x.id) &&
-          x.minAge <= p.age &&
-          x.traits.intersection(avoid).isEmpty &&
-          (plan.gentleOnly ? x.level == 1 : true) &&
-          equipmentSatisfies(p.equipment, x.equipment) &&
-          (e.areas.isEmpty || x.areas.intersection(e.areas).isNotEmpty || e.category != ExerciseCategory.physio))
+      .where(
+        (x) =>
+            x.id != e.id &&
+            x.category == e.category &&
+            !inPlan.contains(x.id) &&
+            x.minAge <= p.age &&
+            x.traits.intersection(avoid).isEmpty &&
+            (plan.gentleOnly ? x.level == 1 : true) &&
+            equipmentSatisfies(p.equipment, x.equipment) &&
+            (!p.seatedOnly || x.seated) &&
+            (e.areas.isEmpty || x.areas.intersection(e.areas).isNotEmpty || e.category != ExerciseCategory.physio),
+      )
       .toList();
 }

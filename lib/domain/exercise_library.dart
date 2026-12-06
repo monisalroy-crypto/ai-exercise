@@ -375,6 +375,7 @@ const exerciseLibrary = <Exercise>[
     ],
     reps: 10,
     areas: {BodyArea.knee},
+    seated: true,
   ),
   Exercise(
     id: 'straight_leg_raise',
@@ -474,6 +475,7 @@ const exerciseLibrary = <Exercise>[
     ],
     reps: 10,
     areas: {BodyArea.shoulder, BodyArea.neck},
+    seated: true,
   ),
   Exercise(
     id: 'shoulder_raise',
@@ -499,6 +501,7 @@ const exerciseLibrary = <Exercise>[
     ],
     reps: 10,
     areas: {BodyArea.neck},
+    seated: true,
   ),
   Exercise(
     id: 'neck_rotation',
@@ -507,6 +510,7 @@ const exerciseLibrary = <Exercise>[
     steps: ['Slowly turn your head to look over one shoulder, then the other. Stay pain-free.'],
     reps: 8,
     areas: {BodyArea.neck},
+    seated: true,
   ),
   Exercise(
     id: 'ankle_circles',
@@ -515,6 +519,7 @@ const exerciseLibrary = <Exercise>[
     steps: ['Sit and lift one foot. Draw slow circles with your toes in both directions.'],
     reps: 10,
     areas: {BodyArea.ankle},
+    seated: true,
   ),
   Exercise(
     id: 'ankle_alphabet',
@@ -524,6 +529,7 @@ const exerciseLibrary = <Exercise>[
     reps: 1,
     sets: 1,
     areas: {BodyArea.ankle},
+    seated: true,
   ),
   Exercise(
     id: 'wrist_flex_stretch',
@@ -535,6 +541,7 @@ const exerciseLibrary = <Exercise>[
     ],
     seconds: 20,
     areas: {BodyArea.wrist},
+    seated: true,
   ),
   Exercise(
     id: 'wrist_circles',
@@ -543,6 +550,7 @@ const exerciseLibrary = <Exercise>[
     steps: ['Make slow circles with your wrists in both directions.'],
     reps: 10,
     areas: {BodyArea.wrist},
+    seated: true,
   ),
 
   // ---------- Mobility / recovery ----------
@@ -556,6 +564,7 @@ const exerciseLibrary = <Exercise>[
     ],
     seconds: 30,
     areas: {BodyArea.hip, BodyArea.knee},
+    seated: true,
   ),
   Exercise(
     id: 'hip_flexor_stretch',
@@ -598,6 +607,103 @@ const exerciseLibrary = <Exercise>[
     ],
     seconds: 30,
     areas: {BodyArea.ankle},
+  ),
+
+  // ---------- Seated (chair) versions ----------
+  Exercise(
+    id: 'seated_march',
+    name: 'Seated march',
+    category: ExerciseCategory.cardio,
+    steps: [
+      'Sit tall near the front of a sturdy chair, feet flat.',
+      'Lift one knee, then the other, as if marching. Swing your arms.',
+    ],
+    seconds: 60,
+    sets: 1,
+    seated: true,
+  ),
+  Exercise(
+    id: 'seated_punches',
+    name: 'Seated punches',
+    category: ExerciseCategory.cardio,
+    steps: [
+      'Sit tall with your feet flat and your core gently tight.',
+      'Punch forward with one arm, then the other, at a steady pace.',
+    ],
+    seconds: 45,
+    seated: true,
+  ),
+  Exercise(
+    id: 'seated_knee_extension',
+    name: 'Seated knee extension',
+    category: ExerciseCategory.strength,
+    steps: [
+      'Sit tall at the back of a sturdy chair.',
+      'Straighten one knee until your leg is level, hold 2 seconds.',
+      'Lower slowly. Do all reps, then switch legs.',
+    ],
+    reps: 10,
+    areas: {BodyArea.knee},
+    seated: true,
+  ),
+  Exercise(
+    id: 'seated_heel_toe_raise',
+    name: 'Seated heel and toe raise',
+    category: ExerciseCategory.strength,
+    steps: [
+      'Sit with your feet flat on the floor.',
+      'Lift both heels high, lower, then lift your toes. That is one rep.',
+    ],
+    reps: 12,
+    areas: {BodyArea.ankle},
+    seated: true,
+  ),
+  Exercise(
+    id: 'seated_arm_press',
+    name: 'Seated arm press',
+    category: ExerciseCategory.strength,
+    steps: [
+      'Sit tall holding a water bottle in each hand at shoulder height (or no weight).',
+      'Press both arms up as high as comfortable, then lower slowly.',
+    ],
+    reps: 10,
+    traits: {Trait.overhead},
+    seated: true,
+  ),
+  Exercise(
+    id: 'seated_row_squeeze',
+    name: 'Seated row squeeze',
+    category: ExerciseCategory.strength,
+    steps: [
+      'Sit tall and reach both arms forward.',
+      'Pull your elbows back, squeezing your shoulder blades together. Hold 2 seconds.',
+    ],
+    reps: 12,
+    seated: true,
+  ),
+  Exercise(
+    id: 'seated_twist',
+    name: 'Seated gentle twist',
+    category: ExerciseCategory.mobility,
+    steps: [
+      'Sit tall with feet flat. Cross your arms over your chest.',
+      'Slowly turn your upper body to one side, hold, then the other. Stay pain-free.',
+    ],
+    seconds: 20,
+    areas: {BodyArea.lowerBack},
+    seated: true,
+  ),
+  Exercise(
+    id: 'seated_side_stretch',
+    name: 'Seated side stretch',
+    category: ExerciseCategory.mobility,
+    steps: [
+      'Sit tall. Reach one arm up and over toward the other side.',
+      'Feel a stretch along your side. Hold, then switch.',
+    ],
+    seconds: 20,
+    traits: {Trait.overhead},
+    seated: true,
   ),
 ];
 
