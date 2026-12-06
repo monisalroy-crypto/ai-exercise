@@ -1,6 +1,7 @@
 import 'conditions.dart';
 import 'exercise_library.dart';
 import 'models.dart';
+import 'safety.dart';
 import 'safety_screen.dart';
 
 /// Builds a weekly plan from a profile. Pure function, so it is unit tested.
@@ -18,18 +19,22 @@ class PlanBuilder {
     6: [1, 2, 3, 4, 5, 6],
   };
 
-  WeeklyPlan build(Profile p) {
+  /// [easier] lowers difficulty after recent pain. [swaps] replaces an
+  /// exercise id with the person's chosen alternative.
+  WeeklyPlan build(Profile p, {bool easier = false, Map<String, String> swaps = const {}}) {
     final picked = p.conditionIds.map(conditionById).whereType<Condition>().toList();
     final safety = evaluateSafety(p.safetyAnswers);
-    final gentle = safety.gentleOnly || picked.any((c) => c.gentleOnly);
+    final gentle = p.safeMode || safety.gentleOnly || picked.any((c) => c.gentleOnly);
+    final fallRisk = p.age >= 65 && atFallRisk(p.fallAnswers);
 
     final avoid = <Trait>{for (final c in picked) ...c.avoid};
     final group = p.ageGroup;
     if (group == AgeGroup.senior) avoid.addAll({Trait.highImpact, Trait.highIntensity});
     if (group == AgeGroup.child) avoid.addAll({Trait.highIntensity, Trait.breathHoldRisk});
     if (gentle) avoid.addAll({Trait.highImpact, Trait.highIntensity, Trait.breathHoldRisk});
+    if (easier) avoid.addAll({Trait.highImpact, Trait.highIntensity});
 
-    final maxLevel = switch ((gentle, group, p.goal)) {
+    final baseLevel = switch ((gentle, group, p.goal)) {
       (true, _, _) => 1,
       (_, AgeGroup.senior, _) => 1,
       (_, _, Goal.mobilityAndPain) => 1,
@@ -37,6 +42,7 @@ class PlanBuilder {
       (_, _, Goal.buildStrength) => 3,
       _ => 2,
     };
+    final maxLevel = easier && baseLevel > 1 ? baseLevel - 1 : baseLevel;
 
     bool allowed(Exercise e) =>
         e.minAge <= p.age &&
@@ -109,6 +115,7 @@ class PlanBuilder {
       }
     }
     if (group == AgeGroup.senior ||
+        fallRisk ||
         p.goal == Goal.stayActiveSenior ||
         picked.any((c) => c.id == 'balance')) {
       for (final id in ['single_leg_stand', 'heel_toe_walk', 'side_leg_raise']) {
@@ -143,8 +150,29 @@ class PlanBuilder {
           PlanDay(weekday: wd, type: DayType.rest, title: 'Rest and stretch', coolDown: coolDown),
     ];
 
+    // Apply the person's own exercise swaps, if still safe.
+    List<PlannedExercise> swapped(List<PlannedExercise> list) => [
+      for (final x in list)
+        if (swaps[x.exercise.id] case final id? when exercisesById[id] != null && allowed(exercisesById[id]!))
+          dose(exercisesById[id]!)
+        else
+          x,
+    ];
+    final mainFinal = swapped(main);
+    final physioFinal = swapped(physio);
+    main
+      ..clear()
+      ..addAll(mainFinal);
+    physio
+      ..clear()
+      ..addAll(physioFinal);
+
     final notes = <String>[
+      if (p.safeMode)
+        'Safe mode is on because you reported a warning sign. Only gentle movement until you\'ve seen a clinician.',
       if (safety.anyYes) safety.message,
+      if (easier) 'Easier this week because of the pain you reported. It goes back up when the pain settles.',
+      if (fallRisk) 'Balance training is in every session to help prevent falls. Keep a sturdy chair close by.',
       if (gentle && !safety.anyYes)
         'Your plan is gentle because of a condition you chose. Get medical advice before doing more.',
       for (final c in picked)
@@ -158,4 +186,24 @@ class PlanBuilder {
 
     return WeeklyPlan(days: plan, notes: notes, gentleOnly: gentle);
   }
+}
+
+/// Safe alternatives for an exercise: same category, allowed for this person.
+List<Exercise> alternativesFor(Profile p, Exercise e, {List<Exercise>? library}) {
+  final lib = library ?? exerciseLibrary;
+  final plan = PlanBuilder(library: lib).build(p);
+  final inPlan = {for (final d in plan.days) ...d.all.map((x) => x.exercise.id)};
+  final picked = p.conditionIds.map(conditionById).whereType<Condition>();
+  final avoid = <Trait>{for (final c in picked) ...c.avoid};
+  return lib
+      .where((x) =>
+          x.id != e.id &&
+          x.category == e.category &&
+          !inPlan.contains(x.id) &&
+          x.minAge <= p.age &&
+          x.traits.intersection(avoid).isEmpty &&
+          (plan.gentleOnly ? x.level == 1 : true) &&
+          equipmentSatisfies(p.equipment, x.equipment) &&
+          (e.areas.isEmpty || x.areas.intersection(e.areas).isNotEmpty || e.category != ExerciseCategory.physio))
+      .toList();
 }

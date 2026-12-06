@@ -1,18 +1,25 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise_library.dart';
 import '../../domain/models.dart';
+import '../../domain/plan_builder.dart';
+import '../../state/providers.dart';
 import '../onboarding/labels.dart';
 import 'exercise_demo.dart';
 
-class ExerciseDetailScreen extends StatelessWidget {
+class ExerciseDetailScreen extends ConsumerWidget {
   const ExerciseDetailScreen({super.key, required this.exercise});
   final Exercise exercise;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final e = exercise;
+    final noCamera = ref.watch(settingsProvider).noCamera;
+    final profile = ref.watch(activeProfileProvider);
+    final plan = ref.watch(planProvider);
+    final inPlan = plan != null && plan.days.any((d) => d.all.any((x) => x.exercise.id == e.id));
     final text = Theme.of(context).textTheme;
     final easier = e.easierId == null ? null : exercisesById[e.easierId];
     final harder = e.harderId == null ? null : exercisesById[e.harderId];
@@ -61,7 +68,38 @@ class ExerciseDetailScreen extends StatelessWidget {
               title: Text('Harder: ${harder.name}'),
               onTap: () => context.push('/exercise/${harder.id}'),
             ),
-          if (e.formCheck != null) ...[
+          if (inPlan && profile != null)
+            ListTile(
+              leading: const Icon(Icons.swap_horiz),
+              title: const Text('Swap for a different exercise'),
+              subtitle: const Text('Pick something you enjoy more. Only safe options are shown.'),
+              onTap: () async {
+                final options = alternativesFor(profile, e);
+                final picked = await showModalBottomSheet<Exercise>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (ctx) => SafeArea(
+                    child: options.isEmpty
+                        ? const Padding(padding: EdgeInsets.all(24), child: Text('No other safe options for this one yet.'))
+                        : ListView(
+                            shrinkWrap: true,
+                            children: [
+                              for (final o in options)
+                                ListTile(title: Text(o.name), subtitle: Text(o.dose), onTap: () => Navigator.pop(ctx, o)),
+                            ],
+                          ),
+                  ),
+                );
+                if (picked != null) {
+                  await ref.read(swapsProvider.notifier).swap(e.id, picked.id);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Swapped for ${picked.name}')));
+                    context.pop();
+                  }
+                }
+              },
+            ),
+          if (e.formCheck != null && !noCamera) ...[
             const SizedBox(height: 16),
             FilledButton.icon(
               icon: const Icon(Icons.videocam),

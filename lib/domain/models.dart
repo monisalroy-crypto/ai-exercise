@@ -59,6 +59,10 @@ class Profile {
     this.safetyAnswers = const {},
     this.simpleMode = false,
     this.parentManaged = false,
+    this.why = '',
+    this.actionPlan = const ActionPlan(),
+    this.safeMode = false,
+    this.fallAnswers = const {},
   });
 
   final String id;
@@ -79,6 +83,17 @@ class Profile {
   final bool simpleMode;
   final bool parentManaged;
 
+  /// The person's own reason for exercising, shown back to them.
+  final String why;
+  final ActionPlan actionPlan;
+
+  /// Set after a warning sign is reported; keeps the plan gentle until the
+  /// person confirms they have seen a clinician.
+  final bool safeMode;
+
+  /// Fall-risk question id -> yes (for 65+).
+  final Map<String, bool> fallAnswers;
+
   AgeGroup get ageGroup => ageGroupFor(age);
 
   Profile copyWith({
@@ -96,6 +111,10 @@ class Profile {
     Map<String, bool>? safetyAnswers,
     bool? simpleMode,
     bool? parentManaged,
+    String? why,
+    ActionPlan? actionPlan,
+    bool? safeMode,
+    Map<String, bool>? fallAnswers,
   }) {
     return Profile(
       id: id,
@@ -113,6 +132,10 @@ class Profile {
       safetyAnswers: safetyAnswers ?? this.safetyAnswers,
       simpleMode: simpleMode ?? this.simpleMode,
       parentManaged: parentManaged ?? this.parentManaged,
+      why: why ?? this.why,
+      actionPlan: actionPlan ?? this.actionPlan,
+      safeMode: safeMode ?? this.safeMode,
+      fallAnswers: fallAnswers ?? this.fallAnswers,
     );
   }
 
@@ -132,6 +155,10 @@ class Profile {
     'safetyAnswers': safetyAnswers,
     'simpleMode': simpleMode,
     'parentManaged': parentManaged,
+    'why': why,
+    'actionPlan': actionPlan.toJson(),
+    'safeMode': safeMode,
+    'fallAnswers': fallAnswers,
   };
 
   factory Profile.fromJson(Map<dynamic, dynamic> j) => Profile(
@@ -154,6 +181,10 @@ class Profile {
     safetyAnswers: Map<String, bool>.from((j['safetyAnswers'] as Map?) ?? const {}),
     simpleMode: j['simpleMode'] as bool? ?? false,
     parentManaged: j['parentManaged'] as bool? ?? false,
+    why: j['why'] as String? ?? '',
+    actionPlan: j['actionPlan'] == null ? const ActionPlan() : ActionPlan.fromJson(j['actionPlan'] as Map),
+    safeMode: j['safeMode'] as bool? ?? false,
+    fallAnswers: Map<String, bool>.from((j['fallAnswers'] as Map?) ?? const {}),
   );
 }
 
@@ -314,11 +345,17 @@ class WorkoutLog {
     required this.exerciseIds,
     this.minutes = 0,
     this.formScores = const {},
+    this.effort = const {},
+    this.lighter = false,
   });
 
   final String id;
   final DateTime date;
   final List<String> exerciseIds;
+
+  /// exercise id -> 'easy' | 'right' | 'hard' from "could you do 2 more?".
+  final Map<String, String> effort;
+  final bool lighter;
   final int minutes;
 
   /// exercise id -> average form score 0..100 from the camera check.
@@ -330,6 +367,8 @@ class WorkoutLog {
     'exerciseIds': exerciseIds,
     'minutes': minutes,
     'formScores': formScores,
+    'effort': effort,
+    'lighter': lighter,
   };
 
   factory WorkoutLog.fromJson(Map<dynamic, dynamic> j) => WorkoutLog(
@@ -338,5 +377,80 @@ class WorkoutLog {
     exerciseIds: ((j['exerciseIds'] as List?) ?? const []).cast<String>(),
     minutes: (j['minutes'] as num?)?.toInt() ?? 0,
     formScores: Map<String, int>.from((j['formScores'] as Map?) ?? const {}),
+    effort: Map<String, String>.from((j['effort'] as Map?) ?? const {}),
+    lighter: j['lighter'] as bool? ?? false,
+  );
+}
+
+/// If-then action plan: when, where, after what, and a backup for bad days.
+class ActionPlan {
+  const ActionPlan({this.when = '', this.where = '', this.anchor = '', this.backup = ''});
+  final String when;
+  final String where;
+  final String anchor;
+  final String backup;
+
+  bool get isEmpty => when.isEmpty && where.isEmpty && anchor.isEmpty && backup.isEmpty;
+
+  String get sentence {
+    final parts = <String>[
+      if (when.isNotEmpty) when,
+      if (where.isNotEmpty) 'in the $where',
+      if (anchor.isNotEmpty) 'after $anchor',
+    ];
+    final main = parts.isEmpty ? '' : 'I\'ll exercise ${parts.join(', ')}.';
+    final b = backup.isEmpty ? '' : ' If that doesn\'t work, $backup.';
+    return (main + b).trim();
+  }
+
+  Map<String, dynamic> toJson() => {'when': when, 'where': where, 'anchor': anchor, 'backup': backup};
+  factory ActionPlan.fromJson(Map<dynamic, dynamic> j) => ActionPlan(
+    when: j['when'] as String? ?? '',
+    where: j['where'] as String? ?? '',
+    anchor: j['anchor'] as String? ?? '',
+    backup: j['backup'] as String? ?? '',
+  );
+}
+
+/// Pain reported after a session, using the traffic-light rule.
+enum PainKind { none, ache, sharp }
+
+class PainCheck {
+  PainCheck({required this.date, required this.level, this.kind = PainKind.ache, this.worseNextMorning = false});
+  final DateTime date;
+
+  /// 0..10.
+  final int level;
+  final PainKind kind;
+  final bool worseNextMorning;
+
+  Map<String, dynamic> toJson() => {
+    'date': date.toIso8601String(),
+    'level': level,
+    'kind': kind.name,
+    'worseNextMorning': worseNextMorning,
+  };
+  factory PainCheck.fromJson(Map<dynamic, dynamic> j) => PainCheck(
+    date: DateTime.parse(j['date'] as String),
+    level: (j['level'] as num).toInt(),
+    kind: PainKind.values.byName(j['kind'] as String? ?? 'ache'),
+    worseNextMorning: j['worseNextMorning'] as bool? ?? false,
+  );
+}
+
+/// Activity done outside the app, such as a walk or gardening.
+class OtherActivity {
+  OtherActivity({required this.id, required this.date, required this.name, required this.minutes});
+  final String id;
+  final DateTime date;
+  final String name;
+  final int minutes;
+
+  Map<String, dynamic> toJson() => {'id': id, 'date': date.toIso8601String(), 'name': name, 'minutes': minutes};
+  factory OtherActivity.fromJson(Map<dynamic, dynamic> j) => OtherActivity(
+    id: j['id'] as String,
+    date: DateTime.parse(j['date'] as String),
+    name: j['name'] as String,
+    minutes: (j['minutes'] as num).toInt(),
   );
 }

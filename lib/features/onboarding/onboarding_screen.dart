@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/conditions.dart';
 import '../../domain/models.dart';
+import '../../domain/safety.dart';
 import '../../domain/safety_screen.dart';
 import '../../state/providers.dart';
 import 'labels.dart';
@@ -38,6 +39,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   List<String> _customConditions = [];
   Set<BodyArea> _physio = {};
   bool _simple = false;
+  bool _safeMode = false;
+  Map<String, bool> _fall = {};
+  final _why = TextEditingController();
+  final _when = TextEditingController();
+  final _where = TextEditingController();
+  final _anchor = TextEditingController();
+  final _backup = TextEditingController();
 
   @override
   void initState() {
@@ -61,12 +69,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _customConditions = [...existing.customConditions];
       _physio = {...existing.physioAreas};
       _simple = existing.simpleMode;
+      _fall = {...existing.fallAnswers};
+      _why.text = existing.why;
+      _when.text = existing.actionPlan.when;
+      _where.text = existing.actionPlan.where;
+      _anchor.text = existing.actionPlan.anchor;
+      _backup.text = existing.actionPlan.backup;
+      _safeMode = existing.safeMode;
     }
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _age, _height, _weight, _custom]) {
+    for (final c in [_name, _age, _height, _weight, _custom, _why, _when, _where, _anchor, _backup]) {
       c.dispose();
     }
     super.dispose();
@@ -92,6 +107,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       safetyAnswers: _safety,
       simpleMode: _simple || age < 13,
       parentManaged: widget.addChild || age < 13,
+      why: _why.text.trim(),
+      actionPlan: ActionPlan(
+        when: _when.text.trim(),
+        where: _where.text.trim(),
+        anchor: _anchor.text.trim(),
+        backup: _backup.text.trim(),
+      ),
+      safeMode: _safeMode,
+      fallAnswers: age >= 65 ? _fall : const {},
     );
     await ref.read(profilesProvider.notifier).upsert(profile);
     await ref.read(activeProfileIdProvider.notifier).set(profile.id);
@@ -100,7 +124,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _next() {
     if (_step == 0 && !(_formKey.currentState?.validate() ?? false)) return;
-    if (_step < 3) {
+    if (_step < 4) {
       setState(() => _step++);
     } else {
       _finish();
@@ -128,7 +152,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            LinearProgressIndicator(value: (_step + 1) / 4),
+            LinearProgressIndicator(value: (_step + 1) / 5),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
@@ -136,7 +160,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   0 => _basics(),
                   1 => _goals(),
                   2 => _safetyStep(),
-                  _ => _conditionsStep(),
+                  3 => _conditionsStep(),
+                  _ => _whyStep(),
                 },
               ),
             ),
@@ -146,7 +171,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _next,
-                  child: Text(_step < 3 ? 'Next' : 'Build my plan'),
+                  child: Text(_step < 4 ? 'Next' : 'Build my plan'),
                 ),
               ),
             ),
@@ -275,6 +300,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             value: _safety[q.id] ?? false,
             onChanged: (v) => setState(() => _safety[q.id] = v),
           ),
+        if ((int.tryParse(_age.text) ?? 0) >= 65) ...[
+          const SizedBox(height: 16),
+          Text('Balance and falls', style: Theme.of(context).textTheme.titleMedium),
+          for (final q in fallQuestions)
+            SwitchListTile(
+              title: Text(q.text),
+              value: _fall[q.id] ?? false,
+              onChanged: (v) => setState(() => _fall[q.id] = v),
+            ),
+          if (atFallRisk(_fall))
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'We\'ll add balance training to every session to help prevent falls. '
+                'It\'s also worth mentioning this to your doctor or physiotherapist.',
+              ),
+            ),
+        ],
         if (result.anyYes)
           Card(
             color: Theme.of(context).colorScheme.errorContainer,
@@ -360,6 +403,34 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 }),
               ),
           ],
+        ),
+      ],
+    );
+  }
+
+  Widget _whyStep() {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        Text('Your reason and your plan', style: text.headlineSmall),
+        const Text('People who know their "why" and plan exactly when they\'ll exercise are more likely to keep going. All optional.'),
+        TextField(
+          controller: _why,
+          decoration: const InputDecoration(
+            labelText: 'Why do you want to exercise?',
+            hintText: 'e.g. To keep up with my grandchildren',
+          ),
+          textCapitalization: TextCapitalization.sentences,
+        ),
+        Text('When and where will you do it?', style: text.titleMedium),
+        TextField(controller: _when, decoration: const InputDecoration(labelText: 'When', hintText: 'e.g. Tuesday and Friday, 7am')),
+        TextField(controller: _where, decoration: const InputDecoration(labelText: 'Where', hintText: 'e.g. living room')),
+        TextField(controller: _anchor, decoration: const InputDecoration(labelText: 'Straight after', hintText: 'e.g. my morning coffee')),
+        TextField(
+          controller: _backup,
+          decoration: const InputDecoration(labelText: 'Backup plan for a bad day', hintText: 'e.g. do a 1-minute exercise snack'),
         ),
       ],
     );

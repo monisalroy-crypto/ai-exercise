@@ -5,6 +5,7 @@ import '../core/storage.dart';
 import '../domain/models.dart';
 import '../domain/nutrition.dart';
 import '../domain/plan_builder.dart';
+import '../domain/safety.dart';
 import '../pose/body_scan.dart';
 
 const uuid = Uuid();
@@ -69,7 +70,9 @@ final activeProfileProvider = Provider<Profile?>((ref) {
 
 final planProvider = Provider<WeeklyPlan?>((ref) {
   final p = ref.watch(activeProfileProvider);
-  return p == null ? null : PlanBuilder().build(p);
+  if (p == null) return null;
+  final easier = recentPainNeedsEasier(ref.watch(painProvider));
+  return PlanBuilder().build(p, easier: easier, swaps: ref.watch(swapsProvider));
 });
 
 final nutritionTargetsProvider = Provider<NutritionTargets?>((ref) {
@@ -137,15 +140,17 @@ final workoutLogProvider =
 
 /// App-wide display settings.
 class Settings {
-  const Settings({this.darkMode, this.largeText = false, this.voiceCues = true});
+  const Settings({this.darkMode, this.largeText = false, this.voiceCues = true, this.noCamera = false});
+  final bool noCamera;
   final bool? darkMode; // null = follow the phone
   final bool largeText;
   final bool voiceCues;
 
-  Settings copyWith({bool? Function()? darkMode, bool? largeText, bool? voiceCues}) => Settings(
+  Settings copyWith({bool? Function()? darkMode, bool? largeText, bool? voiceCues, bool? noCamera}) => Settings(
     darkMode: darkMode != null ? darkMode() : this.darkMode,
     largeText: largeText ?? this.largeText,
     voiceCues: voiceCues ?? this.voiceCues,
+    noCamera: noCamera ?? this.noCamera,
   );
 }
 
@@ -157,6 +162,7 @@ class SettingsNotifier extends Notifier<Settings> {
       darkMode: s.read<bool>('darkMode'),
       largeText: s.read<bool>('largeText') ?? false,
       voiceCues: s.read<bool>('voiceCues') ?? true,
+      noCamera: s.read<bool>('noCamera') ?? false,
     );
   }
 
@@ -166,6 +172,7 @@ class SettingsNotifier extends Notifier<Settings> {
     await s.write('darkMode', next.darkMode);
     await s.write('largeText', next.largeText);
     await s.write('voiceCues', next.voiceCues);
+    await s.write('noCamera', next.noCamera);
   }
 }
 
@@ -184,3 +191,84 @@ class BodyScanNotifier extends ProfileListNotifier<BodyScanResult> {
 
 final bodyScanProvider =
     NotifierProvider<BodyScanNotifier, List<BodyScanResult>>(BodyScanNotifier.new);
+
+class PainNotifier extends ProfileListNotifier<PainCheck> {
+  @override
+  String get prefix => 'pain';
+  @override
+  PainCheck fromJson(Map<dynamic, dynamic> j) => PainCheck.fromJson(j);
+  @override
+  Map<String, dynamic> toJson(PainCheck item) => item.toJson();
+  @override
+  String idOf(PainCheck item) => item.date.toIso8601String();
+}
+
+final painProvider = NotifierProvider<PainNotifier, List<PainCheck>>(PainNotifier.new);
+
+class OtherActivityNotifier extends ProfileListNotifier<OtherActivity> {
+  @override
+  String get prefix => 'other';
+  @override
+  OtherActivity fromJson(Map<dynamic, dynamic> j) => OtherActivity.fromJson(j);
+  @override
+  Map<String, dynamic> toJson(OtherActivity item) => item.toJson();
+  @override
+  String idOf(OtherActivity item) => item.id;
+}
+
+final otherActivityProvider =
+    NotifierProvider<OtherActivityNotifier, List<OtherActivity>>(OtherActivityNotifier.new);
+
+/// Recent mood check-ins (most recent last), per profile.
+class MoodNotifier extends Notifier<List<Mood>> {
+  String? get _pid => ref.watch(activeProfileProvider)?.id;
+  String get _key => 'mood:$_pid';
+
+  @override
+  List<Mood> build() {
+    if (_pid == null) return const [];
+    final raw = ref.read(storageProvider).read<List<dynamic>>(_key) ?? const [];
+    return raw.map((e) => Mood.values.byName(e as String)).toList();
+  }
+
+  Future<void> add(Mood m) async {
+    final next = [...state, m];
+    state = next.length > 30 ? next.sublist(next.length - 30) : next;
+    await ref.read(storageProvider).write(_key, state.map((e) => e.name).toList());
+  }
+}
+
+final moodProvider = NotifierProvider<MoodNotifier, List<Mood>>(MoodNotifier.new);
+
+/// Exercise swaps chosen by the person: original id -> replacement id.
+class SwapsNotifier extends Notifier<Map<String, String>> {
+  String? get _pid => ref.watch(activeProfileProvider)?.id;
+  String get _key => 'swaps:$_pid';
+
+  @override
+  Map<String, String> build() {
+    if (_pid == null) return const {};
+    return Map<String, String>.from(ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key) ?? const {});
+  }
+
+  Future<void> swap(String from, String to) async {
+    // If "from" is itself a replacement, map the original instead.
+    final original = state.entries.where((e) => e.value == from).map((e) => e.key).firstOrNull ?? from;
+    state = {...state, original: to};
+    await ref.read(storageProvider).write(_key, state);
+  }
+
+  Future<void> reset() async {
+    state = const {};
+    await ref.read(storageProvider).write(_key, state);
+  }
+}
+
+final swapsProvider = NotifierProvider<SwapsNotifier, Map<String, String>>(SwapsNotifier.new);
+
+/// Workouts plus activities logged outside the app, for streaks and weekly counts.
+final allActivityProvider = Provider<List<WorkoutLog>>((ref) => [
+  ...ref.watch(workoutLogProvider),
+  for (final o in ref.watch(otherActivityProvider))
+    WorkoutLog(id: o.id, date: o.date, exerciseIds: const [], minutes: o.minutes),
+]);

@@ -12,6 +12,7 @@ import 'features/scan/body_progress_screen.dart';
 import 'features/scan/body_scan_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/workout/form_check_screen.dart';
+import 'features/workout/snack_screen.dart';
 import 'features/workout/workout_session_screen.dart';
 import 'state/providers.dart';
 
@@ -44,6 +45,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/body-scan', builder: (_, _) => const BodyScanScreen()),
       GoRoute(path: '/body-progress', builder: (_, _) => const BodyProgressScreen()),
+      GoRoute(
+        path: '/snack/:id',
+        builder: (_, s) => SnackScreen(snack: snacks.firstWhere((x) => x.id == s.pathParameters['id'])),
+      ),
       GoRoute(path: '/workout', builder: (_, _) => const WorkoutSessionScreen()),
     ],
   );

@@ -6,8 +6,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
+import '../../domain/safety.dart';
 import '../../domain/streaks.dart';
 import '../../state/providers.dart';
+import '../safety/safety_widgets.dart';
+import '../workout/snack_screen.dart';
 import 'exercise_tile.dart';
 
 const _encouragement = [
@@ -44,7 +47,7 @@ class TodayTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(activeProfileProvider);
     final plan = ref.watch(planProvider);
-    final logs = ref.watch(workoutLogProvider);
+    final logs = ref.watch(allActivityProvider);
     if (profile == null || plan == null) return const SizedBox.shrink();
 
     final now = DateTime.now();
@@ -65,6 +68,12 @@ class TodayTab extends ConsumerWidget {
           if (p.exercise.formCheck != null) p.exercise.id: p.exercise,
     }.values.toList();
     final hasSession = today.all.isNotEmpty;
+    final noCamera = ref.watch(settingsProvider).noCamera;
+    final pains = [...ref.watch(painProvider)]..sort((a, b) => a.date.compareTo(b.date));
+    final lastPain = pains.lastOrNull;
+    final askMorning = lastPain != null &&
+        adviseFor(lastPain) == PainAdvice.okIfSettles &&
+        DateTime(now.year, now.month, now.day).difference(DateTime(lastPain.date.year, lastPain.date.month, lastPain.date.day)).inDays == 1;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -76,7 +85,44 @@ class TodayTab extends ConsumerWidget {
         const SizedBox(height: 4),
         Text(_encouragement[now.day % _encouragement.length],
             style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
+        if (profile.why.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text('“${profile.why}”', style: text.titleMedium?.copyWith(fontStyle: FontStyle.italic, color: scheme.primary)),
+        ],
+        if (!profile.actionPlan.isEmpty) ...[
+          const SizedBox(height: 4),
+          Text(profile.actionPlan.sentence, style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+        ],
         const SizedBox(height: 20),
+        if (profile.safeMode) SafeModeCard(profile: profile),
+        if (askMorning)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Yesterday you had some pain (${lastPain.level}/10). Is it worse this morning?', style: text.titleMedium),
+                  const SizedBox(height: 8),
+                  Row(
+                    spacing: 8,
+                    children: [
+                      FilledButton.tonal(
+                        onPressed: () => ref.read(painProvider.notifier).add(
+                          PainCheck(date: now, level: lastPain.level, worseNextMorning: true),
+                        ),
+                        child: const Text('Yes, worse'),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => ref.read(painProvider.notifier).add(PainCheck(date: now, level: 0, kind: PainKind.none)),
+                        child: const Text('No, it settled'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
 
         // Week at a glance
         Card(
@@ -176,7 +222,20 @@ class TodayTab extends ConsumerWidget {
         ],
 
         const SizedBox(height: 16),
-        if (cameraMoves.isNotEmpty)
+        _ActionCard(
+          icon: Icons.bolt_outlined,
+          title: 'Exercise snack',
+          subtitle: 'Short on time? 1 to 2 minutes still counts.',
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final s in snacks)
+                ActionChip(label: Text(s.title), onPressed: () => context.push('/snack/${s.id}')),
+            ],
+          ),
+        ),
+        if (cameraMoves.isNotEmpty && !noCamera)
           _ActionCard(
             icon: Icons.videocam_outlined,
             title: 'Camera form check',
@@ -190,7 +249,7 @@ class TodayTab extends ConsumerWidget {
               ],
             ),
           ),
-        if (profile.age >= 18)
+        if (profile.age >= 18 && !noCamera)
           _ActionCard(
             icon: Icons.accessibility_new,
             title: lastScan == null ? 'Body scan' : 'Body progress',

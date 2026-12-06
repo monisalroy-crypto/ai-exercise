@@ -62,39 +62,39 @@ watches exercises through the camera to check form, tracks food, and keeps peopl
     pull-up bar, stairs or a step, skipping rope, chair, mat. The plan picks exercises for what you have,
     and conditions always win over equipment. **(done)**
 
-### Phase 1b: safety rails and staying power (next up)
+### Phase 1b: safety rails and staying power (in progress, first part shipped)
 Research (see `research/Fitness app feature ideas.md` in project files) shows most people stop using
 fitness apps within two weeks, so safety and staying power come before new extras.
 
 Safety rails:
 - **"Stop and get help" card + safe mode:** always-visible warning signs (chest pain or pressure, fainting,
-  unusual breathlessness, palpitations, sudden severe headache, new numbness or weakness, calf pain or swelling).
-  Reporting one stops the session and keeps the profile in gentle mode until the person confirms they saw a clinician.
+  unusual breathlessness, palpitations, sudden severe headache, new numbness or weakness, calf pain or swelling). **(done)**
+  Reporting one stops the session and keeps the profile in gentle mode until the person confirms they saw a clinician. **(done)**
 - **Traffic-light pain rule** after each session: 0-3 fine; 4-5 OK if it settles in 24 hours; above 5 or worse next
-  morning makes it easier; sharp, locking or nerve pain means stop and get checked.
-- **Fall-risk check for 65+** at setup ("have you fallen in the past year?", fear of falling, steadiness).
+  morning makes it easier; sharp, locking or nerve pain means stop and get checked. **(done)**
+- **Fall-risk check for 65+** at setup ("have you fallen in the past year?", fear of falling, steadiness). **(done)**
 - **Mood check-in** before sessions: lighter session on low-energy days; shows crisis resources if answers suggest
-  persistent low mood or self-harm.
+  persistent low mood or self-harm. **(done)**
 - **Healthy body image rules:** no shaming words; behaviour-first dashboard (minutes, sessions, strength days).
   Weight, body estimate and photos are opt-in and hidden, and switched off for children.
 
 Staying power:
-- **Personal "why"**, shown on Today and in reminders, especially after week 4 when badges lose their effect.
-- **If-then action plans:** day, time, place, anchor ("after coffee") and a backup ("if it rains, 10-minute chair routine").
+- **Personal "why"**, shown on Today and in reminders, especially after week 4 when badges lose their effect. **(done on Today)**
+- **If-then action plans:** day, time, place, anchor ("after coffee") and a backup ("if it rains, 10-minute chair routine"). **(done)**
 - **Goals from each person's own baseline**, growing 10-20% at a time, plus a **starter 2-5 minute session**.
-- **Exercise snacks:** 1-3 minute bursts (stairs, brisk walk, sit-to-stands) that count toward goals.
-- **"Could you do 2 more?" effort check** after each set, plus talk-test labels; adjusts next session.
-- **Forgiving streaks:** one missed day a week does not reset the streak.
+- **Exercise snacks:** 1-3 minute bursts (stairs, brisk walk, sit-to-stands) that count toward goals. **(done)**
+- **"Could you do 2 more?" effort check** after each set, plus talk-test labels; adjusts next session. **(check done; auto-adjust in Phase 2)**
+- **Forgiving streaks:** one missed day a week does not reset the streak. **(done)**
 - **Smarter reminders:** at most one a day, timed to when the person usually exercises; "welcome back" lighter plan
   after 3+ missed sessions, never shaming.
-- **Choice and control:** swap any exercise for a safe alternative. **"Why this?"** line on every suggestion.
+- **Choice and control:** swap any exercise for a safe alternative **(done)**. **"Why this?"** line on every suggestion.
 - **Positive feedback** that praises effort and consistency.
 
 Camera and logging:
 - **No-camera mode** (permanent choice), a visible **camera on / paused** indicator, plain "processed on your phone,
-  never uploaded" wording, and a **setup helper** ("step back", "more light"). Live cues shown as suggestions.
+  never uploaded" wording, and a **setup helper** ("step back", "more light"). Live cues shown as suggestions. **(no-camera mode and indicator done)**
 - **Fast logging:** "same as last time", a rest timer with +30s/-30s that keeps running in the background,
-  "log other activity" (walk, gardening, sport, physio visit), and a clear "Saved" summary after each session.
+  "log other activity" (walk, gardening, sport, physio visit), and a clear "Saved" summary after each session. **(done)**
 
 All ages and accessibility:
 - **Chair and bed versions** of exercises, with a "seated only" option.

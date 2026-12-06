@@ -38,6 +38,7 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
   DateTime _lastSpokenAt = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastFrame = DateTime.now();
   bool _useFront = true;
+  bool _paused = false;
 
   @override
   void initState() {
@@ -102,7 +103,7 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
   }
 
   Future<void> _onFrame(CameraImage image) async {
-    if (_busy || !mounted) return;
+    if (_busy || _paused || !mounted) return;
     _busy = true;
     try {
       final rotation = _rotation();
@@ -220,6 +221,32 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 16,
+                  top: 112,
+                  child: Material(
+                    color: Colors.black54,
+                    borderRadius: BorderRadius.circular(20),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => setState(() => _paused = !_paused),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.circle, size: 10, color: _paused ? Colors.amber : Colors.redAccent),
+                            const SizedBox(width: 6),
+                            Text(
+                              _paused ? 'Paused · tap to resume' : 'Camera on · stays on this phone · tap to pause',
+                              style: const TextStyle(color: Colors.white, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

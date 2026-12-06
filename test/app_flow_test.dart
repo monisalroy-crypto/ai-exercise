@@ -45,8 +45,14 @@ void main() {
     expect(find.text('Conditions and injuries'), findsOneWidget);
     await tester.tap(find.text('Knee pain or injury'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your reason and your plan'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'To feel strong');
     await tester.tap(find.text('Build my plan'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('To feel strong'), findsOneWidget);
 
     expect(find.textContaining(', Alex'), findsOneWidget);
     expect(find.textContaining('streak'), findsWidgets);
@@ -54,5 +60,12 @@ void main() {
     await tester.tap(find.text('Plan'));
     await tester.pumpAndSettle();
     expect(find.text('Monday'), findsOneWidget);
+
+    // Stop-and-get-help sheet is one tap away.
+    await tester.tap(find.byTooltip('Stop and get help'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chest pain, pressure or tightness'), findsOneWidget);
+    await tester.tap(find.text("I'm OK"));
+    await tester.pumpAndSettle();
   });
 }

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../food/food_tab.dart';
+import '../safety/safety_widgets.dart';
 import '../progress/progress_tab.dart';
 import 'plan_tab.dart';
 import 'today_tab.dart';
@@ -25,6 +26,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       appBar: AppBar(
         title: Text(_titles[_index]),
         actions: [
+          IconButton(
+            tooltip: 'Stop and get help',
+            icon: Icon(Icons.health_and_safety_outlined, color: Theme.of(context).colorScheme.error),
+            onPressed: () => showGetHelp(context, ref),
+          ),
           IconButton(
             tooltip: 'Exercise library',
             icon: const Icon(Icons.menu_book_outlined),

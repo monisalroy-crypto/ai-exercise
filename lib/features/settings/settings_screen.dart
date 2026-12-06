@@ -70,6 +70,12 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.voiceCues,
             onChanged: (v) => notifier.update(settings.copyWith(voiceCues: v)),
           ),
+          SwitchListTile(
+            title: const Text('Never use the camera'),
+            subtitle: const Text('Hides camera form check and body scan. You can still count reps yourself.'),
+            value: settings.noCamera,
+            onChanged: (v) => notifier.update(settings.copyWith(noCamera: v)),
+          ),
           const _Header('Privacy'),
           const ListTile(
             leading: Icon(Icons.lock_outline),

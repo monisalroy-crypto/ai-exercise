@@ -113,6 +113,32 @@ void main() {
     expect(ids(plan).intersection({'db_rdl', 'goblet_squat'}), isEmpty);
   });
 
+  test('safe mode and recent pain make the plan gentler', () {
+    final safe = builder.build(profile(goal: Goal.buildStrength).copyWith(safeMode: true));
+    expect(safe.gentleOnly, isTrue);
+    final easier = builder.build(profile(goal: Goal.buildStrength), easier: true);
+    for (final d in easier.days) {
+      for (final e in d.main) {
+        expect(e.exercise.level, lessThanOrEqualTo(2));
+      }
+    }
+    expect(easier.notes.join(), contains('pain'));
+  });
+
+  test('fall risk adds balance work for 65+', () {
+    final plan = builder.build(profile(age: 70).copyWith(fallAnswers: {'fell': true}));
+    expect(ids(plan), contains('single_leg_stand'));
+    expect(plan.notes.join(), contains('prevent falls'));
+  });
+
+  test('swaps replace an exercise with a safe alternative', () {
+    final p = profile();
+    final plan = builder.build(p, swaps: {'glute_bridge': 'bird_dog'});
+    expect(ids(plan), isNot(contains('glute_bridge')));
+    final unsafe = builder.build(profile(conditions: {'knee_pain'}), swaps: {'glute_bridge': 'squat'});
+    expect(ids(unsafe), isNot(contains('squat')));
+  });
+
   test('safety evaluation', () {
     expect(evaluateSafety({}).anyYes, isFalse);
     expect(evaluateSafety({'joint': true}).gentleOnly, isFalse);
@@ -133,8 +159,13 @@ void main() {
     final now = DateTime(2026, 12, 6, 18);
     WorkoutLog log(int daysAgo) =>
         WorkoutLog(id: '$daysAgo', date: now.subtract(Duration(days: daysAgo)), exerciseIds: const []);
-    expect(currentStreak([log(0), log(1), log(2), log(4)], now: now), 3);
+    // One missed day (day 3) is forgiven.
+    expect(currentStreak([log(0), log(1), log(2), log(4)], now: now), 4);
     expect(currentStreak([log(1), log(2)], now: now), 2);
-    expect(currentStreak([log(2)], now: now), 0);
+    // Two missed days in a row break it.
+    expect(currentStreak([log(0), log(3)], now: now), 1);
+    // Only one forgiven day per week.
+    expect(currentStreak([log(0), log(2), log(4)], now: now), 2);
+    expect(currentStreak([], now: now), 0);
   });
 }

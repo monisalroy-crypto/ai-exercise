@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise_library.dart';
+import '../../domain/models.dart';
 import '../../domain/streaks.dart';
 import '../../state/providers.dart';
 
@@ -13,9 +14,11 @@ class ProgressTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final logs = [...ref.watch(workoutLogProvider)]..sort((a, b) => b.date.compareTo(a.date));
+    final all = ref.watch(allActivityProvider);
+    final others = [...ref.watch(otherActivityProvider)]..sort((a, b) => b.date.compareTo(a.date));
     final profile = ref.watch(activeProfileProvider);
-    final streak = currentStreak(logs);
-    final week = workoutsThisWeek(logs);
+    final streak = currentStreak(all);
+    final week = workoutsThisWeek(all);
     final goal = profile?.daysPerWeek ?? 3;
     final text = Theme.of(context).textTheme;
 
@@ -39,6 +42,18 @@ class ProgressTab extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/body-progress'),
             ),
+          ),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.add),
+          label: const Text('Log other activity'),
+          onPressed: () => _logOther(context, ref),
+        ),
+        for (final o in others.take(5))
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.directions_walk),
+            title: Text('${o.name} · ${o.minutes} min'),
+            subtitle: Text(DateFormat.yMMMEd().format(o.date)),
           ),
         const SizedBox(height: 16),
         Text('Badges', style: text.titleMedium),
@@ -69,6 +84,55 @@ class ProgressTab extends ConsumerWidget {
           ),
       ],
     );
+  }
+}
+
+Future<void> _logOther(BuildContext context, WidgetRef ref) async {
+  const kinds = ['Walk', 'Gardening', 'Sport', 'Swimming', 'Cycling', 'Dancing', 'Physio visit', 'Housework'];
+  var name = kinds.first;
+  var minutes = 30.0;
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Log other activity', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final k in kinds)
+                    ChoiceChip(label: Text(k), selected: name == k, onSelected: (_) => setState(() => name = k)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('${minutes.round()} minutes', style: Theme.of(ctx).textTheme.titleMedium),
+              Slider(value: minutes, min: 5, max: 180, divisions: 35, onChanged: (v) => setState(() => minutes = v)),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  if (ok == true) {
+    await ref.read(otherActivityProvider.notifier).add(
+      OtherActivity(id: uuid.v4(), date: DateTime.now(), name: name, minutes: minutes.round()),
+    );
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved. It counts toward your week.')));
+    }
   }
 }
 
