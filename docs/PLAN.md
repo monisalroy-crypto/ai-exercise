@@ -17,6 +17,7 @@ watches exercises through the camera to check form, tracks food, and keeps peopl
 | Conditions | Both: injuries and health issues typed in, plus what the app measures (form, mobility, Health Connect data) |
 | Standard | Modern: Material 3, dark mode, accessibility, privacy-first, current Android target SDK, tests |
 | Code | Private GitHub repository `ai-exercise`; Claude builds it, you install it |
+| Motivation and all ages | All of: personal why, small wins, habit anchors, choice, positive feedback, forgiving streaks, mood check-ins, family encouragement, age safety limits, chair/bed versions, simple mode, languages and captions, kid mode, healthy body image |
 | Extras | All of: safety screen, pain check, adaptive plan, voice coaching, rep replay, progress photos, Health Connect, meal suggestions, recovery routines, offline, weekly summary, physiotherapy |
 
 ## Assumptions (please correct if wrong)
@@ -58,6 +59,23 @@ watches exercises through the camera to check form, tracks food, and keeps peopl
 8. Food log: typed entries, daily calorie and protein targets. **(done)**
 9. Motivation: streaks and badges **(done)**, daily reminders *(next)*.
 
+### Phase 1b: motivation and all ages (next up)
+Motivation, based on habit and behaviour-change research:
+- **Personal "why":** ask each person their reason at setup and remind them of it on the Today screen and in reminders.
+- **Small wins:** a "starter" 2 to 5 minute session for new or low-energy users, growing week by week.
+- **Habit anchors:** reminders tied to a routine ("after I brush my teeth, I'll do 5 squats").
+- **Choice and control:** swap any exercise for a safe alternative the plan allows.
+- **Positive feedback:** praise effort and consistency, not only results.
+- **Forgiving streaks:** one missed day a week does not reset the streak.
+- **Mood check-in:** ask how you feel before a session and offer a lighter version on low-energy days.
+
+All ages and accessibility:
+- **Age-based safety limits:** already in the plan builder (no heavy weights or high intensity for children, low impact for seniors); add a **fall-risk check** for seniors at setup.
+- **Chair and bed versions** of exercises for limited mobility, with a "seated only" option.
+- **Full simple mode:** big buttons, large text, voice guidance for every step, fewer screens.
+- **Kid-friendly mode:** game-style challenges and badges, no calorie counting and no body-weight focus.
+- **Healthy body image:** language rules across the app: no shaming words, focus on strength, energy and mood, not looks. Weight is optional to show.
+
 ### Phase 2: smarter coaching
 10. Pain check after each workout; eases or swaps exercises that hurt.
 11. Adaptive difficulty from reps, form scores and missed days.
@@ -66,12 +84,14 @@ watches exercises through the camera to check form, tracks food, and keeps peopl
 14. Health Connect: steps, sleep, water.
 15. Weekly summary: wins and one focus for next week.
 16. Backup and export (local file).
+17. **Multiple languages**, starting with the app text and voice cues; captions for any exercise videos we add.
 
 ### Phase 3: extras
-17. Meal suggestions matching calorie and protein targets.
-18. Food logging by photo or barcode.
-19. More exercises with form checks.
-20. Optional family sharing between phones (each person keeps their own data).
+18. Meal suggestions matching calorie and protein targets.
+19. Food logging by photo or barcode.
+20. More exercises with form checks.
+21. Optional family sharing between phones (each person keeps their own data).
+22. **Family encouragement:** send cheers and join optional friendly challenges with family members.
 
 ## Honest limits
 
