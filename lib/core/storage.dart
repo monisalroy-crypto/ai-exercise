@@ -78,6 +78,15 @@ class Storage {
     return Storage._(box);
   }
 
+  /// Every saved value, for an encrypted backup.
+  Map<String, dynamic> exportAll() => {for (final k in _box.keys) k.toString(): _box.get(k)};
+
+  /// Replaces everything with a restored backup.
+  Future<void> importAll(Map<String, dynamic> data) async {
+    await _box.clear();
+    await _box.putAll(data);
+  }
+
   T? read<T>(String key) => _box.get(key) as T?;
   Future<void> write(String key, Object? value) => _box.put(key, value);
   Future<void> delete(String key) => _box.delete(key);

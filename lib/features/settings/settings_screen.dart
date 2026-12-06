@@ -6,6 +6,7 @@ import '../../core/health_service.dart';
 import '../../core/notifications.dart';
 import '../../domain/exercise_library.dart';
 import '../../state/providers.dart';
+import 'backup_section.dart';
 import '../../state/reminder_sync.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -192,6 +193,8 @@ class SettingsScreen extends ConsumerWidget {
                       await ref.read(healthProvider.notifier).refresh();
                     },
             ),
+          const _Header('Backup and restore'),
+          const BackupSection(),
           const _Header('Privacy'),
           const ListTile(
             leading: Icon(Icons.lock_outline),
