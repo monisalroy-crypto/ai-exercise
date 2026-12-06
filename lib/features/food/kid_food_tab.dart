@@ -6,11 +6,22 @@ import '../../state/providers.dart';
 /// Food for children (under 13): a colour game and water cups. No calories,
 /// no weights, and only today is kept, so there is no food history.
 class KidFoodTab extends ConsumerStatefulWidget {
-  const KidFoodTab({super.key});
+  const KidFoodTab({super.key, this.adult = false});
+
+  /// Adult "no numbers" version: a balanced plate instead of a rainbow game.
+  final bool adult;
 
   @override
   ConsumerState<KidFoodTab> createState() => _KidFoodTabState();
 }
+
+const _plate = [
+  ('Vegetables or fruit', 'about half your plate', Color(0xFF81C784)),
+  ('Protein', 'fish, eggs, beans, chicken, tofu, yoghurt', Color(0xFFE57373)),
+  ('Wholegrains or starch', 'about a quarter: rice, bread, potatoes, oats', Color(0xFFFFB74D)),
+  ('Healthy fats', 'nuts, olive oil, avocado, seeds', Color(0xFF9575CD)),
+  ('Ate when hungry', 'and stopped when comfortable', Color(0xFFBCAAA4)),
+];
 
 const _colours = [
   ('Red', 'strawberries, tomatoes, apples', Color(0xFFE57373)),
@@ -52,12 +63,12 @@ class _KidFoodTabState extends ConsumerState<KidFoodTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        Text('Eat the rainbow', style: text.headlineSmall),
+        Text(widget.adult ? 'Balanced plate' : 'Eat the rainbow', style: text.headlineSmall),
         const SizedBox(height: 4),
-        Text('Tap each colour you ate today. Can you get all five?',
+        Text(widget.adult ? 'Tick what you had today. No numbers, just a gentle guide.' : 'Tap each colour you ate today. Can you get all five?',
             style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
         const SizedBox(height: 12),
-        for (final (name, examples, colour) in _colours)
+        for (final (name, examples, colour) in widget.adult ? _plate : _colours)
           Card(
             child: CheckboxListTile(
               value: picked.contains(name),
@@ -71,13 +82,13 @@ class _KidFoodTabState extends ConsumerState<KidFoodTab> {
               },
             ),
           ),
-        if (picked.length == _colours.length)
+        if (!widget.adult && picked.length == _colours.length)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text('Full rainbow! Amazing!', style: text.titleLarge?.copyWith(color: scheme.primary)),
           ),
         const SizedBox(height: 20),
-        Text('Water cups', style: text.titleLarge),
+        Text(widget.adult ? 'Water' : 'Water cups', style: text.titleLarge),
         const SizedBox(height: 8),
         Wrap(
           spacing: 4,

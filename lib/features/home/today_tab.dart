@@ -317,7 +317,7 @@ class TodayTab extends ConsumerWidget {
               ],
             ),
           ),
-        if (profile.age >= 18 && !noCamera && !profile.simpleMode)
+        if (profile.age >= 18 && !noCamera && !profile.simpleMode && !profile.noNumbers)
           _ActionCard(
             icon: Icons.accessibility_new,
             title: lastScan == null ? 'Body progress photos' : 'Body progress',

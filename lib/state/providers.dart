@@ -150,6 +150,7 @@ class Settings {
     this.reminderMinutes,
     this.healthProfileId,
     this.readAloud = false,
+    this.fullMacros = false,
   });
   final bool noCamera;
   final bool? darkMode; // null = follow the phone
@@ -164,6 +165,9 @@ class Settings {
   /// Read each exercise aloud during a workout (always on in simple mode).
   final bool readAloud;
 
+  /// Food: show carbs, fat, fibre and sugar too (simple view shows calories, protein and water).
+  final bool fullMacros;
+
   /// Minutes after midnight for the daily reminder; null = the person's usual time.
   final int? reminderMinutes;
 
@@ -176,6 +180,7 @@ class Settings {
     int? Function()? reminderMinutes,
     String? Function()? healthProfileId,
     bool? readAloud,
+    bool? fullMacros,
   }) => Settings(
     darkMode: darkMode != null ? darkMode() : this.darkMode,
     largeText: largeText ?? this.largeText,
@@ -185,6 +190,7 @@ class Settings {
     reminderMinutes: reminderMinutes != null ? reminderMinutes() : this.reminderMinutes,
     healthProfileId: healthProfileId != null ? healthProfileId() : this.healthProfileId,
     readAloud: readAloud ?? this.readAloud,
+    fullMacros: fullMacros ?? this.fullMacros,
   );
 }
 
@@ -201,6 +207,7 @@ class SettingsNotifier extends Notifier<Settings> {
       reminderMinutes: s.read<int>('reminderMinutes'),
       healthProfileId: s.read<String>('healthProfileId'),
       readAloud: s.read<bool>('readAloud') ?? false,
+      fullMacros: s.read<bool>('fullMacros') ?? false,
     );
   }
 
@@ -215,6 +222,7 @@ class SettingsNotifier extends Notifier<Settings> {
     await s.write('reminderMinutes', next.reminderMinutes);
     await s.write('healthProfileId', next.healthProfileId);
     await s.write('readAloud', next.readAloud);
+    await s.write('fullMacros', next.fullMacros);
   }
 }
 
@@ -338,3 +346,21 @@ final allActivityProvider = Provider<List<WorkoutLog>>((ref) => [
   for (final o in ref.watch(otherActivityProvider))
     WorkoutLog(id: o.id, date: o.date, exerciseIds: const [], minutes: o.minutes),
 ]);
+
+/// Glasses of water today for the active person. Only today's count is kept.
+class WaterNotifier extends Notifier<int> {
+  String get _key {
+    final n = DateTime.now();
+    return 'water:${ref.watch(activeProfileProvider)?.id}:${n.year}-${n.month}-${n.day}';
+  }
+
+  @override
+  int build() => ref.read(storageProvider).read<int>(_key) ?? 0;
+
+  Future<void> set(int glasses) async {
+    state = glasses;
+    await ref.read(storageProvider).write(_key, glasses);
+  }
+}
+
+final waterProvider = NotifierProvider<WaterNotifier, int>(WaterNotifier.new);

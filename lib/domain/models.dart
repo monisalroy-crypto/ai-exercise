@@ -59,6 +59,8 @@ class Profile {
     this.safetyAnswers = const {},
     this.simpleMode = false,
     this.seatedOnly = false,
+    this.noNumbers = false,
+    this.pauseDeficit = false,
     this.parentManaged = false,
     this.why = '',
     this.actionPlan = const ActionPlan(),
@@ -85,6 +87,12 @@ class Profile {
 
   /// Only exercises done sitting in a chair (for limited standing or balance).
   final bool seatedOnly;
+
+  /// Hide calories, weight and body measurements (e.g. eating-disorder history).
+  final bool noNumbers;
+
+  /// "Life happened": unwell, pregnant or breastfeeding, so no calorie deficit.
+  final bool pauseDeficit;
   final bool parentManaged;
 
   /// The person's own reason for exercising, shown back to them.
@@ -115,6 +123,8 @@ class Profile {
     Map<String, bool>? safetyAnswers,
     bool? simpleMode,
     bool? seatedOnly,
+    bool? noNumbers,
+    bool? pauseDeficit,
     bool? parentManaged,
     String? why,
     ActionPlan? actionPlan,
@@ -137,6 +147,8 @@ class Profile {
       safetyAnswers: safetyAnswers ?? this.safetyAnswers,
       simpleMode: simpleMode ?? this.simpleMode,
       seatedOnly: seatedOnly ?? this.seatedOnly,
+      noNumbers: noNumbers ?? this.noNumbers,
+      pauseDeficit: pauseDeficit ?? this.pauseDeficit,
       parentManaged: parentManaged ?? this.parentManaged,
       why: why ?? this.why,
       actionPlan: actionPlan ?? this.actionPlan,
@@ -161,6 +173,8 @@ class Profile {
     'safetyAnswers': safetyAnswers,
     'simpleMode': simpleMode,
     'seatedOnly': seatedOnly,
+    'noNumbers': noNumbers,
+    'pauseDeficit': pauseDeficit,
     'parentManaged': parentManaged,
     'why': why,
     'actionPlan': actionPlan.toJson(),
@@ -188,6 +202,8 @@ class Profile {
     safetyAnswers: Map<String, bool>.from((j['safetyAnswers'] as Map?) ?? const {}),
     simpleMode: j['simpleMode'] as bool? ?? false,
     seatedOnly: j['seatedOnly'] as bool? ?? false,
+    noNumbers: j['noNumbers'] as bool? ?? false,
+    pauseDeficit: j['pauseDeficit'] as bool? ?? false,
     parentManaged: j['parentManaged'] as bool? ?? false,
     why: j['why'] as String? ?? '',
     actionPlan: j['actionPlan'] == null ? const ActionPlan() : ActionPlan.fromJson(j['actionPlan'] as Map),
@@ -321,6 +337,10 @@ class FoodEntry {
     required this.name,
     required this.calories,
     this.proteinG = 0,
+    this.carbsG = 0,
+    this.fatG = 0,
+    this.fibreG = 0,
+    this.sugarG = 0,
     this.meal = 'Snack',
   });
 
@@ -329,6 +349,10 @@ class FoodEntry {
   final String name;
   final int calories;
   final double proteinG;
+  final double carbsG;
+  final double fatG;
+  final double fibreG;
+  final double sugarG;
   final String meal;
 
   Map<String, dynamic> toJson() => {
@@ -337,17 +361,28 @@ class FoodEntry {
     'name': name,
     'calories': calories,
     'proteinG': proteinG,
+    'carbsG': carbsG,
+    'fatG': fatG,
+    'fibreG': fibreG,
+    'sugarG': sugarG,
     'meal': meal,
   };
 
-  factory FoodEntry.fromJson(Map<dynamic, dynamic> j) => FoodEntry(
-    id: j['id'] as String,
-    date: DateTime.parse(j['date'] as String),
-    name: j['name'] as String,
-    calories: (j['calories'] as num).toInt(),
-    proteinG: (j['proteinG'] as num?)?.toDouble() ?? 0,
-    meal: j['meal'] as String? ?? 'Snack',
-  );
+  factory FoodEntry.fromJson(Map<dynamic, dynamic> j) {
+    double g(String k) => (j[k] as num?)?.toDouble() ?? 0;
+    return FoodEntry(
+      id: j['id'] as String,
+      date: DateTime.parse(j['date'] as String),
+      name: j['name'] as String,
+      calories: (j['calories'] as num).toInt(),
+      proteinG: g('proteinG'),
+      carbsG: g('carbsG'),
+      fatG: g('fatG'),
+      fibreG: g('fibreG'),
+      sugarG: g('sugarG'),
+      meal: j['meal'] as String? ?? 'Snack',
+    );
+  }
 }
 
 class WorkoutLog {

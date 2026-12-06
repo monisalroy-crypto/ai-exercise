@@ -40,6 +40,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Set<BodyArea> _physio = {};
   bool _simple = false;
   bool _seated = false;
+  bool _noNumbers = false;
+  bool _pauseDeficit = false;
   bool _safeMode = false;
   Map<String, bool> _fall = {};
   final _why = TextEditingController();
@@ -71,6 +73,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _physio = {...existing.physioAreas};
       _simple = existing.simpleMode;
       _seated = existing.seatedOnly;
+      _noNumbers = existing.noNumbers;
+      _pauseDeficit = existing.pauseDeficit;
       _fall = {...existing.fallAnswers};
       _why.text = existing.why;
       _when.text = existing.actionPlan.when;
@@ -109,6 +113,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       safetyAnswers: _safety,
       simpleMode: _simple || age < 13,
       seatedOnly: _seated,
+      noNumbers: _noNumbers,
+      pauseDeficit: _pauseDeficit,
       parentManaged: widget.addChild || age < 13,
       why: _why.text.trim(),
       actionPlan: ActionPlan(
@@ -289,6 +295,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           subtitle: const Text('Every exercise done sitting on a chair. For anyone who finds standing hard.'),
           value: _seated,
           onChanged: (v) => setState(() => _seated = v),
+        ),
+        SwitchListTile(
+          title: const Text('Hide calories and weight'),
+          subtitle: const Text(
+            'Food is shown as a balanced plate instead of numbers. Choose this if numbers make you anxious '
+            'or you have had an eating disorder.',
+          ),
+          value: _noNumbers,
+          onChanged: (v) => setState(() => _noNumbers = v),
         ),
       ],
     );

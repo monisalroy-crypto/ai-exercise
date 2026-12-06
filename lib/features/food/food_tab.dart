@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
 import '../../state/providers.dart';
+import 'kid_food_tab.dart';
 
 class FoodTab extends ConsumerWidget {
   const FoodTab({super.key});
@@ -18,6 +19,15 @@ class FoodTab extends ConsumerWidget {
       ..sort((a, b) => a.date.compareTo(b.date));
     final cals = today.fold<int>(0, (s, e) => s + e.calories);
     final protein = today.fold<double>(0, (s, e) => s + e.proteinG);
+    final carbs = today.fold<double>(0, (s, e) => s + e.carbsG);
+    final fat = today.fold<double>(0, (s, e) => s + e.fatG);
+    final fibre = today.fold<double>(0, (s, e) => s + e.fibreG);
+    final sugar = today.fold<double>(0, (s, e) => s + e.sugarG);
+    final profile = ref.watch(activeProfileProvider);
+    if (profile != null && profile.noNumbers) return const KidFoodTab(adult: true);
+    final settings = ref.watch(settingsProvider);
+    final full = settings.fullMacros;
+    final water = ref.watch(waterProvider);
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
@@ -31,11 +41,60 @@ class FoodTab extends ConsumerWidget {
           if (targets != null) ...[
             if (targets.calories != null)
               _Meter(label: 'Calories', value: cals.toDouble(), target: targets.calories!.toDouble(), unit: 'kcal'),
-            _Meter(label: 'Protein', value: protein, target: targets.proteinG.toDouble(), unit: 'g'),
+            if (!full)
+              _Meter(label: 'Protein', value: protein, target: targets.proteinG.toDouble(), unit: 'g')
+            else ...[
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(child: _Macro('Protein', protein, targets.proteinG)),
+                  Expanded(child: _Macro('Carbs', carbs, targets.carbsG)),
+                  Expanded(child: _Macro('Fat', fat, targets.fatG)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(child: _Macro('Fibre', fibre, targets.fibreG)),
+                  Expanded(child: _Macro('Sugar', sugar, null)),
+                  const Expanded(child: SizedBox()),
+                ],
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text('Water today', style: Theme.of(context).textTheme.titleMedium),
+            Wrap(
+              children: [
+                for (var i = 0; i < 8; i++)
+                  IconButton(
+                    tooltip: 'Glass ${i + 1}',
+                    iconSize: 32,
+                    icon: Icon(i < water ? Icons.local_drink : Icons.local_drink_outlined,
+                        color: i < water ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outline),
+                    onPressed: () => ref.read(waterProvider.notifier).set(i < water ? i : i + 1),
+                  ),
+              ],
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Show full macros'),
+              subtitle: const Text('Adds carbs, fat, fibre and sugar.'),
+              value: full,
+              onChanged: (v) => ref.read(settingsProvider.notifier).update(settings.copyWith(fullMacros: v)),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(targets.note, style: Theme.of(context).textTheme.bodySmall),
             ),
+            if (profile != null && profile.age >= 18 && profile.goal == Goal.loseWeight)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Life happened'),
+                subtitle: const Text('Unwell, pregnant or breastfeeding? Pause weight loss and eat to maintain.'),
+                value: profile.pauseDeficit,
+                onChanged: (v) => ref.read(profilesProvider.notifier).upsert(profile.copyWith(pauseDeficit: v)),
+              ),
           ],
           const Divider(),
           if (today.isEmpty)
@@ -56,7 +115,12 @@ class FoodTab extends ConsumerWidget {
               onDismissed: (_) => ref.read(foodProvider.notifier).remove(e.id),
               child: ListTile(
                 title: Text(e.name),
-                subtitle: Text('${e.meal} · ${e.proteinG.toStringAsFixed(0)} g protein'),
+                subtitle: Text(
+                  full
+                      ? '${e.meal} · P ${e.proteinG.toStringAsFixed(0)} g · C ${e.carbsG.toStringAsFixed(0)} g · '
+                            'F ${e.fatG.toStringAsFixed(0)} g'
+                      : '${e.meal} · ${e.proteinG.toStringAsFixed(0)} g protein',
+                ),
                 trailing: Text('${e.calories} kcal'),
               ),
             ),
@@ -69,7 +133,12 @@ class FoodTab extends ConsumerWidget {
     final name = TextEditingController();
     final cals = TextEditingController();
     final protein = TextEditingController();
+    final carbs = TextEditingController();
+    final fat = TextEditingController();
+    final fibre = TextEditingController();
+    final sugar = TextEditingController();
     var meal = 'Breakfast';
+    final full = ref.read(settingsProvider).fullMacros;
     final formKey = GlobalKey<FormState>();
     final ok = await showModalBottomSheet<bool>(
       context: context,
@@ -107,10 +176,23 @@ class FoodTab extends ConsumerWidget {
                   keyboardType: TextInputType.number,
                   validator: (v) => int.tryParse(v ?? '') == null ? 'Enter a number' : null,
                 ),
-                TextFormField(
-                  controller: protein,
-                  decoration: const InputDecoration(labelText: 'Protein (g), optional'),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                Text('Optional: grams from the food label', style: Theme.of(ctx).textTheme.bodyMedium),
+                if (!full) _gramsField(protein, 'Protein'),
+                if (full) Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: _gramsField(protein, 'Protein')),
+                    Expanded(child: _gramsField(carbs, 'Carbs')),
+                    Expanded(child: _gramsField(fat, 'Fat')),
+                  ],
+                ),
+                if (full) Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: _gramsField(fibre, 'Fibre')),
+                    Expanded(child: _gramsField(sugar, 'Sugar')),
+                    const Expanded(child: SizedBox()),
+                  ],
                 ),
                 SizedBox(
                   width: double.infinity,
@@ -135,6 +217,10 @@ class FoodTab extends ConsumerWidget {
           name: name.text.trim(),
           calories: int.parse(cals.text),
           proteinG: double.tryParse(protein.text) ?? 0,
+          carbsG: double.tryParse(carbs.text) ?? 0,
+          fatG: double.tryParse(fat.text) ?? 0,
+          fibreG: double.tryParse(fibre.text) ?? 0,
+          sugarG: double.tryParse(sugar.text) ?? 0,
           meal: meal,
         ),
       );
@@ -161,6 +247,46 @@ class _Meter extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 6),
           LinearProgressIndicator(value: pct, minHeight: 10, borderRadius: BorderRadius.circular(5)),
+        ],
+      ),
+    );
+  }
+}
+
+Widget _gramsField(TextEditingController c, String label) => TextFormField(
+  controller: c,
+  decoration: InputDecoration(labelText: label, suffixText: 'g'),
+  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+);
+
+/// One macro: grams eaten today, against a target when there is one.
+class _Macro extends StatelessWidget {
+  const _Macro(this.label, this.value, this.target);
+  final String label;
+  final double value;
+  final int? target;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: text.labelLarge?.copyWith(color: scheme.onSurfaceVariant)),
+          Text('${value.round()} g', style: text.titleLarge),
+          if (target != null) ...[
+            Text('of $target g', style: text.bodySmall),
+            const SizedBox(height: 4),
+            LinearProgressIndicator(
+              value: target! <= 0 ? 0 : (value / target!).clamp(0.0, 1.0),
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ],
         ],
       ),
     );

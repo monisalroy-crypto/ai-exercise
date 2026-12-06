@@ -35,7 +35,7 @@ class ProgressTab extends ConsumerWidget {
           ],
         ),
         if (profile != null) _GuidelineCard(age: profile.age, all: all),
-        if ((profile?.age ?? 0) >= 18)
+        if ((profile?.age ?? 0) >= 18 && !(profile?.noNumbers ?? false))
           Card(
             child: ListTile(
               leading: const Icon(Icons.accessibility_new),
