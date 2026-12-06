@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/theme.dart';
 import 'domain/exercise_library.dart';
+import 'features/food/meal_plan_screen.dart';
 import 'features/family/family_screen.dart';
 import 'features/physio/physio_screen.dart';
 import 'features/help/help.dart';
@@ -62,6 +63,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/history', builder: (_, _) => const HistoryScreen()),
       GoRoute(path: '/physio', builder: (_, _) => const PhysioScreen()),
       GoRoute(path: '/family', builder: (_, _) => const FamilyScreen()),
+      GoRoute(path: '/meal-plan', builder: (_, _) => const MealPlanScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeTourScreen()),
       GoRoute(
         path: '/workout',

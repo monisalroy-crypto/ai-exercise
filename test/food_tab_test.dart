@@ -94,4 +94,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('What did you eat?'), findsOneWidget);
   });
+
+  testWidgets('meal plan: pick an eating style, log a meal, open the shopping list', (tester) async {
+    final c = await open(tester, adult());
+    await tester.tap(find.text('Meal plan and shopping list'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vegetarian'));
+    await tester.pumpAndSettle();
+    expect(find.text('Breakfast'), findsOneWidget);
+    await tester.tap(find.text('I ate this').first);
+    await tester.pumpAndSettle();
+    expect(c.read(foodProvider).length, 2); // breakfast dish + chai
+    await tester.tap(find.text('Shopping list'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shopping list for the week'), findsOneWidget);
+  });
 }

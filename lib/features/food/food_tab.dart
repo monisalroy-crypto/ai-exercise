@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
@@ -38,6 +39,15 @@ class FoodTab extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.restaurant_menu),
+              title: const Text('Meal plan and shopping list'),
+              subtitle: const Text('A week of simple Indian meals that fit your targets'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/meal-plan'),
+            ),
+          ),
           if (targets != null) ...[
             if (targets.calories != null)
               _Meter(label: 'Calories', value: cals.toDouble(), target: targets.calories!.toDouble(), unit: 'kcal'),

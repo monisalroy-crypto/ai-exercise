@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../core/health_service.dart';
 import '../core/storage.dart';
 import '../domain/family.dart';
+import '../domain/meal_plan.dart';
 import '../domain/models.dart';
 import '../domain/nutrition.dart';
 import '../domain/plan_builder.dart';
@@ -560,3 +561,21 @@ final phoneTeamMinutesProvider = Provider<int>((ref) {
   }
   return minutesIn(c, sessions);
 });
+
+/// Diet choice for meal plans, per profile. Null until the person picks one.
+class DietNotifier extends Notifier<Diet?> {
+  String get _key => 'diet:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  Diet? build() {
+    final raw = ref.read(storageProvider).read<String>(_key);
+    return raw == null ? null : Diet.values.byName(raw);
+  }
+
+  Future<void> set(Diet d) async {
+    state = d;
+    await ref.read(storageProvider).write(_key, d.name);
+  }
+}
+
+final dietProvider = NotifierProvider<DietNotifier, Diet?>(DietNotifier.new);
