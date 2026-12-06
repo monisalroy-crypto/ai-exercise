@@ -24,6 +24,17 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Private key, used only when CI provides it (GitHub secrets
+        // ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD).
+        val privateKeystore = System.getenv("PRIVATE_KEYSTORE_PATH")
+        if (privateKeystore != null && file(privateKeystore).exists()) {
+            create("private") {
+                storeFile = file(privateKeystore)
+                storePassword = System.getenv("PRIVATE_KEYSTORE_PASSWORD")
+                keyAlias = "ai-exercise"
+                keyPassword = System.getenv("PRIVATE_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     defaultConfig {
@@ -43,9 +54,9 @@ android {
 
     buildTypes {
         release {
-            // Personal sideload builds use the shared debug key. Create a
-            // private upload key before publishing to Google Play.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signed with the private key when CI has it, otherwise with the
+            // shared debug key (local builds and pull requests).
+            signingConfig = signingConfigs.findByName("private") ?: signingConfigs.getByName("debug")
             // Code shrinking (R8) can strip classes that plugins reach through
             // JNI or reflection, which crashes the app at launch. The size
             // saving isn't worth that risk for a sideloaded app.

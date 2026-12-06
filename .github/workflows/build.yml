@@ -32,7 +32,21 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
+      - name: Load private signing key (if set up)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/private.p12"
+            echo "PRIVATE_KEYSTORE_PATH=$RUNNER_TEMP/private.p12" >> "$GITHUB_ENV"
+            echo "Signing with the private key."
+          else
+            echo "No private key secret: signing with the shared debug key."
+          fi
+
       - name: Build APK
+        env:
+          PRIVATE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: flutter build apk --release --build-number=${{ github.run_number }}
 
       - uses: actions/upload-artifact@v7
