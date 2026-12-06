@@ -22,3 +22,12 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+// Android Lint crashes while analysing a plugin's Java sources during release
+// builds (a lint bug, not an app error). Lint is not needed to produce the APK,
+// so skip the "lintVital" release checks.
+subprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+        enabled = false
+    }
+}
