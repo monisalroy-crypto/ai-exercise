@@ -8,6 +8,7 @@ import '../../domain/plan_builder.dart';
 import '../../state/providers.dart';
 import '../onboarding/labels.dart';
 import 'exercise_demo.dart';
+import 'why_this.dart';
 
 class ExerciseDetailScreen extends ConsumerWidget {
   const ExerciseDetailScreen({super.key, required this.exercise});
@@ -42,6 +43,23 @@ class ExerciseDetailScreen extends ConsumerWidget {
               Chip(label: Text(['Gentle', 'Moderate', 'Hard'][e.level - 1])),
             ],
           ),
+          if (profile != null && inPlan) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Why this is in your plan', style: text.titleSmall),
+                    const SizedBox(height: 6),
+                    for (final r in whyThis(profile, e))
+                      Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('• $r')),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Text('How to do it', style: text.titleMedium),
           for (final (i, step) in e.steps.indexed)

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
+import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../state/providers.dart';
 import '../library/exercise_demo.dart';
@@ -23,7 +24,10 @@ List<PlannedExercise> lighterSession(PlanDay day) {
 /// Steps through today's exercises set by set, with a rest timer, effort
 /// check, pain check and a saved summary.
 class WorkoutSessionScreen extends ConsumerStatefulWidget {
-  const WorkoutSessionScreen({super.key});
+  const WorkoutSessionScreen({super.key, this.starter = false});
+
+  /// Short 5-minute version, for busy days and coming back after a break.
+  final bool starter;
 
   @override
   ConsumerState<WorkoutSessionScreen> createState() => _WorkoutSessionScreenState();
@@ -53,12 +57,20 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   }
 
   Future<void> _begin() async {
-    final day = ref.read(planProvider)!.forWeekday(DateTime.now().weekday);
+    final plan = ref.read(planProvider)!;
+    var day = plan.forWeekday(DateTime.now().weekday);
+    if (widget.starter && day.all.isEmpty) {
+      day = plan.days.firstWhere((d) => d.all.isNotEmpty, orElse: () => day);
+    }
     final lighter = await showMoodCheck(context, ref);
     if (!mounted) return;
     setState(() {
-      _lighter = lighter ?? false;
-      _items = _lighter ? lighterSession(day) : day.all;
+      _lighter = widget.starter || (lighter ?? false);
+      _items = widget.starter
+          ? starterSession(day)
+          : _lighter
+          ? lighterSession(day)
+          : day.all;
       _ready = true;
     });
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());

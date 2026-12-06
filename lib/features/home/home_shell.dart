@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../state/providers.dart';
+import '../../state/reminder_sync.dart';
 import '../food/food_tab.dart';
 import '../safety/safety_widgets.dart';
 import '../progress/progress_tab.dart';
@@ -21,7 +23,19 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   static const _titles = ['Today', 'My plan', 'Food', 'Progress'];
 
   @override
+  void initState() {
+    super.initState();
+    // Refresh the reminder wording each time the app opens.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(settingsProvider).remindersOn) syncReminder(ref);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    ref.listen(allActivityProvider, (_, _) {
+      if (ref.read(settingsProvider).remindersOn) syncReminder(ref);
+    });
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_index]),

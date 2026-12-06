@@ -140,17 +140,37 @@ final workoutLogProvider =
 
 /// App-wide display settings.
 class Settings {
-  const Settings({this.darkMode, this.largeText = false, this.voiceCues = true, this.noCamera = false});
+  const Settings({
+    this.darkMode,
+    this.largeText = false,
+    this.voiceCues = true,
+    this.noCamera = false,
+    this.remindersOn = false,
+    this.reminderMinutes,
+  });
   final bool noCamera;
   final bool? darkMode; // null = follow the phone
   final bool largeText;
   final bool voiceCues;
+  final bool remindersOn;
 
-  Settings copyWith({bool? Function()? darkMode, bool? largeText, bool? voiceCues, bool? noCamera}) => Settings(
+  /// Minutes after midnight for the daily reminder; null = the person's usual time.
+  final int? reminderMinutes;
+
+  Settings copyWith({
+    bool? Function()? darkMode,
+    bool? largeText,
+    bool? voiceCues,
+    bool? noCamera,
+    bool? remindersOn,
+    int? Function()? reminderMinutes,
+  }) => Settings(
     darkMode: darkMode != null ? darkMode() : this.darkMode,
     largeText: largeText ?? this.largeText,
     voiceCues: voiceCues ?? this.voiceCues,
     noCamera: noCamera ?? this.noCamera,
+    remindersOn: remindersOn ?? this.remindersOn,
+    reminderMinutes: reminderMinutes != null ? reminderMinutes() : this.reminderMinutes,
   );
 }
 
@@ -163,6 +183,8 @@ class SettingsNotifier extends Notifier<Settings> {
       largeText: s.read<bool>('largeText') ?? false,
       voiceCues: s.read<bool>('voiceCues') ?? true,
       noCamera: s.read<bool>('noCamera') ?? false,
+      remindersOn: s.read<bool>('remindersOn') ?? false,
+      reminderMinutes: s.read<int>('reminderMinutes'),
     );
   }
 
@@ -173,6 +195,8 @@ class SettingsNotifier extends Notifier<Settings> {
     await s.write('largeText', next.largeText);
     await s.write('voiceCues', next.voiceCues);
     await s.write('noCamera', next.noCamera);
+    await s.write('remindersOn', next.remindersOn);
+    await s.write('reminderMinutes', next.reminderMinutes);
   }
 }
 

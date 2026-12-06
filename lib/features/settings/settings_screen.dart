@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/notifications.dart';
 import '../../state/providers.dart';
+import '../../state/reminder_sync.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -76,6 +78,50 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.noCamera,
             onChanged: (v) => notifier.update(settings.copyWith(noCamera: v)),
           ),
+          const _Header('Reminders'),
+          SwitchListTile(
+            title: const Text('Daily reminder'),
+            subtitle: const Text('At most one a day, with your own reason for exercising. Never shaming.'),
+            value: settings.remindersOn,
+            onChanged: (v) async {
+              if (v && !await Reminders.instance.requestPermission()) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Notifications are off for this app. You can allow them in phone Settings.')),
+                  );
+                }
+                return;
+              }
+              await notifier.update(settings.copyWith(remindersOn: v));
+              await syncReminder(ref);
+            },
+          ),
+          if (settings.remindersOn)
+            ListTile(
+              leading: const Icon(Icons.schedule),
+              title: const Text('Reminder time'),
+              subtitle: Text(
+                settings.reminderMinutes == null
+                    ? 'Automatic: ${_fmt(context, reminderMinutesFor(ref))}, half an hour before you usually exercise'
+                    : _fmt(context, settings.reminderMinutes!),
+              ),
+              trailing: settings.reminderMinutes == null
+                  ? null
+                  : TextButton(
+                      onPressed: () async {
+                        await notifier.update(settings.copyWith(reminderMinutes: () => null));
+                        await syncReminder(ref);
+                      },
+                      child: const Text('Automatic'),
+                    ),
+              onTap: () async {
+                final m = reminderMinutesFor(ref);
+                final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60));
+                if (t == null) return;
+                await notifier.update(settings.copyWith(reminderMinutes: () => t.hour * 60 + t.minute));
+                await syncReminder(ref);
+              },
+            ),
           const _Header('Privacy'),
           const ListTile(
             leading: Icon(Icons.lock_outline),
@@ -133,3 +179,6 @@ class _Header extends StatelessWidget {
     )),
   );
 }
+
+String _fmt(BuildContext context, int minutes) =>
+    TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);

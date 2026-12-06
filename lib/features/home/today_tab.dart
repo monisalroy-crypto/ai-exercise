@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
+import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../domain/streaks.dart';
 import '../../state/providers.dart';
@@ -95,6 +96,30 @@ class TodayTab extends ConsumerWidget {
         ],
         const SizedBox(height: 20),
         if (profile.safeMode) SafeModeCard(profile: profile),
+        if (needsWelcomeBack(logs, now))
+          Card(
+            color: scheme.tertiaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Welcome back', style: text.titleMedium?.copyWith(color: scheme.onTertiaryContainer)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Life gets busy. No catching up needed: a 5-minute starter session is a great way back in.',
+                    style: text.bodyMedium?.copyWith(color: scheme.onTertiaryContainer),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.tonalIcon(
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Start 5-minute session'),
+                    onPressed: () => context.push('/workout?starter=1'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (askMorning)
           Card(
             child: Padding(
@@ -211,6 +236,14 @@ class TodayTab extends ConsumerWidget {
                       onPressed: () => context.push('/workout'),
                     ),
                   ),
+                  if (!doneToday)
+                    Center(
+                      child: TextButton(
+                        onPressed: () => context.push('/workout?starter=1'),
+                        child: Text('Short on time? Do a 5-minute version',
+                            style: TextStyle(color: scheme.onSecondaryContainer)),
+                      ),
+                    ),
                 ],
               ],
             ),

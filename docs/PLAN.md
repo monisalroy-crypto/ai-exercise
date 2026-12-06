@@ -81,13 +81,13 @@ Safety rails:
 Staying power:
 - **Personal "why"**, shown on Today and in reminders, especially after week 4 when badges lose their effect. **(done on Today)**
 - **If-then action plans:** day, time, place, anchor ("after coffee") and a backup ("if it rains, 10-minute chair routine"). **(done)**
-- **Goals from each person's own baseline**, growing 10-20% at a time, plus a **starter 2-5 minute session**.
+- **Goals from each person's own baseline**, growing 10-20% at a time, plus a **starter 2-5 minute session**. **(starter session done)**
 - **Exercise snacks:** 1-3 minute bursts (stairs, brisk walk, sit-to-stands) that count toward goals. **(done)**
 - **"Could you do 2 more?" effort check** after each set, plus talk-test labels; adjusts next session. **(check done; auto-adjust in Phase 2)**
 - **Forgiving streaks:** one missed day a week does not reset the streak. **(done)**
 - **Smarter reminders:** at most one a day, timed to when the person usually exercises; "welcome back" lighter plan
-  after 3+ missed sessions, never shaming.
-- **Choice and control:** swap any exercise for a safe alternative **(done)**. **"Why this?"** line on every suggestion.
+  after 3+ missed sessions, never shaming. **(done: opt-in in Settings)**
+- **Choice and control:** swap any exercise for a safe alternative **(done)**. **"Why this?"** line on every suggestion **(done)**.
 - **Positive feedback** that praises effort and consistency.
 
 Camera and logging:

@@ -49,7 +49,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/snack/:id',
         builder: (_, s) => SnackScreen(snack: snacks.firstWhere((x) => x.id == s.pathParameters['id'])),
       ),
-      GoRoute(path: '/workout', builder: (_, _) => const WorkoutSessionScreen()),
+      GoRoute(
+        path: '/workout',
+        builder: (_, s) => WorkoutSessionScreen(starter: s.uri.queryParameters['starter'] == '1'),
+      ),
     ],
   );
 });
