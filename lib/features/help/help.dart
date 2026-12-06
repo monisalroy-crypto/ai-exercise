@@ -55,7 +55,9 @@ class _WelcomeTourScreenState extends ConsumerState<WelcomeTourScreen> {
     final scheme = Theme.of(context).colorScheme;
     final last = _page == _pages.length - 1;
     return Scaffold(
-      appBar: AppBar(actions: [TextButton(onPressed: _finish, child: const Text('Skip'))]),
+      appBar: AppBar(
+        actions: [TextButton(onPressed: _finish, child: const Text('Skip'))],
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -78,8 +80,11 @@ class _WelcomeTourScreenState extends ConsumerState<WelcomeTourScreen> {
                           const SizedBox(height: 32),
                           Text(title, style: text.headlineMedium, textAlign: TextAlign.center),
                           const SizedBox(height: 16),
-                          Text(body, style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
-                              textAlign: TextAlign.center),
+                          Text(
+                            body,
+                            style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                            textAlign: TextAlign.center,
+                          ),
                         ],
                       ),
                     ),

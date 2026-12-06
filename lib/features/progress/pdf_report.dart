@@ -22,10 +22,15 @@ Future<Uint8List> buildPdfReport(Profile p, PeriodReport r) async {
 
   pw.Widget row(String a, String b) => pw.Padding(
     padding: const pw.EdgeInsets.symmetric(vertical: 2),
-    child: pw.Row(children: [
-      pw.SizedBox(width: 170, child: pw.Text(a, style: const pw.TextStyle(color: PdfColors.grey700))),
-      pw.Expanded(child: pw.Text(b)),
-    ]),
+    child: pw.Row(
+      children: [
+        pw.SizedBox(
+          width: 170,
+          child: pw.Text(a, style: const pw.TextStyle(color: PdfColors.grey700)),
+        ),
+        pw.Expanded(child: pw.Text(b)),
+      ],
+    ),
   );
   pw.Widget heading(String t) => pw.Padding(
     padding: const pw.EdgeInsets.only(top: 12, bottom: 4),
@@ -40,7 +45,9 @@ Future<Uint8List> buildPdfReport(Profile p, PeriodReport r) async {
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Text('Activity summary', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
-          pw.Text('${p.name}, age ${p.age}   |   ${fmt.format(r.from)} to ${fmt.format(r.to.subtract(const Duration(days: 1)))}'),
+          pw.Text(
+            '${p.name}, age ${p.age}   |   ${fmt.format(r.from)} to ${fmt.format(DateTime(r.to.year, r.to.month, r.to.day - 1))}',
+          ),
           heading('Activity'),
           row('Workout days', '${r.sessions} of ${r.planned} planned (${r.adherence}%)'),
           row('Active minutes', '${r.activeMinutes}'),
@@ -50,7 +57,7 @@ Future<Uint8List> buildPdfReport(Profile p, PeriodReport r) async {
           if (r.physioDone.isEmpty)
             pw.Text('None in this period.')
           else
-            for (final e in r.physioDone.entries)
+            for (final e in r.physioDone.entries.take(8))
               row(exercisesById[e.key]?.name ?? e.key, '${e.value} ${e.value == 1 ? 'session' : 'sessions'}'),
           heading('Pain check-ins (0-10)'),
           if (pains.isEmpty)
@@ -59,8 +66,15 @@ Future<Uint8List> buildPdfReport(Profile p, PeriodReport r) async {
             row('Average', r.avgPain!.toStringAsFixed(1)),
             if (r.painTrend != null) row('Trend', r.painTrend!),
             for (final pc in pains.take(10))
-              row(fmt.format(pc.date), '${pc.level}/10${pc.kind == PainKind.sharp ? ' (sharp)' : ''}'
-                  '${pc.worseNextMorning ? ', worse next morning' : ''}'),
+              row(
+                fmt.format(pc.date),
+                '${pc.level}/10${pc.kind == PainKind.sharp ? ' (sharp)' : ''}'
+                '${pc.worseNextMorning ? ', worse next morning' : ''}',
+              ),
+          ],
+          if (r.wins.isNotEmpty) ...[
+            heading('Real-life wins noted by the user'),
+            for (final w in r.wins.take(5)) row(fmt.format(w.date), w.text),
           ],
           if (p.pausedExercises.isNotEmpty) ...[
             heading('Exercises paused after sharp pain'),
@@ -68,15 +82,14 @@ Future<Uint8List> buildPdfReport(Profile p, PeriodReport r) async {
           ],
           if (r.moods.isNotEmpty) ...[
             heading('Mood before sessions'),
-            pw.Text([
-              for (final m in Mood.values)
-                if (r.moods[m] case final n?) '${_moodLabel(m)}: $n',
-            ].join('   ')),
+            pw.Text(
+              [
+                for (final m in Mood.values)
+                  if (r.moods[m] case final n?) '${_moodLabel(m)}: $n',
+              ].join('   '),
+            ),
           ],
-          if (conditions.isNotEmpty) ...[
-            heading('Conditions entered by the user'),
-            pw.Text(conditions.join(', ')),
-          ],
+          if (conditions.isNotEmpty) ...[heading('Conditions entered by the user'), pw.Text(conditions.join(', '))],
           pw.Spacer(),
           pw.Divider(color: PdfColors.grey400),
           pw.Text(

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise_library.dart';
 import '../../domain/guidelines.dart';
+import '../../domain/insights.dart';
 import '../../domain/models.dart';
 import '../../domain/streaks.dart';
 import '../../state/providers.dart';
@@ -18,7 +19,14 @@ class ProgressTab extends ConsumerWidget {
     final all = ref.watch(allActivityProvider);
     final others = [...ref.watch(otherActivityProvider)]..sort((a, b) => b.date.compareTo(a.date));
     final profile = ref.watch(activeProfileProvider);
-    final streak = currentStreak(all);
+    final weeksOn = weeksOnTarget(all, profile?.daysPerWeek ?? 3);
+    ref.watch(moodProvider);
+    final insights = insightsFor(
+      logs: logs,
+      pains: ref.watch(painProvider),
+      moods: ref.read(moodProvider.notifier).dated,
+    );
+    final wins = [...ref.watch(winsProvider)]..sort((a, b) => b.date.compareTo(a.date));
     final week = workoutsThisWeek(all);
     final goal = profile?.daysPerWeek ?? 3;
     final text = Theme.of(context).textTheme;
@@ -29,12 +37,75 @@ class ProgressTab extends ConsumerWidget {
         Row(
           spacing: 12,
           children: [
-            Expanded(child: _Stat(label: 'Day streak', value: '$streak')),
-            Expanded(child: _Stat(label: 'This week', value: '$week / $goal')),
-            Expanded(child: _Stat(label: 'Total', value: '${logs.length}')),
+            Expanded(
+              child: _Stat(label: weeksOn == 1 ? 'Week on goal' : 'Weeks on goal', value: '$weeksOn'),
+            ),
+            Expanded(
+              child: _Stat(label: 'This week', value: '$week / $goal'),
+            ),
+            Expanded(
+              child: _Stat(label: 'Total', value: '${logs.length}'),
+            ),
           ],
         ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            'Any movement counts toward your week: walks, stretching, physio visits. Rest days are part of the plan.',
+            style: text.bodySmall,
+          ),
+        ),
         if (profile != null) _GuidelineCard(age: profile.age, all: all),
+        if (insights.isNotEmpty)
+          Card(
+            margin: const EdgeInsets.only(top: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Text('Patterns in your check-ins', style: text.titleMedium),
+                  for (final i in insights)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        Icon(i.good ? Icons.trending_up : Icons.info_outline, size: 20),
+                        Expanded(child: Text(i.text)),
+                      ],
+                    ),
+                  Text('Patterns, not proof. Based only on what you logged.', style: text.bodySmall),
+                ],
+              ),
+            ),
+          ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text('Real-life wins', style: text.titleMedium),
+                if (wins.isEmpty)
+                  const Text(
+                    'Noticed something easier in daily life? Stairs, shopping, playing with the kids? Note it here.',
+                  ),
+                for (final w in wins.take(3)) Text('${DateFormat.MMMd().format(w.date)}: ${w.text}'),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add a win'),
+                    onPressed: () => _addWin(context, ref),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         Card(
           margin: const EdgeInsets.only(top: 12),
           child: ListTile(
@@ -84,10 +155,7 @@ class ProgressTab extends ConsumerWidget {
           runSpacing: 8,
           children: [
             for (final b in badgesFor(logs))
-              Chip(
-                avatar: Icon(b.earned ? Icons.emoji_events : Icons.lock_outline),
-                label: Text(b.title),
-              ),
+              Chip(avatar: Icon(b.earned ? Icons.emoji_events : Icons.lock_outline), label: Text(b.title)),
           ],
         ),
         const SizedBox(height: 16),
@@ -99,8 +167,7 @@ class ProgressTab extends ConsumerWidget {
             subtitle: Text(
               [
                 '${l.exerciseIds.length} exercises',
-                for (final e in l.formScores.entries)
-                  '${exercisesById[e.key]?.name ?? e.key}: form ${e.value}%',
+                for (final e in l.formScores.entries) '${exercisesById[e.key]?.name ?? e.key}: form ${e.value}%',
               ].join(' · '),
             ),
           ),
@@ -109,8 +176,63 @@ class ProgressTab extends ConsumerWidget {
   }
 }
 
+Future<void> _addWin(BuildContext context, WidgetRef ref) async {
+  final controller = TextEditingController();
+  final text = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Text('What got easier?', style: Theme.of(ctx).textTheme.titleLarge),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final idea in realWinIdeas)
+                  ActionChip(label: Text(idea), onPressed: () => Navigator.pop(ctx, idea)),
+              ],
+            ),
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(labelText: 'Or type your own'),
+              textCapitalization: TextCapitalization.sentences,
+              onSubmitted: (v) => Navigator.pop(ctx, v),
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Save')),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (text == null || text.trim().isEmpty) return;
+  await ref.read(winsProvider.notifier).add(RealWin(id: uuid.v4(), date: DateTime.now(), text: text.trim()));
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nice. That\'s what this is all for.')));
+  }
+}
+
 Future<void> _logOther(BuildContext context, WidgetRef ref) async {
-  const kinds = ['Walk', 'Gardening', 'Sport', 'Swimming', 'Cycling', 'Dancing', 'Physio visit', 'Housework'];
+  const kinds = [
+    'Walk',
+    'Gardening',
+    'Sport',
+    'Swimming',
+    'Cycling',
+    'Dancing',
+    'Physio visit',
+    'Stretching or yoga',
+    'Housework',
+  ];
   var name = kinds.first;
   var minutes = 30.0;
   final ok = await showModalBottomSheet<bool>(
@@ -149,9 +271,9 @@ Future<void> _logOther(BuildContext context, WidgetRef ref) async {
     ),
   );
   if (ok == true) {
-    await ref.read(otherActivityProvider.notifier).add(
-      OtherActivity(id: uuid.v4(), date: DateTime.now(), name: name, minutes: minutes.round()),
-    );
+    await ref
+        .read(otherActivityProvider.notifier)
+        .add(OtherActivity(id: uuid.v4(), date: DateTime.now(), name: name, minutes: minutes.round()));
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved. It counts toward your week.')));
     }

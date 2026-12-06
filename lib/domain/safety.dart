@@ -33,8 +33,7 @@ String painMessage(PainAdvice a) => switch (a) {
   PainAdvice.fine => 'That\'s fine. Keep going as planned.',
   PainAdvice.okIfSettles => 'OK if it settles within 24 hours. If it\'s worse tomorrow morning, we\'ll make it easier.',
   PainAdvice.easier => 'We\'ll make your next sessions easier until it settles.',
-  PainAdvice.stopAndCheck =>
-    'Sharp, locking or nerve-type pain (shooting, tingling) needs checking. Rest that area and see a doctor or physiotherapist.',
+  PainAdvice.stopAndCheck => 'Sharp, locking or nerve-type pain (shooting, tingling) needs checking. Rest that area and see a doctor or physiotherapist.',
 };
 
 /// Recent pain makes the plan easier: any "easier" or "stop" result in the

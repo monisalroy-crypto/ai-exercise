@@ -15,7 +15,15 @@ void main() {
     testWidgets('$tab screen: tap targets are big enough and labelled', (tester) async {
       final handle = tester.ensureSemantics();
       final storage = (await tester.runAsync(Storage.memory))!;
-      final p = Profile(id: 'a', name: 'Sam', age: 40, sex: Sex.male, heightCm: 180, weightKg: 80, goal: Goal.generalFitness);
+      final p = Profile(
+        id: 'a',
+        name: 'Sam',
+        age: 40,
+        sex: Sex.male,
+        heightCm: 180,
+        weightKg: 80,
+        goal: Goal.generalFitness,
+      );
       await tester.runAsync(() => storage.write('profiles', [p.toJson()]));
       final container = ProviderContainer(overrides: [storageProvider.overrideWithValue(storage)]);
       addTearDown(container.dispose);

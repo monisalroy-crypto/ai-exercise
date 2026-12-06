@@ -86,7 +86,11 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       if (!mounted) return;
       if (resume == true) {
         final l = saved['lighter'] as bool;
-        final items = widget.starter ? starterSession(day) : l ? lighterSession(day) : day.all;
+        final items = widget.starter
+            ? starterSession(day)
+            : l
+            ? lighterSession(day)
+            : day.all;
         final idx = (saved['index'] as int).clamp(0, items.length - 1);
         setState(() {
           _lighter = l;
@@ -144,8 +148,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     if (_pausedAt != null) _tts.stop();
   }
 
-  bool get _readAloud =>
-      ref.read(settingsProvider).readAloud || (ref.read(activeProfileProvider)?.simpleMode ?? false);
+  bool get _readAloud => ref.read(settingsProvider).readAloud || (ref.read(activeProfileProvider)?.simpleMode ?? false);
 
   /// Reads the exercise name, amount and steps aloud, for simple mode.
   Future<void> _speakCurrent() async {
@@ -343,25 +346,30 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
         WorkoutLog(id: '', date: DateTime.now(), exerciseIds: _done, amounts: _amounts),
         ref.read(workoutLogProvider),
       );
-      await ref.read(workoutLogProvider.notifier).add(
-        WorkoutLog(
-          id: uuid.v4(),
-          date: DateTime.now(),
-          exerciseIds: _done,
-          minutes: minutes,
-          formScores: _scores,
-          effort: _effort,
-          lighter: _lighter,
-          rpe: rpe,
-          amounts: _amounts,
-        ),
-      );
+      await ref
+          .read(workoutLogProvider.notifier)
+          .add(
+            WorkoutLog(
+              id: uuid.v4(),
+              date: DateTime.now(),
+              exerciseIds: _done,
+              minutes: minutes,
+              formScores: _scores,
+              effort: _effort,
+              lighter: _lighter,
+              rpe: rpe,
+              amounts: _amounts,
+            ),
+          );
       final hcId = ref.read(settingsProvider).healthProfileId;
       if (hcId != null && hcId == ref.read(activeProfileProvider)?.id) {
         HealthService.instance.writeSession(
           _started,
           DateTime.now(),
-          exercises: [for (final p in _items) if (_done.contains(p.exercise.id)) p.exercise],
+          exercises: [
+            for (final p in _items)
+              if (_done.contains(p.exercise.id)) p.exercise,
+          ],
         );
       }
     }
@@ -372,9 +380,9 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       final hurt = await _askWhichHurt();
       final p = ref.read(activeProfileProvider);
       if (p != null) {
-        await ref.read(profilesProvider.notifier).upsert(
-          p.copyWith(safeMode: true, pausedExercises: {...p.pausedExercises, ...hurt}),
-        );
+        await ref
+            .read(profilesProvider.notifier)
+            .upsert(p.copyWith(safeMode: true, pausedExercises: {...p.pausedExercises, ...hurt}));
       }
     }
     if (!mounted) return;
@@ -403,7 +411,10 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     if (!_ready) {
-      return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      );
     }
     if (_items.isEmpty) {
       return Scaffold(
@@ -459,124 +470,136 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
               ),
             )
           : SafeArea(
-        child: Column(
-          children: [
-            LinearProgressIndicator(value: (_index + 1) / _items.length),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(20),
+              child: Column(
                 children: [
-                  Text(e.name, style: text.headlineMedium),
-                  Text(
-                    'Set $_set of $_sets · ${item.dose}',
-                    style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                  if (last != null)
-                    Text(
-                      'Last time: done'
-                      '${last.formScores[e.id] != null ? ', form ${last.formScores[e.id]}%' : ''}'
-                      '${last.effort[e.id] == 'easy' ? ', felt easy' : last.effort[e.id] == 'hard' ? ', felt hard' : ''}',
-                      style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                    ),
-                  const SizedBox(height: 12),
-                  if (rest > 0)
-                    Card(
-                      color: scheme.secondaryContainer,
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          children: [
-                            Text('Rest', style: text.titleMedium),
-                            Text('$rest', style: text.displayLarge),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 8,
+                  LinearProgressIndicator(value: (_index + 1) / _items.length),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.all(20),
+                      children: [
+                        Text(e.name, style: text.headlineMedium),
+                        Text(
+                          'Set $_set of $_sets · ${item.dose}',
+                          style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                        if (last != null)
+                          Text(
+                            'Last time: done'
+                            '${last.formScores[e.id] != null ? ', form ${last.formScores[e.id]}%' : ''}'
+                            '${last.effort[e.id] == 'easy'
+                                ? ', felt easy'
+                                : last.effort[e.id] == 'hard'
+                                ? ', felt hard'
+                                : ''}',
+                            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        const SizedBox(height: 12),
+                        if (rest > 0)
+                          Card(
+                            color: scheme.secondaryContainer,
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                children: [
+                                  Text('Rest', style: text.titleMedium),
+                                  Text('$rest', style: text.displayLarge),
+                                  Wrap(
+                                    alignment: WrapAlignment.center,
+                                    spacing: 8,
+                                    children: [
+                                      OutlinedButton(
+                                        onPressed: () => setState(() {
+                                          _restSeconds = (_restSeconds - 30).clamp(30, 300);
+                                          _restEnds = _restEnds?.subtract(const Duration(seconds: 30));
+                                        }),
+                                        child: const Text('-30s'),
+                                      ),
+                                      OutlinedButton(
+                                        onPressed: () => setState(() {
+                                          _restSeconds = (_restSeconds + 30).clamp(30, 300);
+                                          _restEnds = _restEnds?.add(const Duration(seconds: 30));
+                                        }),
+                                        child: const Text('+30s'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => setState(() => _restEnds = null),
+                                        child: const Text('Skip rest'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else if (hasDemo(e.id))
+                          ExerciseDemo(key: ValueKey(e.id), exerciseId: e.id, height: 200),
+                        const SizedBox(height: 12),
+                        for (final s in e.steps)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                OutlinedButton(
-                                  onPressed: () => setState(() {
-                                    _restSeconds = (_restSeconds - 30).clamp(30, 300);
-                                    _restEnds = _restEnds?.subtract(const Duration(seconds: 30));
-                                  }),
-                                  child: const Text('-30s'),
-                                ),
-                                OutlinedButton(
-                                  onPressed: () => setState(() {
-                                    _restSeconds = (_restSeconds + 30).clamp(30, 300);
-                                    _restEnds = _restEnds?.add(const Duration(seconds: 30));
-                                  }),
-                                  child: const Text('+30s'),
-                                ),
-                                TextButton(onPressed: () => setState(() => _restEnds = null), child: const Text('Skip rest')),
+                                const Text('•  '),
+                                Expanded(child: Text(s, style: text.bodyLarge)),
                               ],
+                            ),
+                          ),
+                        if (_holdSeconds != null && rest == 0) ...[
+                          const SizedBox(height: 16),
+                          Center(child: Text(hold > 0 ? '$hold' : '${_holdSeconds}s', style: text.displayMedium)),
+                          Center(
+                            child: OutlinedButton.icon(
+                              icon: const Icon(Icons.timer_outlined),
+                              label: Text(hold > 0 ? 'Restart timer' : 'Start timer'),
+                              onPressed: () =>
+                                  setState(() => _holdEnds = DateTime.now().add(Duration(seconds: _holdSeconds!))),
+                            ),
+                          ),
+                        ],
+                        if (_scores[e.id] != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: Text('Form score: ${_scores[e.id]}%', style: text.titleMedium),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      spacing: 8,
+                      children: [
+                        if (e.formCheck != null && !settings.noCamera)
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              icon: const Icon(Icons.videocam_outlined),
+                              label: const Text('Do this set with camera form check'),
+                              onPressed: () async {
+                                final score = await context.push<int>('/form-check/${e.id}');
+                                if (score != null) setState(() => _scores[e.id] = score);
+                              },
+                            ),
+                          ),
+                        Row(
+                          spacing: 8,
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(onPressed: _nextExercise, child: const Text('Skip')),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: FilledButton(onPressed: _setDone, child: Text(_set < _sets ? 'Set done' : 'Done')),
                             ),
                           ],
                         ),
-                      ),
-                    )
-                  else if (hasDemo(e.id))
-                    ExerciseDemo(key: ValueKey(e.id), exerciseId: e.id, height: 200),
-                  const SizedBox(height: 12),
-                  for (final s in e.steps)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [const Text('•  '), Expanded(child: Text(s, style: text.bodyLarge))],
-                      ),
+                      ],
                     ),
-                  if (_holdSeconds != null && rest == 0) ...[
-                    const SizedBox(height: 16),
-                    Center(child: Text(hold > 0 ? '$hold' : '${_holdSeconds}s', style: text.displayMedium)),
-                    Center(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.timer_outlined),
-                        label: Text(hold > 0 ? 'Restart timer' : 'Start timer'),
-                        onPressed: () =>
-                            setState(() => _holdEnds = DateTime.now().add(Duration(seconds: _holdSeconds!))),
-                      ),
-                    ),
-                  ],
-                  if (_scores[e.id] != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: Text('Form score: ${_scores[e.id]}%', style: text.titleMedium),
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                spacing: 8,
-                children: [
-                  if (e.formCheck != null && !settings.noCamera)
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.videocam_outlined),
-                        label: const Text('Do this set with camera form check'),
-                        onPressed: () async {
-                          final score = await context.push<int>('/form-check/${e.id}');
-                          if (score != null) setState(() => _scores[e.id] = score);
-                        },
-                      ),
-                    ),
-                  Row(
-                    spacing: 8,
-                    children: [
-                      Expanded(child: OutlinedButton(onPressed: _nextExercise, child: const Text('Skip'))),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton(onPressed: _setDone, child: Text(_set < _sets ? 'Set done' : 'Done')),
-                      ),
-                    ],
                   ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
     );
   }
 }

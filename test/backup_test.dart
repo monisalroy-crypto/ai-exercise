@@ -34,6 +34,9 @@ void main() {
     expect(await fresh.loadPhoto(newPath), [1, 2, 3, 4]);
 
     await expectLater(b.open(bytes, 'wrong', photoDir: restoreDir, storage: fresh), throwsA(isA<BackupError>()));
-    await expectLater(b.open(Uint8List.fromList([1, 2]), 'x', photoDir: restoreDir, storage: fresh), throwsA(isA<BackupError>()));
+    await expectLater(
+      b.open(Uint8List.fromList([1, 2]), 'x', photoDir: restoreDir, storage: fresh),
+      throwsA(isA<BackupError>()),
+    );
   });
 }

@@ -25,8 +25,14 @@ Future<ProviderContainer> open(WidgetTester tester, Profile p) async {
 }
 
 Profile adult({bool noNumbers = false}) => Profile(
-  id: 'a', name: 'Sam', age: 40, sex: Sex.male, heightCm: 178, weightKg: 80,
-  goal: Goal.loseWeight, noNumbers: noNumbers,
+  id: 'a',
+  name: 'Sam',
+  age: 40,
+  sex: Sex.male,
+  heightCm: 178,
+  weightKg: 80,
+  goal: Goal.loseWeight,
+  noNumbers: noNumbers,
 );
 
 void main() {

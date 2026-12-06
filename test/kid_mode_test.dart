@@ -15,8 +15,14 @@ void main() {
   testWidgets('child profile: mission wording, rainbow food game, no calories', (tester) async {
     final storage = (await tester.runAsync(Storage.memory))!;
     final p = Profile(
-      id: 'k', name: 'Mia', age: 9, sex: Sex.female, heightCm: 135, weightKg: 30,
-      goal: Goal.generalFitness, parentManaged: true,
+      id: 'k',
+      name: 'Mia',
+      age: 9,
+      sex: Sex.female,
+      heightCm: 135,
+      weightKg: 30,
+      goal: Goal.generalFitness,
+      parentManaged: true,
     );
     await tester.runAsync(() => storage.write('profiles', [p.toJson()]));
     tester.view.physicalSize = const Size(1080, 2400);

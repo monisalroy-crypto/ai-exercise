@@ -74,10 +74,7 @@ class Storage {
 
   /// In-memory storage for tests.
   static Future<Storage> memory() async {
-    final box = await Hive.openBox<dynamic>(
-      'test_${DateTime.now().microsecondsSinceEpoch}',
-      bytes: Uint8List(0),
-    );
+    final box = await Hive.openBox<dynamic>('test_${DateTime.now().microsecondsSinceEpoch}', bytes: Uint8List(0));
     return Storage._(box, Hive.generateSecureKey());
   }
 

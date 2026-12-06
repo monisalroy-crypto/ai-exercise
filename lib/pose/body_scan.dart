@@ -38,12 +38,7 @@ class BodyScanResult {
   final double? chestCm;
   final double? armCm;
 
-  Map<String, double?> get measurements => {
-    'Waist': waistCm,
-    'Hips': hipsCm,
-    'Chest': chestCm,
-    'Upper arm': armCm,
-  };
+  Map<String, double?> get measurements => {'Waist': waistCm, 'Hips': hipsCm, 'Chest': chestCm, 'Upper arm': armCm};
 
   String? get frameLabel {
     final r = shoulderHipRatio;
@@ -149,11 +144,7 @@ bool _ok(Point? p) => p != null && p.likelihood >= 0.5;
   if (!_ok(ls) || !_ok(rs) || !_ok(lh) || !_ok(rh)) return null;
   final hipW = _dist(lh!, rh!);
   if (hipW < 1) return null;
-  return (
-    ratio: _dist(ls!, rs!) / hipW,
-    shoulderTilt: _tiltDeg(ls, rs),
-    hipTilt: _tiltDeg(lh, rh),
-  );
+  return (ratio: _dist(ls!, rs!) / hipW, shoulderTilt: _tiltDeg(ls, rs), hipTilt: _tiltDeg(lh, rh));
 }
 
 /// Forward-head estimate from a side photo. Returns null if points are missing.
@@ -191,9 +182,11 @@ List<String> compareScans(BodyScanResult first, BodyScanResult latest) {
     final a = first.measurements[k], b = latest.measurements[k];
     if (a != null && b != null) {
       final d = b - a;
-      out.add(d.abs() < 0.5
-          ? '$k: about the same'
-          : '$k: ${d > 0 ? '+' : ''}${d.toStringAsFixed(1)} cm (${a.toStringAsFixed(1)} to ${b.toStringAsFixed(1)})');
+      out.add(
+        d.abs() < 0.5
+            ? '$k: about the same'
+            : '$k: ${d > 0 ? '+' : ''}${d.toStringAsFixed(1)} cm (${a.toStringAsFixed(1)} to ${b.toStringAsFixed(1)})',
+      );
     }
   }
   return out;

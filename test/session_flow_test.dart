@@ -21,8 +21,15 @@ void main() {
   testWidgets('session: mood check, lighter option, sets, pain check, saved', (tester) async {
     final storage = (await tester.runAsync(Storage.memory))!;
     final p = Profile(
-      id: 'a', name: 'Sam', age: 40, sex: Sex.female, heightCm: 165, weightKg: 65,
-      goal: Goal.generalFitness, daysPerWeek: 6, physioAreas: {BodyArea.neck},
+      id: 'a',
+      name: 'Sam',
+      age: 40,
+      sex: Sex.female,
+      heightCm: 165,
+      weightKg: 65,
+      goal: Goal.generalFitness,
+      daysPerWeek: 6,
+      physioAreas: {BodyArea.neck},
     );
     await tester.runAsync(() => storage.write('profiles', [p.toJson()]));
     tester.view.physicalSize = const Size(1080, 2400);

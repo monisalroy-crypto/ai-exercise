@@ -71,9 +71,14 @@ const _right = SideJoints(
 
 /// Picks the side of the body the camera sees best.
 SideJoints bestSide(Skeleton s) {
-  double score(SideJoints j) => [j.shoulder, j.hip, j.knee, j.ankle, j.elbow, j.wrist]
-      .map((x) => s[x]?.likelihood ?? 0)
-      .fold(0.0, (a, b) => a + b);
+  double score(SideJoints j) => [
+    j.shoulder,
+    j.hip,
+    j.knee,
+    j.ankle,
+    j.elbow,
+    j.wrist,
+  ].map((x) => s[x]?.likelihood ?? 0).fold(0.0, (a, b) => a + b);
   return score(_left) >= score(_right) ? _left : _right;
 }
 
@@ -133,12 +138,7 @@ abstract class FormRule {
     final j = bestSide(s);
     final missing = requiredJoints(j).any((x) => (s[x]?.likelihood ?? 0) < 0.5);
     if (missing) {
-      return FormFeedback(
-        reps: reps,
-        cue: 'Step back so your whole body is in view',
-        score: score,
-        inFrame: false,
-      );
+      return FormFeedback(reps: reps, cue: 'Step back so your whole body is in view', score: score, inFrame: false);
     }
 
     final raw = measure(s, j);
@@ -171,12 +171,7 @@ abstract class FormRule {
       _minThisRep = double.infinity;
     }
 
-    return FormFeedback(
-      reps: reps,
-      cue: cue,
-      score: score,
-      repJustCompleted: completed,
-    );
+    return FormFeedback(reps: reps, cue: cue, score: score, repJustCompleted: completed);
   }
 }
 
@@ -219,8 +214,7 @@ class SitToStandRule extends FormRule {
   @override
   double get upAbove => 160;
   @override
-  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) =>
-      null;
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) => null;
 }
 
 class LungeRule extends FormRule {
@@ -290,9 +284,7 @@ class PushUpRule extends FormRule {
   @override
   String? get shallowCue => 'Lower your chest further';
   @override
-  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) =>
-      bodyLineFault(s, j);
-
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) => bodyLineFault(s, j);
 }
 
 class GluteBridgeRule extends FormRule {
@@ -311,8 +303,7 @@ class GluteBridgeRule extends FormRule {
   @override
   double get upAbove => 160;
   @override
-  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) =>
-      null;
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) => null;
 }
 
 class ShoulderRaiseRule extends FormRule {
@@ -354,8 +345,7 @@ class PlankRule extends FormRule {
   @override
   double get upAbove => 181;
   @override
-  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) =>
-      bodyLineFault(s, j);
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) => bodyLineFault(s, j);
 
   int _goodFrames = 0;
   int _frames = 0;

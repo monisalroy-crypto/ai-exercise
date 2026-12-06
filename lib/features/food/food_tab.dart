@@ -13,10 +13,9 @@ class FoodTab extends ConsumerWidget {
     final targets = ref.watch(nutritionTargetsProvider);
     final entries = ref.watch(foodProvider);
     final now = DateTime.now();
-    final today = entries
-        .where((e) => e.date.year == now.year && e.date.month == now.month && e.date.day == now.day)
-        .toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final today =
+        entries.where((e) => e.date.year == now.year && e.date.month == now.month && e.date.day == now.day).toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
     final cals = today.fold<int>(0, (s, e) => s + e.calories);
     final protein = today.fold<double>(0, (s, e) => s + e.proteinG);
     final carbs = today.fold<double>(0, (s, e) => s + e.carbsG);
@@ -70,8 +69,10 @@ class FoodTab extends ConsumerWidget {
                   IconButton(
                     tooltip: 'Glass ${i + 1}',
                     iconSize: 32,
-                    icon: Icon(i < water ? Icons.local_drink : Icons.local_drink_outlined,
-                        color: i < water ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outline),
+                    icon: Icon(
+                      i < water ? Icons.local_drink : Icons.local_drink_outlined,
+                      color: i < water ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outline,
+                    ),
                     onPressed: () => ref.read(waterProvider.notifier).set(i < water ? i : i + 1),
                   ),
               ],
@@ -178,22 +179,24 @@ class FoodTab extends ConsumerWidget {
                 ),
                 Text('Optional: grams from the food label', style: Theme.of(ctx).textTheme.bodyMedium),
                 if (!full) _gramsField(protein, 'Protein'),
-                if (full) Row(
-                  spacing: 8,
-                  children: [
-                    Expanded(child: _gramsField(protein, 'Protein')),
-                    Expanded(child: _gramsField(carbs, 'Carbs')),
-                    Expanded(child: _gramsField(fat, 'Fat')),
-                  ],
-                ),
-                if (full) Row(
-                  spacing: 8,
-                  children: [
-                    Expanded(child: _gramsField(fibre, 'Fibre')),
-                    Expanded(child: _gramsField(sugar, 'Sugar')),
-                    const Expanded(child: SizedBox()),
-                  ],
-                ),
+                if (full)
+                  Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(child: _gramsField(protein, 'Protein')),
+                      Expanded(child: _gramsField(carbs, 'Carbs')),
+                      Expanded(child: _gramsField(fat, 'Fat')),
+                    ],
+                  ),
+                if (full)
+                  Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(child: _gramsField(fibre, 'Fibre')),
+                      Expanded(child: _gramsField(sugar, 'Sugar')),
+                      const Expanded(child: SizedBox()),
+                    ],
+                  ),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
@@ -210,20 +213,22 @@ class FoodTab extends ConsumerWidget {
       ),
     );
     if (ok == true) {
-      await ref.read(foodProvider.notifier).add(
-        FoodEntry(
-          id: uuid.v4(),
-          date: DateTime.now(),
-          name: name.text.trim(),
-          calories: int.parse(cals.text),
-          proteinG: double.tryParse(protein.text) ?? 0,
-          carbsG: double.tryParse(carbs.text) ?? 0,
-          fatG: double.tryParse(fat.text) ?? 0,
-          fibreG: double.tryParse(fibre.text) ?? 0,
-          sugarG: double.tryParse(sugar.text) ?? 0,
-          meal: meal,
-        ),
-      );
+      await ref
+          .read(foodProvider.notifier)
+          .add(
+            FoodEntry(
+              id: uuid.v4(),
+              date: DateTime.now(),
+              name: name.text.trim(),
+              calories: int.parse(cals.text),
+              proteinG: double.tryParse(protein.text) ?? 0,
+              carbsG: double.tryParse(carbs.text) ?? 0,
+              fatG: double.tryParse(fat.text) ?? 0,
+              fibreG: double.tryParse(fibre.text) ?? 0,
+              sugarG: double.tryParse(sugar.text) ?? 0,
+              meal: meal,
+            ),
+          );
     }
   }
 }
@@ -243,8 +248,7 @@ class _Meter extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$label: ${value.round()} of ${target.round()} $unit',
-              style: Theme.of(context).textTheme.titleMedium),
+          Text('$label: ${value.round()} of ${target.round()} $unit', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 6),
           LinearProgressIndicator(value: pct, minHeight: 10, borderRadius: BorderRadius.circular(5)),
         ],

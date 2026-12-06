@@ -34,8 +34,7 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (confirm)
-                const Text('You\'ll need this to restore. Write it down: it can\'t be recovered if lost.'),
+              if (confirm) const Text('You\'ll need this to restore. Write it down: it can\'t be recovered if lost.'),
               TextFormField(
                 controller: a,
                 obscureText: true,
@@ -160,4 +159,3 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
     );
   }
 }
-

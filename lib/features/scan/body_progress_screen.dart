@@ -43,7 +43,9 @@ class BodyProgressScreen extends ConsumerWidget {
                   const Card(
                     child: Padding(
                       padding: EdgeInsets.all(12),
-                      child: Text('This is your starting point. Scan again in about 4 weeks to see your before and after.'),
+                      child: Text(
+                        'This is your starting point. Scan again in about 4 weeks to see your before and after.',
+                      ),
                     ),
                   ),
                 Text('Latest scan: ${fmt.format(scans.last.date)}', style: text.titleLarge),
@@ -71,7 +73,8 @@ class BodyProgressScreen extends ConsumerWidget {
                     ),
                   ),
                 for (final m in scans.last.measurements.entries)
-                  if (m.value != null) ListTile(dense: true, title: Text(m.key), trailing: Text('${m.value!.toStringAsFixed(1)} cm')),
+                  if (m.value != null)
+                    ListTile(dense: true, title: Text(m.key), trailing: Text('${m.value!.toStringAsFixed(1)} cm')),
                 const SizedBox(height: 8),
                 Text(
                   'Estimates from body points, not medical measurements. Tape measurements are the most reliable way to see change.',
@@ -80,10 +83,7 @@ class BodyProgressScreen extends ConsumerWidget {
                 const Divider(),
                 Text('All scans', style: text.titleMedium),
                 for (final s in scans.reversed)
-                  ListTile(
-                    title: Text(fmt.format(s.date)),
-                    subtitle: Text(s.frameLabel ?? 'No front photo result'),
-                  ),
+                  ListTile(title: Text(fmt.format(s.date)), subtitle: Text(s.frameLabel ?? 'No front photo result')),
               ],
             ),
     );

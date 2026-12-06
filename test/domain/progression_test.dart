@@ -6,7 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final now = DateTime(2026, 12, 10);
   WorkoutLog log(int daysAgo, int? rpe, {bool lighter = false}) => WorkoutLog(
-    id: '$daysAgo', date: now.subtract(Duration(days: daysAgo)), exerciseIds: const ['squat'], rpe: rpe, lighter: lighter,
+    id: '$daysAgo',
+    date: now.subtract(Duration(days: daysAgo)),
+    exerciseIds: const ['squat'],
+    rpe: rpe,
+    lighter: lighter,
   );
 
   test('steps up after 3 easy sessions, down after two "too hard"', () {
@@ -19,7 +23,15 @@ void main() {
   });
 
   test('harder plan adds about 15% reps, never for gentle plans', () {
-    final p = Profile(id: 'a', name: 'A', age: 40, sex: Sex.male, heightCm: 180, weightKg: 80, goal: Goal.generalFitness);
+    final p = Profile(
+      id: 'a',
+      name: 'A',
+      age: 40,
+      sex: Sex.male,
+      heightCm: 180,
+      weightKg: 80,
+      goal: Goal.generalFitness,
+    );
     final base = PlanBuilder().build(p).days.firstWhere((d) => d.main.isNotEmpty).main.first;
     final up = PlanBuilder().build(p, progress: Progress.harder).days.firstWhere((d) => d.main.isNotEmpty).main.first;
     final baseAmount = base.reps ?? base.exercise.reps ?? base.seconds ?? base.exercise.seconds!;

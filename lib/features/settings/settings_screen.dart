@@ -48,7 +48,9 @@ class SettingsScreen extends ConsumerWidget {
           if (active != null)
             ListTile(
               leading: const Icon(Icons.pin_outlined),
-              title: Text(active.pin == null ? 'Set a PIN for ${active.name}' : 'Change or remove ${active.name}\'s PIN'),
+              title: Text(
+                active.pin == null ? 'Set a PIN for ${active.name}' : 'Change or remove ${active.name}\'s PIN',
+              ),
               subtitle: const Text('Keeps family members out of each other\'s profiles on a shared phone.'),
               onTap: () => editPin(context, ref),
             ),
@@ -67,9 +69,21 @@ class SettingsScreen extends ConsumerWidget {
                 ButtonSegment(value: 1, label: Text('Light')),
                 ButtonSegment(value: 2, label: Text('Dark')),
               ],
-              selected: {switch (settings.darkMode) { null => 0, false => 1, true => 2 }},
+              selected: {
+                switch (settings.darkMode) {
+                  null => 0,
+                  false => 1,
+                  true => 2,
+                },
+              },
               onSelectionChanged: (s) => notifier.update(
-                settings.copyWith(darkMode: () => switch (s.first) { 1 => false, 2 => true, _ => null }),
+                settings.copyWith(
+                  darkMode: () => switch (s.first) {
+                    1 => false,
+                    2 => true,
+                    _ => null,
+                  },
+                ),
               ),
             ),
           ),
@@ -93,7 +107,9 @@ class SettingsScreen extends ConsumerWidget {
           ),
           SwitchListTile(
             title: const Text('Read exercises aloud'),
-            subtitle: const Text('Says the name and steps of each exercise during a workout. Always on in simple mode.'),
+            subtitle: const Text(
+              'Says the name and steps of each exercise during a workout. Always on in simple mode.',
+            ),
             value: settings.readAloud || (active?.simpleMode ?? false),
             onChanged: (active?.simpleMode ?? false) ? null : (v) => notifier.update(settings.copyWith(readAloud: v)),
           ),
@@ -117,9 +133,9 @@ class SettingsScreen extends ConsumerWidget {
                 title: Text(exercisesById[id]?.name ?? id),
                 subtitle: const Text('Unpause only after a doctor or physio has checked it.'),
                 trailing: TextButton(
-                  onPressed: () => ref.read(profilesProvider.notifier).upsert(
-                    active.copyWith(pausedExercises: {...active.pausedExercises}..remove(id)),
-                  ),
+                  onPressed: () => ref
+                      .read(profilesProvider.notifier)
+                      .upsert(active.copyWith(pausedExercises: {...active.pausedExercises}..remove(id))),
                   child: const Text('Unpause'),
                 ),
               ),
@@ -133,7 +149,9 @@ class SettingsScreen extends ConsumerWidget {
               if (v && !await Reminders.instance.requestPermission()) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Notifications are off for this app. You can allow them in phone Settings.')),
+                    const SnackBar(
+                      content: Text('Notifications are off for this app. You can allow them in phone Settings.'),
+                    ),
                   );
                 }
                 return;
@@ -162,7 +180,10 @@ class SettingsScreen extends ConsumerWidget {
                     ),
               onTap: () async {
                 final m = reminderMinutesFor(ref);
-                final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60));
+                final t = await showTimePicker(
+                  context: context,
+                  initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
+                );
                 if (t == null) return;
                 await notifier.update(settings.copyWith(reminderMinutes: () => t.hour * 60 + t.minute));
                 await syncReminder(ref);
@@ -206,7 +227,9 @@ class SettingsScreen extends ConsumerWidget {
                       if (!ok) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('No permission given. You can change this in Health Connect.')),
+                            const SnackBar(
+                              content: Text('No permission given. You can change this in Health Connect.'),
+                            ),
                           );
                         }
                         return;
@@ -273,11 +296,11 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall?.copyWith(
-      color: Theme.of(context).colorScheme.primary,
-    )),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary),
+    ),
   );
 }
 
-String _fmt(BuildContext context, int minutes) =>
-    TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);
+String _fmt(BuildContext context, int minutes) => TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);

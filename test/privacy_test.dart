@@ -24,7 +24,14 @@ void main() {
     final storage = (await tester.runAsync(Storage.memory))!;
     final pin = (await tester.runAsync(() => hashPin('2468')))!;
     final p = Profile(
-      id: 'a', name: 'Sam', age: 40, sex: Sex.male, heightCm: 180, weightKg: 80, goal: Goal.generalFitness, pin: pin,
+      id: 'a',
+      name: 'Sam',
+      age: 40,
+      sex: Sex.male,
+      heightCm: 180,
+      weightKg: 80,
+      goal: Goal.generalFitness,
+      pin: pin,
     );
     await tester.runAsync(() => storage.write('profiles', [p.toJson()]));
     final container = ProviderContainer(overrides: [storageProvider.overrideWithValue(storage)]);
@@ -46,8 +53,24 @@ void main() {
     final storage = await Storage.memory();
     final container = ProviderContainer(overrides: [storageProvider.overrideWithValue(storage)]);
     addTearDown(container.dispose);
-    final a = Profile(id: 'aaa', name: 'A', age: 40, sex: Sex.male, heightCm: 180, weightKg: 80, goal: Goal.generalFitness);
-    final b = Profile(id: 'bbb', name: 'B', age: 40, sex: Sex.male, heightCm: 180, weightKg: 80, goal: Goal.generalFitness);
+    final a = Profile(
+      id: 'aaa',
+      name: 'A',
+      age: 40,
+      sex: Sex.male,
+      heightCm: 180,
+      weightKg: 80,
+      goal: Goal.generalFitness,
+    );
+    final b = Profile(
+      id: 'bbb',
+      name: 'B',
+      age: 40,
+      sex: Sex.male,
+      heightCm: 180,
+      weightKg: 80,
+      goal: Goal.generalFitness,
+    );
     await container.read(profilesProvider.notifier).upsert(a);
     await container.read(profilesProvider.notifier).upsert(b);
     await storage.write('workouts:aaa', [1]);

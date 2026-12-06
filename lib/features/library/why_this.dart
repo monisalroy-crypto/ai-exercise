@@ -30,8 +30,10 @@ List<String> whyThis(Profile p, Exercise e) {
   }
   final conds = p.conditionIds.map(conditionById).whereType<Condition>().where((c) => c.avoid.isNotEmpty);
   if (conds.isNotEmpty) {
-    reasons.add('Checked against ${conds.map((c) => c.label.toLowerCase()).join(', ')}: '
-        'it avoids the movements to skip.');
+    reasons.add(
+      'Checked against ${conds.map((c) => c.label.toLowerCase()).join(', ')}: '
+      'it avoids the movements to skip.',
+    );
   }
   if (p.seatedOnly && e.seated) reasons.add('Done sitting down, as you asked.');
   if (p.safeMode || e.level == 1 && p.age >= 65) reasons.add('Gentle level.');

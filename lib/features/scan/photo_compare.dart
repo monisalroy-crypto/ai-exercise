@@ -107,10 +107,7 @@ class _PhotoCompareState extends State<PhotoCompare> {
                     fit: StackFit.expand,
                     children: [
                       photo(pb),
-                      ClipRect(
-                        clipper: _LeftClip(_split),
-                        child: photo(pa),
-                      ),
+                      ClipRect(clipper: _LeftClip(_split), child: photo(pa)),
                       Positioned(
                         left: box.maxWidth * _split - 1.5,
                         top: 0,
@@ -134,8 +131,11 @@ class _PhotoCompareState extends State<PhotoCompare> {
               ),
             ),
           ),
-          Text('Drag the white line left and right to compare.',
-              textAlign: TextAlign.center, style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          Text(
+            'Drag the white line left and right to compare.',
+            textAlign: TextAlign.center,
+            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
         ],
         TextButton.icon(
           icon: Icon(_sideBySide ? Icons.swap_horiz : Icons.view_column_outlined),
@@ -171,6 +171,9 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
-    child: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+    child: Text(
+      label,
+      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+    ),
   );
 }

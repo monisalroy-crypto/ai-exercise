@@ -27,11 +27,7 @@ class HealthService {
   final _health = Health();
   bool _configured = false;
 
-  static const _types = [
-    HealthDataType.STEPS,
-    HealthDataType.RESTING_HEART_RATE,
-    HealthDataType.WORKOUT,
-  ];
+  static const _types = [HealthDataType.STEPS, HealthDataType.RESTING_HEART_RATE, HealthDataType.WORKOUT];
   static const _access = [HealthDataAccess.READ, HealthDataAccess.READ, HealthDataAccess.READ_WRITE];
 
   bool get _supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;

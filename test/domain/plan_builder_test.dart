@@ -31,7 +31,10 @@ Profile profile({
 );
 
 Set<String> ids(WeeklyPlan p) => {for (final d in p.days) ...d.all.map((e) => e.exercise.id)};
-Set<Trait> traits(WeeklyPlan p) => {for (final d in p.days) for (final e in d.all) ...e.exercise.traits};
+Set<Trait> traits(WeeklyPlan p) => {
+  for (final d in p.days)
+    for (final e in d.all) ...e.exercise.traits,
+};
 
 void main() {
   final builder = PlanBuilder();
@@ -108,9 +111,7 @@ void main() {
   });
 
   test('equipment never overrides a condition', () {
-    final plan = builder.build(
-      profile(equipment: {Equipment.dumbbells}, conditions: {'low_back_pain', 'knee_pain'}),
-    );
+    final plan = builder.build(profile(equipment: {Equipment.dumbbells}, conditions: {'low_back_pain', 'knee_pain'}));
     expect(ids(plan).intersection({'db_rdl', 'goblet_squat'}), isEmpty);
   });
 
@@ -162,8 +163,11 @@ void main() {
 
   test('streaks', () {
     final now = DateTime(2026, 12, 6, 18);
-    WorkoutLog log(int daysAgo) =>
-        WorkoutLog(id: '$daysAgo', date: now.subtract(Duration(days: daysAgo)), exerciseIds: const []);
+    WorkoutLog log(int daysAgo) => WorkoutLog(
+      id: '$daysAgo',
+      date: now.subtract(Duration(days: daysAgo)),
+      exerciseIds: const [],
+    );
     // One missed day (day 3) is forgiven.
     expect(currentStreak([log(0), log(1), log(2), log(4)], now: now), 4);
     expect(currentStreak([log(1), log(2)], now: now), 2);
@@ -176,8 +180,15 @@ void main() {
 
   test('seated-only plan uses only chair exercises, including swaps', () {
     final p = Profile(
-      id: 's', name: 'Rae', age: 78, sex: Sex.female, heightCm: 160, weightKg: 60,
-      goal: Goal.stayActiveSenior, seatedOnly: true, physioAreas: {BodyArea.knee, BodyArea.shoulder},
+      id: 's',
+      name: 'Rae',
+      age: 78,
+      sex: Sex.female,
+      heightCm: 160,
+      weightKg: 60,
+      goal: Goal.stayActiveSenior,
+      seatedOnly: true,
+      physioAreas: {BodyArea.knee, BodyArea.shoulder},
     );
     final plan = PlanBuilder().build(p);
     final all = [for (final d in plan.days) ...d.all.map((x) => x.exercise)];
@@ -191,8 +202,14 @@ void main() {
 
   test('flare-up day is gentle; travel day needs no equipment', () {
     final p = Profile(
-      id: 'f', name: 'Kai', age: 35, sex: Sex.male, heightCm: 180, weightKg: 80,
-      goal: Goal.buildStrength, equipment: {Equipment.dumbbells, Equipment.jumpRope},
+      id: 'f',
+      name: 'Kai',
+      age: 35,
+      sex: Sex.male,
+      heightCm: 180,
+      weightKg: 80,
+      goal: Goal.buildStrength,
+      equipment: {Equipment.dumbbells, Equipment.jumpRope},
     );
     final flare = PlanBuilder().build(p, dayMode: DayMode.flareUp);
     final ex = [for (final d in flare.days) ...d.all.map((x) => x.exercise)];
@@ -205,8 +222,14 @@ void main() {
 
   test('chest pain holds all workouts until a doctor OK; then gentle', () {
     final p = Profile(
-      id: 'c', name: 'Lee', age: 50, sex: Sex.male, heightCm: 175, weightKg: 85,
-      goal: Goal.generalFitness, safetyAnswers: {'chest_pain': true},
+      id: 'c',
+      name: 'Lee',
+      age: 50,
+      sex: Sex.male,
+      heightCm: 175,
+      weightKg: 85,
+      goal: Goal.generalFitness,
+      safetyAnswers: {'chest_pain': true},
     );
     final held = PlanBuilder().build(p);
     expect(held.blocked, isTrue);
@@ -218,18 +241,40 @@ void main() {
   });
 
   test('a swap cannot pick an exercise above the allowed level', () {
-    final p = Profile(id: 's', name: 'Ann', age: 70, sex: Sex.female, heightCm: 160, weightKg: 60, goal: Goal.stayActiveSenior);
+    final p = Profile(
+      id: 's',
+      name: 'Ann',
+      age: 70,
+      sex: Sex.female,
+      heightCm: 160,
+      weightKg: 60,
+      goal: Goal.stayActiveSenior,
+    );
     final plan = PlanBuilder().build(p);
     final main = plan.days.firstWhere((d) => d.main.isNotEmpty).main;
     final from = main.firstWhere((x) => x.exercise.category == ExerciseCategory.strength).exercise;
-    final hard = exerciseLibrary.firstWhere((e) => e.level == 3 && e.category == from.category && e.equipment == Equipment.none && !e.traits.contains(Trait.highImpact));
+    final hard = exerciseLibrary.firstWhere(
+      (e) =>
+          e.level == 3 &&
+          e.category == from.category &&
+          e.equipment == Equipment.none &&
+          !e.traits.contains(Trait.highImpact),
+    );
     final swapped = PlanBuilder().build(p, swaps: {from.id: hard.id});
     expect([for (final d in swapped.days) ...d.all].any((x) => x.exercise.id == hard.id), isFalse);
     expect(alternativesFor(p, from).every((e) => e.level <= plan.maxLevel), isTrue);
   });
 
   test('paused exercises are left out of plans and alternatives', () {
-    final p = Profile(id: 'q', name: 'Bo', age: 30, sex: Sex.male, heightCm: 180, weightKg: 75, goal: Goal.generalFitness);
+    final p = Profile(
+      id: 'q',
+      name: 'Bo',
+      age: 30,
+      sex: Sex.male,
+      heightCm: 180,
+      weightKg: 75,
+      goal: Goal.generalFitness,
+    );
     final first = PlanBuilder().build(p).days.firstWhere((d) => d.main.isNotEmpty).main.first.exercise;
     final paused = p.copyWith(pausedExercises: {first.id});
     final plan = PlanBuilder().build(paused);

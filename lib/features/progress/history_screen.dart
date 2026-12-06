@@ -18,7 +18,9 @@ class HistoryScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('History and personal bests')),
       body: history.isEmpty
-          ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Finish a workout to see your history here.')))
+          ? const Center(
+              child: Padding(padding: EdgeInsets.all(24), child: Text('Finish a workout to see your history here.')),
+            )
           : ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
@@ -26,12 +28,14 @@ class HistoryScreen extends ConsumerWidget {
                   if (exercisesById[h.exerciseId] case final e?)
                     ListTile(
                       title: Text(e.name),
-                      subtitle: Text([
-                        'Done ${h.dates.length} ${h.dates.length == 1 ? 'time' : 'times'}, last ${fmt.format(h.last!)}',
-                        if (h.bestAmount != null)
-                          'Best: ${h.bestAmount} ${e.reps != null ? 'reps per set' : 'seconds'} (${fmt.format(h.bestAmountDate!)})',
-                        if (h.bestForm != null) 'Best form: ${h.bestForm}%',
-                      ].join('\n')),
+                      subtitle: Text(
+                        [
+                          'Done ${h.dates.length} ${h.dates.length == 1 ? 'time' : 'times'}, last ${fmt.format(h.last!)}',
+                          if (h.bestAmount != null)
+                            'Best: ${h.bestAmount} ${e.reps != null ? 'reps per set' : 'seconds'} (${fmt.format(h.bestAmountDate!)})',
+                          if (h.bestForm != null) 'Best form: ${h.bestForm}%',
+                        ].join('\n'),
+                      ),
                       isThreeLine: h.bestAmount != null,
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/exercise/${e.id}'),

@@ -52,7 +52,12 @@ class Reminders {
   /// Replaces any existing reminder with one a day at [hour]:[minute].
   /// Uses an inexact alarm, so Android may shift it by a few minutes to save
   /// battery, and no special alarm permission is needed.
-  Future<void> scheduleDaily({required int hour, required int minute, required String title, required String body}) async {
+  Future<void> scheduleDaily({
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+  }) async {
     if (!await _init()) return;
     try {
       await _plugin.cancel(id: _id);

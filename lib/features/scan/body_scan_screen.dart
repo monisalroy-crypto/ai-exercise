@@ -42,7 +42,11 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
   String? get _ghostPath {
     final scans = [...ref.read(bodyScanProvider)]..sort((a, b) => a.date.compareTo(b.date));
     final last = scans.lastOrNull;
-    final p = _step == _Step.front ? last?.frontPhoto : _step == _Step.side ? last?.sidePhoto : null;
+    final p = _step == _Step.front
+        ? last?.frontPhoto
+        : _step == _Step.side
+        ? last?.sidePhoto
+        : null;
     return p != null && File(p).existsSync() ? p : null;
   }
 
@@ -85,9 +89,11 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
       setState(() => _camera = c);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = e is CameraException && e.code.contains('Denied')
-          ? 'Camera permission is off. Turn it on in Settings > Apps > AI Exercise > Permissions > Camera.'
-          : 'Could not start the camera. Details: $e');
+      setState(
+        () => _error = e is CameraException && e.code.contains('Denied')
+            ? 'Camera permission is off. Turn it on in Settings > Apps > AI Exercise > Permissions > Camera.'
+            : 'Could not start the camera. Details: $e',
+      );
     }
   }
 
@@ -120,7 +126,9 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
       if (_step == _Step.front) {
         final r = analyseFront(skeleton);
         if (r == null) {
-          setState(() => _error = 'Couldn\'t see your shoulders and hips clearly. Step back so your whole body is in the picture and try again.');
+          setState(
+            () => _error = 'Couldn\'t see your shoulders and hips clearly. Step back so your whole body is in the picture and try again.',
+          );
         } else {
           _front = r;
           _frontPath = await _keep(file, 'front');
@@ -158,10 +166,12 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
     final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/scans/$pid');
     await dir.create(recursive: true);
     // Photos are kept encrypted on the phone.
-    final dest = await ref.read(storageProvider).savePhotoBytes(
-      await File(file.path).readAsBytes(),
-      '${dir.path}/${DateTime.now().millisecondsSinceEpoch}_$label',
-    );
+    final dest = await ref
+        .read(storageProvider)
+        .savePhotoBytes(
+          await File(file.path).readAsBytes(),
+          '${dir.path}/${DateTime.now().millisecondsSinceEpoch}_$label',
+        );
     try {
       await File(file.path).delete();
     } catch (_) {}
@@ -223,7 +233,9 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        const Text('Tips: wear fitted clothes, stand 2 to 3 metres from the phone, use good light, and get your whole body in the picture.'),
+        const Text(
+          'Tips: wear fitted clothes, stand 2 to 3 metres from the phone, use good light, and get your whole body in the picture.',
+        ),
         SwitchListTile(
           title: const Text('Keep photos for before and after'),
           subtitle: const Text('Saved only inside this app on this phone. Never uploaded.'),
@@ -267,7 +279,9 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
         ),
         Expanded(
           child: _error != null && cam == null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
+              ? Center(
+                  child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)),
+                )
               : cam == null
               ? const Center(child: CircularProgressIndicator())
               : Stack(
@@ -337,7 +351,9 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
       children: [
         Text('Tape measurements (optional)', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
-        const Text('If you have a tape measure, these numbers show change much more accurately than photos. Skip any you don\'t want.'),
+        const Text(
+          'If you have a tape measure, these numbers show change much more accurately than photos. Skip any you don\'t want.',
+        ),
         const SizedBox(height: 16),
         field(_waist, 'Waist, at the belly button'),
         const SizedBox(height: 12),

@@ -151,11 +151,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       appBar: AppBar(
         title: Text(title),
         leading: _step > 0
-            ? IconButton(
-                tooltip: 'Back',
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => setState(() => _step--),
-              )
+            ? IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back), onPressed: () => setState(() => _step--))
             : (context.canPop() ? const BackButton() : null),
       ),
       body: SafeArea(
@@ -178,10 +174,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               padding: const EdgeInsets.all(16),
               child: SizedBox(
                 width: double.infinity,
-                child: FilledButton(
-                  onPressed: _next,
-                  child: Text(_step < 4 ? 'Next' : 'Build my plan'),
-                ),
+                child: FilledButton(onPressed: _next, child: Text(_step < 4 ? 'Next' : 'Build my plan')),
               ),
             ),
           ],
@@ -251,10 +244,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           groupValue: _goal,
           onChanged: (g) => setState(() => _goal = g!),
           child: Column(
-            children: [
-              for (final g in Goal.values)
-                RadioListTile<Goal>(value: g, title: Text(goalLabel(g))),
-            ],
+            children: [for (final g in Goal.values) RadioListTile<Goal>(value: g, title: Text(goalLabel(g)))],
           ),
         ),
         const SizedBox(height: 16),
@@ -345,10 +335,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         if (result.anyYes)
           Card(
             color: Theme.of(context).colorScheme.errorContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(result.message),
-            ),
+            child: Padding(padding: const EdgeInsets.all(16), child: Text(result.message)),
           ),
       ],
     );
@@ -398,10 +385,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           spacing: 8,
           children: [
             for (final c in _customConditions)
-              InputChip(
-                label: Text(c),
-                onDeleted: () => setState(() => _customConditions.remove(c)),
-              ),
+              InputChip(label: Text(c), onDeleted: () => setState(() => _customConditions.remove(c))),
           ],
         ),
         if (_customConditions.isNotEmpty)
@@ -439,7 +423,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       spacing: 12,
       children: [
         Text('Your reason and your plan', style: text.headlineSmall),
-        const Text('People who know their "why" and plan exactly when they\'ll exercise are more likely to keep going. All optional.'),
+        const Text(
+          'People who know their "why" and plan exactly when they\'ll exercise are more likely to keep going. All optional.',
+        ),
         TextField(
           controller: _why,
           decoration: const InputDecoration(
@@ -449,12 +435,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           textCapitalization: TextCapitalization.sentences,
         ),
         Text('When and where will you do it?', style: text.titleMedium),
-        TextField(controller: _when, decoration: const InputDecoration(labelText: 'When', hintText: 'e.g. Tuesday and Friday, 7am')),
-        TextField(controller: _where, decoration: const InputDecoration(labelText: 'Where', hintText: 'e.g. living room')),
-        TextField(controller: _anchor, decoration: const InputDecoration(labelText: 'Straight after', hintText: 'e.g. my morning coffee')),
+        TextField(
+          controller: _when,
+          decoration: const InputDecoration(labelText: 'When', hintText: 'e.g. Tuesday and Friday, 7am'),
+        ),
+        TextField(
+          controller: _where,
+          decoration: const InputDecoration(labelText: 'Where', hintText: 'e.g. living room'),
+        ),
+        TextField(
+          controller: _anchor,
+          decoration: const InputDecoration(labelText: 'Straight after', hintText: 'e.g. my morning coffee'),
+        ),
         TextField(
           controller: _backup,
-          decoration: const InputDecoration(labelText: 'Backup plan for a bad day', hintText: 'e.g. do a 1-minute exercise snack'),
+          decoration: const InputDecoration(
+            labelText: 'Backup plan for a bad day',
+            hintText: 'e.g. do a 1-minute exercise snack',
+          ),
         ),
       ],
     );

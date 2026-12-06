@@ -39,12 +39,7 @@ const conditions = <Condition>[
     avoid: {Trait.overhead},
     suggestPhysio: {BodyArea.shoulder},
   ),
-  Condition(
-    id: 'neck_pain',
-    label: 'Neck pain',
-    avoid: {Trait.overhead},
-    suggestPhysio: {BodyArea.neck},
-  ),
+  Condition(id: 'neck_pain', label: 'Neck pain', avoid: {Trait.overhead}, suggestPhysio: {BodyArea.neck}),
   Condition(
     id: 'hip_pain',
     label: 'Hip pain or replacement',
@@ -58,12 +53,7 @@ const conditions = <Condition>[
     avoid: {Trait.highImpact},
     suggestPhysio: {BodyArea.ankle},
   ),
-  Condition(
-    id: 'wrist_pain',
-    label: 'Wrist pain',
-    avoid: {Trait.wristLoad},
-    suggestPhysio: {BodyArea.wrist},
-  ),
+  Condition(id: 'wrist_pain', label: 'Wrist pain', avoid: {Trait.wristLoad}, suggestPhysio: {BodyArea.wrist}),
   Condition(
     id: 'high_bp',
     label: 'High blood pressure',
@@ -88,11 +78,7 @@ const conditions = <Condition>[
     avoid: {Trait.highIntensity},
     note: 'Keep your inhaler with you and warm up gradually.',
   ),
-  Condition(
-    id: 'osteoporosis',
-    label: 'Osteoporosis',
-    avoid: {Trait.highImpact, Trait.spinalFlexion},
-  ),
+  Condition(id: 'osteoporosis', label: 'Osteoporosis', avoid: {Trait.highImpact, Trait.spinalFlexion}),
   Condition(
     id: 'arthritis',
     label: 'Arthritis',
@@ -112,11 +98,7 @@ const conditions = <Condition>[
     gentleOnly: true,
     note: 'Check with your midwife or doctor about exercise in pregnancy.',
   ),
-  Condition(
-    id: 'overweight_joints',
-    label: 'Joint strain from extra weight',
-    avoid: {Trait.highImpact},
-  ),
+  Condition(id: 'overweight_joints', label: 'Joint strain from extra weight', avoid: {Trait.highImpact}),
 ];
 
 Condition? conditionById(String id) {

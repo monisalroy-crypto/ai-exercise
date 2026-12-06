@@ -28,9 +28,7 @@ class LibraryScreen extends StatelessWidget {
                   for (final e in exerciseLibrary.where((e) => e.category == c))
                     ListTile(
                       title: Text(e.name),
-                      subtitle: Text(
-                        [e.dose, if (e.areas.isNotEmpty) e.areas.map(areaLabel).join(', ')].join(' · '),
-                      ),
+                      subtitle: Text([e.dose, if (e.areas.isNotEmpty) e.areas.map(areaLabel).join(', ')].join(' · ')),
                       trailing: e.formCheck != null ? const Icon(Icons.videocam_outlined) : null,
                       onTap: () => context.push('/exercise/${e.id}'),
                     ),

@@ -70,9 +70,11 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
       _say(_rule.setupHint, force: true);
     } on CameraException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.code.contains('Denied') || e.code.contains('ermission')
-          ? 'Camera permission is off. Turn it on in your phone\'s Settings > Apps > AI Exercise > Permissions > Camera, then come back.'
-          : 'Could not start the camera.\n\nDetails: ${e.code} ${e.description ?? ''}');
+      setState(
+        () => _error = e.code.contains('Denied') || e.code.contains('ermission')
+            ? 'Camera permission is off. Turn it on in your phone\'s Settings > Apps > AI Exercise > Permissions > Camera, then come back.'
+            : 'Could not start the camera.\n\nDetails: ${e.code} ${e.description ?? ''}',
+      );
     } on TimeoutException {
       if (!mounted) return;
       setState(() => _error = 'The camera took too long to start. Close other camera apps and try again.');
@@ -96,9 +98,7 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
   InputImageRotation _rotation() {
     final sensor = _description!.sensorOrientation;
     // Screen is locked to portrait, so device rotation is 0.
-    final degrees = _description!.lensDirection == CameraLensDirection.front
-        ? sensor % 360
-        : (sensor + 360) % 360;
+    final degrees = _description!.lensDirection == CameraLensDirection.front ? sensor % 360 : (sensor + 360) % 360;
     return InputImageRotationValue.fromRawValue(degrees) ?? InputImageRotation.rotation0deg;
   }
 
@@ -122,8 +122,7 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
       final dt = now.difference(_lastFrame).inMilliseconds / 1000;
       _lastFrame = now;
 
-      final upright = rotation == InputImageRotation.rotation90deg ||
-              rotation == InputImageRotation.rotation270deg
+      final upright = rotation == InputImageRotation.rotation90deg || rotation == InputImageRotation.rotation270deg
           ? Size(image.height.toDouble(), image.width.toDouble())
           : Size(image.width.toDouble(), image.height.toDouble());
 
@@ -132,17 +131,11 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
         final lm = poses.first.landmarks;
         skeleton = {
           for (final j in Joint.values)
-            if (lm[PoseLandmarkType.values.byName(j.name)] case final p?)
-              j: Point(p.x, p.y, p.likelihood),
+            if (lm[PoseLandmarkType.values.byName(j.name)] case final p?) j: Point(p.x, p.y, p.likelihood),
         };
       }
       final fb = skeleton.isEmpty
-          ? FormFeedback(
-              reps: _rule.reps,
-              cue: 'Step into view',
-              score: _rule.score,
-              inFrame: false,
-            )
+          ? FormFeedback(reps: _rule.reps, cue: 'Step into view', score: _rule.score, inFrame: false)
           : _rule.update(skeleton, dtSeconds: dt.clamp(0.0, 0.5));
 
       if (fb.repJustCompleted) _say('${fb.reps}', force: true);
@@ -199,7 +192,9 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
         ],
       ),
       body: _error != null
-          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
+          ? Center(
+              child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)),
+            )
           : _camera == null
           ? const Center(child: CircularProgressIndicator())
           : Stack(
@@ -264,7 +259,10 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
                             isHold ? '${(fb?.holdSeconds ?? 0).toStringAsFixed(0)}s' : '${fb?.reps ?? 0}',
                             isHold ? 'good hold' : 'reps',
                           ),
-                          _Big(fb?.score == null ? '–' : '${fb!.score}%', fb?.score == null ? 'form: not checked yet' : 'form'),
+                          _Big(
+                            fb?.score == null ? '–' : '${fb!.score}%',
+                            fb?.score == null ? 'form: not checked yet' : 'form',
+                          ),
                         ],
                       ),
                     ),
@@ -294,10 +292,7 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
                       ),
                       SizedBox(
                         width: double.infinity,
-                        child: FilledButton(
-                          onPressed: () => context.pop(_rule.score),
-                          child: const Text('Finish'),
-                        ),
+                        child: FilledButton(onPressed: () => context.pop(_rule.score), child: const Text('Finish')),
                       ),
                     ],
                   ),

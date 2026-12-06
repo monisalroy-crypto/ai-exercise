@@ -15,11 +15,7 @@ class SafetyQuestion {
 }
 
 const safetyQuestions = <SafetyQuestion>[
-  SafetyQuestion(
-    'heart',
-    'Has a doctor ever said you have a heart condition or high blood pressure?',
-    serious: true,
-  ),
+  SafetyQuestion('heart', 'Has a doctor ever said you have a heart condition or high blood pressure?', serious: true),
   SafetyQuestion(
     'chest_pain',
     'Do you feel pain in your chest at rest, during daily activities, or when you are active?',
@@ -31,18 +27,9 @@ const safetyQuestions = <SafetyQuestion>[
     'Have you lost balance because of dizziness, or lost consciousness, in the last 12 months?',
     serious: true,
   ),
-  SafetyQuestion(
-    'chronic',
-    'Have you been diagnosed with another long-term medical condition?',
-  ),
-  SafetyQuestion(
-    'medication',
-    'Do you take prescribed medicine for a long-term condition?',
-  ),
-  SafetyQuestion(
-    'joint',
-    'Do you have a bone, joint or muscle problem that could get worse with more activity?',
-  ),
+  SafetyQuestion('chronic', 'Have you been diagnosed with another long-term medical condition?'),
+  SafetyQuestion('medication', 'Do you take prescribed medicine for a long-term condition?'),
+  SafetyQuestion('joint', 'Do you have a bone, joint or muscle problem that could get worse with more activity?'),
   SafetyQuestion(
     'supervised',
     'Has a doctor said you should only exercise with medical supervision?',

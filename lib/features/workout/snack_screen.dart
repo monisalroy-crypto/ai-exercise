@@ -21,9 +21,27 @@ class Snack {
 }
 
 const snacks = <Snack>[
-  Snack('stairs', 'Stair climb', 'Walk up and down a flight of stairs at a brisk pace. Hold the rail.', 60, exerciseId: 'step_up'),
-  Snack('walk', 'Brisk walk', 'Walk quickly, around the house or outside, swinging your arms.', 120, exerciseId: 'march'),
-  Snack('sts', 'Sit-to-stands', 'Stand up from a chair and sit back down, steadily, as many times as is comfortable.', 60, exerciseId: 'sit_to_stand'),
+  Snack(
+    'stairs',
+    'Stair climb',
+    'Walk up and down a flight of stairs at a brisk pace. Hold the rail.',
+    60,
+    exerciseId: 'step_up',
+  ),
+  Snack(
+    'walk',
+    'Brisk walk',
+    'Walk quickly, around the house or outside, swinging your arms.',
+    120,
+    exerciseId: 'march',
+  ),
+  Snack(
+    'sts',
+    'Sit-to-stands',
+    'Stand up from a chair and sit back down, steadily, as many times as is comfortable.',
+    60,
+    exerciseId: 'sit_to_stand',
+  ),
   Snack('march', 'March on the spot', 'Lift your knees and swing your arms.', 60, exerciseId: 'march'),
 ];
 
@@ -63,14 +81,16 @@ class _SnackScreenState extends ConsumerState<SnackScreen> {
 
   Future<void> _save() async {
     final ex = widget.snack.exerciseId;
-    await ref.read(workoutLogProvider.notifier).add(
-      WorkoutLog(
-        id: uuid.v4(),
-        date: DateTime.now(),
-        exerciseIds: [if (ex != null && exercisesById[ex] != null) ex],
-        minutes: (widget.snack.seconds / 60).ceil(),
-      ),
-    );
+    await ref
+        .read(workoutLogProvider.notifier)
+        .add(
+          WorkoutLog(
+            id: uuid.v4(),
+            date: DateTime.now(),
+            exerciseIds: [if (ex != null && exercisesById[ex] != null) ex],
+            minutes: (widget.snack.seconds / 60).ceil(),
+          ),
+        );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved. Every bit counts.')));
     context.pop();
@@ -90,7 +110,12 @@ class _SnackScreenState extends ConsumerState<SnackScreen> {
           const SizedBox(height: 16),
           Text(s.how, style: text.bodyLarge),
           const SizedBox(height: 24),
-          Center(child: Text(_finished ? 'Done!' : '${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}', style: text.displayLarge)),
+          Center(
+            child: Text(
+              _finished ? 'Done!' : '${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}',
+              style: text.displayLarge,
+            ),
+          ),
           const SizedBox(height: 24),
           if (_ends == null)
             FilledButton.icon(icon: const Icon(Icons.play_arrow_rounded), label: const Text('Start'), onPressed: _start)

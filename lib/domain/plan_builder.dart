@@ -206,8 +206,7 @@ class PlanBuilder {
       if (flare) 'Flare-up day: everything is gentle and low impact for 24 hours. Rest is fine too.',
       if (dayMode == DayMode.travel) 'Travel day: no equipment needed for 24 hours.',
       if (up) 'Stepping up a little: your recent sessions felt easy. Rate each session so the app can keep adjusting.',
-      if (progress == Progress.easier && !easier)
-        'A bit easier this week: your last sessions felt too hard.',
+      if (progress == Progress.easier && !easier) 'A bit easier this week: your last sessions felt too hard.',
       if (easier) 'Easier this week because of the pain you reported. It goes back up when the pain settles.',
       if (p.seatedOnly) 'Seated plan: every exercise is done sitting on a sturdy chair without wheels.',
       if (fallRisk) 'Balance training is in every session to help prevent falls. Keep a sturdy chair close by.',
@@ -250,7 +249,7 @@ List<Exercise> alternativesFor(Profile p, Exercise e, {List<Exercise>? library})
             x.minAge <= p.age &&
             x.traits.intersection(avoid).isEmpty &&
             x.level <= plan.maxLevel &&
-          !p.pausedExercises.contains(x.id) &&
+            !p.pausedExercises.contains(x.id) &&
             equipmentSatisfies(p.equipment, x.equipment) &&
             (!p.seatedOnly || x.seated) &&
             (e.areas.isEmpty || x.areas.intersection(e.areas).isNotEmpty || e.category != ExerciseCategory.physio),

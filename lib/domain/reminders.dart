@@ -50,10 +50,6 @@ bool needsWelcomeBack(List<WorkoutLog> logs, DateTime now) {
 List<PlannedExercise> starterSession(PlanDay day) {
   PlannedExercise one(PlannedExercise p) =>
       PlannedExercise(p.exercise, sets: 1, reps: p.reps ?? p.exercise.reps, seconds: p.seconds ?? p.exercise.seconds);
-  final items = [
-    ...day.warmUp.take(2),
-    ...day.main.take(2).map(one),
-    ...day.coolDown.take(1),
-  ];
+  final items = [...day.warmUp.take(2), ...day.main.take(2).map(one), ...day.coolDown.take(1)];
   return items.isNotEmpty ? items : day.all.take(4).map(one).toList();
 }

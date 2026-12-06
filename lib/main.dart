@@ -14,10 +14,8 @@ void main() {
       WidgetsFlutterBinding.ensureInitialized();
 
       // Show readable errors instead of a blank screen, so problems can be reported.
-      ErrorWidget.builder = (details) => _ErrorPanel(
-        error: details.exceptionAsString(),
-        stack: details.stack?.toString() ?? '',
-      );
+      ErrorWidget.builder = (details) =>
+          _ErrorPanel(error: details.exceptionAsString(), stack: details.stack?.toString() ?? '');
 
       await _start(Storage.open);
     },
@@ -38,12 +36,7 @@ Future<void> _start(Future<Storage> Function() open) async {
     runApp(StartupErrorApp(error: e.toString(), stack: s.toString()));
     return;
   }
-  runApp(
-    ProviderScope(
-      overrides: [storageProvider.overrideWithValue(storage)],
-      child: const AiExerciseApp(),
-    ),
-  );
+  runApp(ProviderScope(overrides: [storageProvider.overrideWithValue(storage)], child: const AiExerciseApp()));
 }
 
 /// Explains a storage problem and lets the person choose: try again, or (for

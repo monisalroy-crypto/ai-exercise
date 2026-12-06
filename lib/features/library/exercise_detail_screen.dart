@@ -114,12 +114,19 @@ class ExerciseDetailScreen extends ConsumerWidget {
                   showDragHandle: true,
                   builder: (ctx) => SafeArea(
                     child: options.isEmpty
-                        ? const Padding(padding: EdgeInsets.all(24), child: Text('No other safe options for this one yet.'))
+                        ? const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text('No other safe options for this one yet.'),
+                          )
                         : ListView(
                             shrinkWrap: true,
                             children: [
                               for (final o in options)
-                                ListTile(title: Text(o.name), subtitle: Text(o.dose), onTap: () => Navigator.pop(ctx, o)),
+                                ListTile(
+                                  title: Text(o.name),
+                                  subtitle: Text(o.dose),
+                                  onTap: () => Navigator.pop(ctx, o),
+                                ),
                             ],
                           ),
                   ),
@@ -158,8 +165,7 @@ List<String> selfCheckTips(ExerciseCategory c) => [
     ],
     ExerciseCategory.cardio => ['You should be a little out of breath but still able to say a sentence.'],
     ExerciseCategory.balance => ['Keep a chair or wall within reach. Fix your eyes on one spot.'],
-    ExerciseCategory.physio || ExerciseCategory.mobility => [
-      'Move only in a pain-free range. Mild stretch is fine; sharp pain is not.',
-    ],
+    ExerciseCategory.physio ||
+    ExerciseCategory.mobility => ['Move only in a pain-free range. Mild stretch is fine; sharp pain is not.'],
   },
 ];

@@ -7,8 +7,11 @@ import 'package:cryptography/cryptography.dart';
 /// phone's encryption key, not by the PIN.
 Future<String> hashPin(String pin, {List<int>? salt}) async {
   final s = salt ?? SecretKeyData.random(length: 16).bytes;
-  final key = await Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 20000, bits: 256)
-      .deriveKeyFromPassword(password: pin, nonce: s);
+  final key = await Pbkdf2(
+    macAlgorithm: Hmac.sha256(),
+    iterations: 20000,
+    bits: 256,
+  ).deriveKeyFromPassword(password: pin, nonce: s);
   return '${base64Encode(s)}:${base64Encode(await key.extractBytes())}';
 }
 

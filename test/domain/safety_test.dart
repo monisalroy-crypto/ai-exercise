@@ -3,8 +3,12 @@ import 'package:ai_exercise/domain/safety.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  PainCheck pc(int l, {PainKind k = PainKind.ache, bool worse = false, int daysAgo = 0}) =>
-      PainCheck(date: DateTime(2026, 12, 6).subtract(Duration(days: daysAgo)), level: l, kind: k, worseNextMorning: worse);
+  PainCheck pc(int l, {PainKind k = PainKind.ache, bool worse = false, int daysAgo = 0}) => PainCheck(
+    date: DateTime(2026, 12, 6).subtract(Duration(days: daysAgo)),
+    level: l,
+    kind: k,
+    worseNextMorning: worse,
+  );
 
   test('traffic-light pain rule', () {
     expect(adviseFor(pc(2)), PainAdvice.fine);
@@ -34,7 +38,15 @@ void main() {
   });
 
   test('action plan sentence', () {
-    const a = ActionPlan(when: 'Tuesday 7am', where: 'living room', anchor: 'coffee', backup: 'do the 10-minute chair routine');
-    expect(a.sentence, "I'll exercise Tuesday 7am, in the living room, after coffee. If that doesn't work, do the 10-minute chair routine.");
+    const a = ActionPlan(
+      when: 'Tuesday 7am',
+      where: 'living room',
+      anchor: 'coffee',
+      backup: 'do the 10-minute chair routine',
+    );
+    expect(
+      a.sentence,
+      "I'll exercise Tuesday 7am, in the living room, after coffee. If that doesn't work, do the 10-minute chair routine.",
+    );
   });
 }

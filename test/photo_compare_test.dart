@@ -13,9 +13,13 @@ void main() {
     tester.view.physicalSize = const Size(1080, 3000);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: SingleChildScrollView(child: PhotoCompare(scans: scans))),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: PhotoCompare(scans: scans)),
+        ),
+      ),
+    );
     expect(find.text('9 weeks apart'), findsOneWidget);
     expect(find.textContaining('Drag the white line'), findsOneWidget);
     await tester.drag(find.byIcon(Icons.swap_horiz).first, const Offset(-100, 0));

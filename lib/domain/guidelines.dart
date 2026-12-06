@@ -10,10 +10,16 @@ class WeeklyGuideline {
 }
 
 WeeklyGuideline guidelineFor(int age) => age < 18
-    ? const WeeklyGuideline(420, 3,
-        'WHO: an average of 60 active minutes a day for ages 5 to 17, with muscle and bone strengthening 3 days a week.')
-    : const WeeklyGuideline(150, 2,
-        'WHO: at least 150 to 300 minutes of moderate activity a week, plus strength work on 2 or more days.');
+    ? const WeeklyGuideline(
+        420,
+        3,
+        'WHO: an average of 60 active minutes a day for ages 5 to 17, with muscle and bone strengthening 3 days a week.',
+      )
+    : const WeeklyGuideline(
+        150,
+        2,
+        'WHO: at least 150 to 300 minutes of moderate activity a week, plus strength work on 2 or more days.',
+      );
 
 DateTime _monday(DateTime now) {
   final d = DateTime(now.year, now.month, now.day);

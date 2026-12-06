@@ -18,10 +18,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [storageProvider.overrideWithValue(storage!)],
-        child: const AiExerciseApp(),
-      ),
+      ProviderScope(overrides: [storageProvider.overrideWithValue(storage!)], child: const AiExerciseApp()),
     );
     await tester.pumpAndSettle();
     expect(find.text('Set up your profile'), findsOneWidget);

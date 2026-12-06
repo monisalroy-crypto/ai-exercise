@@ -65,8 +65,12 @@ class _KidFoodTabState extends ConsumerState<KidFoodTab> {
       children: [
         Text(widget.adult ? 'Balanced plate' : 'Eat the rainbow', style: text.headlineSmall),
         const SizedBox(height: 4),
-        Text(widget.adult ? 'Tick what you had today. No numbers, just a gentle guide.' : 'Tap each colour you ate today. Can you get all five?',
-            style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
+        Text(
+          widget.adult
+              ? 'Tick what you had today. No numbers, just a gentle guide.'
+              : 'Tap each colour you ate today. Can you get all five?',
+          style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+        ),
         const SizedBox(height: 12),
         for (final (name, examples, colour) in widget.adult ? _plate : _colours)
           Card(
@@ -97,8 +101,10 @@ class _KidFoodTabState extends ConsumerState<KidFoodTab> {
               IconButton(
                 iconSize: 40,
                 tooltip: 'Cup ${i + 1}',
-                icon: Icon(i < water ? Icons.local_drink : Icons.local_drink_outlined,
-                    color: i < water ? scheme.primary : scheme.outline),
+                icon: Icon(
+                  i < water ? Icons.local_drink : Icons.local_drink_outlined,
+                  color: i < water ? scheme.primary : scheme.outline,
+                ),
                 onPressed: () => _save({...d, 'water': i < water ? i : i + 1}),
               ),
           ],

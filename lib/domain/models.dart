@@ -5,18 +5,7 @@ enum Sex { female, male, other }
 
 enum Goal { generalFitness, loseWeight, buildStrength, mobilityAndPain, stayActiveSenior }
 
-enum Equipment {
-  none,
-  dumbbells,
-  kettlebell,
-  waterBottles,
-  resistanceBand,
-  pullUpBar,
-  stairs,
-  jumpRope,
-  chair,
-  mat,
-}
+enum Equipment { none, dumbbells, kettlebell, waterBottles, resistanceBand, pullUpBar, stairs, jumpRope, chair, mat }
 
 /// Whether someone with [have] can do an exercise that needs [need].
 /// Kettlebells and household weights (water bottles, a backpack) stand in for
@@ -24,9 +13,7 @@ enum Equipment {
 bool equipmentSatisfies(Set<Equipment> have, Equipment need) => switch (need) {
   Equipment.none || Equipment.chair => true,
   Equipment.dumbbells =>
-    have.contains(Equipment.dumbbells) ||
-        have.contains(Equipment.kettlebell) ||
-        have.contains(Equipment.waterBottles),
+    have.contains(Equipment.dumbbells) || have.contains(Equipment.kettlebell) || have.contains(Equipment.waterBottles),
   _ => have.contains(need),
 };
 
@@ -212,14 +199,10 @@ class Profile {
     weightKg: (j['weightKg'] as num).toDouble(),
     goal: Goal.values.byName(j['goal'] as String),
     daysPerWeek: (j['daysPerWeek'] as num?)?.toInt() ?? 3,
-    equipment: ((j['equipment'] as List?) ?? const [])
-        .map((e) => Equipment.values.byName(e as String))
-        .toSet(),
+    equipment: ((j['equipment'] as List?) ?? const []).map((e) => Equipment.values.byName(e as String)).toSet(),
     conditionIds: ((j['conditionIds'] as List?) ?? const []).cast<String>().toSet(),
     customConditions: ((j['customConditions'] as List?) ?? const []).cast<String>(),
-    physioAreas: ((j['physioAreas'] as List?) ?? const [])
-        .map((e) => BodyArea.values.byName(e as String))
-        .toSet(),
+    physioAreas: ((j['physioAreas'] as List?) ?? const []).map((e) => BodyArea.values.byName(e as String)).toSet(),
     safetyAnswers: Map<String, bool>.from((j['safetyAnswers'] as Map?) ?? const {}),
     simpleMode: j['simpleMode'] as bool? ?? false,
     seatedOnly: j['seatedOnly'] as bool? ?? false,
@@ -347,7 +330,13 @@ class PlanDay {
 }
 
 class WeeklyPlan {
-  const WeeklyPlan({required this.days, required this.notes, required this.gentleOnly, this.blocked = false, this.maxLevel = 3});
+  const WeeklyPlan({
+    required this.days,
+    required this.notes,
+    required this.gentleOnly,
+    this.blocked = false,
+    this.maxLevel = 3,
+  });
   final List<PlanDay> days;
 
   /// Workouts are on hold until a doctor's OK is confirmed.
@@ -546,3 +535,27 @@ class OtherActivity {
     minutes: (j['minutes'] as num).toInt(),
   );
 }
+
+/// Something the person can do in daily life that got easier ("real-life win").
+class RealWin {
+  RealWin({required this.id, required this.date, required this.text});
+  final String id;
+  final DateTime date;
+  final String text;
+
+  Map<String, dynamic> toJson() => {'id': id, 'date': date.toIso8601String(), 'text': text};
+  factory RealWin.fromJson(Map<dynamic, dynamic> j) =>
+      RealWin(id: j['id'] as String, date: DateTime.parse(j['date'] as String), text: j['text'] as String);
+}
+
+/// Suggestions for the real-life wins picker.
+const realWinIdeas = [
+  'Climbed the stairs without stopping',
+  'Carried the shopping easily',
+  'Got up from the floor without help',
+  'Played with the kids longer',
+  'Walked further than before',
+  'Slept better',
+  'Less stiff in the morning',
+  'Tied my shoes without pain',
+];

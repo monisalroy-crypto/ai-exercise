@@ -155,7 +155,11 @@ Future<PainCheck?> showPainCheck(BuildContext context, WidgetRef ref) async {
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) {
         final text = Theme.of(ctx).textTheme;
-        final check = PainCheck(date: DateTime.now(), level: level.round(), kind: kind == PainKind.none ? PainKind.ache : kind);
+        final check = PainCheck(
+          date: DateTime.now(),
+          level: level.round(),
+          kind: kind == PainKind.none ? PainKind.ache : kind,
+        );
         final advice = kind == PainKind.none && level == 0 ? PainAdvice.fine : adviseFor(check);
         return SafeArea(
           child: Padding(
@@ -195,7 +199,8 @@ Future<PainCheck?> showPainCheck(BuildContext context, WidgetRef ref) async {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: () => Navigator.pop(ctx, PainCheck(date: DateTime.now(), level: level.round(), kind: kind)),
+                    onPressed: () =>
+                        Navigator.pop(ctx, PainCheck(date: DateTime.now(), level: level.round(), kind: kind)),
                     child: const Text('Save'),
                   ),
                 ),
@@ -227,7 +232,9 @@ class SafeModeCard extends ConsumerWidget {
           children: [
             Text('Safe mode is on', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            const Text('You reported a warning sign, so your plan is gentle only. Please see a doctor before doing more.'),
+            const Text(
+              'You reported a warning sign, so your plan is gentle only. Please see a doctor before doing more.',
+            ),
             const SizedBox(height: 8),
             TextButton(
               onPressed: () async {
@@ -235,7 +242,9 @@ class SafeModeCard extends ConsumerWidget {
                   context: context,
                   builder: (ctx) => AlertDialog(
                     title: const Text('Turn off safe mode?'),
-                    content: const Text('Only do this if a doctor or clinician has said it\'s OK to exercise normally.'),
+                    content: const Text(
+                      'Only do this if a doctor or clinician has said it\'s OK to exercise normally.',
+                    ),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
                       FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('A clinician said OK')),

@@ -12,7 +12,13 @@ void main() {
     })!;
     expect(r.ratio, closeTo(1.5, 0.01));
     expect(r.shoulderTilt, closeTo(0, 0.01));
-    final scan = BodyScanResult(date: DateTime(2026), shoulderHipRatio: r.ratio, shoulderTiltDeg: 0, hipTiltDeg: 0, headForward: 0.1);
+    final scan = BodyScanResult(
+      date: DateTime(2026),
+      shoulderHipRatio: r.ratio,
+      shoulderTiltDeg: 0,
+      hipTiltDeg: 0,
+      headForward: 0.1,
+    );
     expect(scan.frameLabel, 'Shoulders broader than hips');
     expect(scan.findings.map((f) => f.title), contains('Posture looks even'));
   });

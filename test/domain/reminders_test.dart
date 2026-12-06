@@ -8,13 +8,23 @@ WorkoutLog log(DateTime d) => WorkoutLog(id: d.toIso8601String(), date: d, exerc
 void main() {
   final now = DateTime(2026, 12, 10, 9);
   final p = Profile(
-    id: 'a', name: 'Sam', age: 40, sex: Sex.female, heightCm: 165, weightKg: 65,
-    goal: Goal.generalFitness, daysPerWeek: 3, why: 'keep up with my kids',
+    id: 'a',
+    name: 'Sam',
+    age: 40,
+    sex: Sex.female,
+    heightCm: 165,
+    weightKg: 65,
+    goal: Goal.generalFitness,
+    daysPerWeek: 3,
+    why: 'keep up with my kids',
   );
 
   test('usual hour is the median of recent sessions, 6 PM by default', () {
     expect(usualHour([]), 18);
-    expect(usualHour([log(DateTime(2026, 12, 1, 7)), log(DateTime(2026, 12, 2, 8)), log(DateTime(2026, 12, 3, 20))]), 8);
+    expect(
+      usualHour([log(DateTime(2026, 12, 1, 7)), log(DateTime(2026, 12, 2, 8)), log(DateTime(2026, 12, 3, 20))]),
+      8,
+    );
   });
 
   test('welcome back after 3+ days without activity, not for new users', () {

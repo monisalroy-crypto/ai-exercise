@@ -8,7 +8,11 @@ void main() {
     final ids = exerciseLibrary.map((e) => e.id).where(hasDemo).toList();
     expect(ids.length, greaterThanOrEqualTo(15));
     for (final id in ids) {
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: ExerciseDemo(exerciseId: id))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ExerciseDemo(exerciseId: id)),
+        ),
+      );
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 500));
       }
