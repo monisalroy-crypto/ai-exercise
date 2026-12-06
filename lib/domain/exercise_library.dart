@@ -1270,6 +1270,61 @@ const exerciseLibrary = <Exercise>[
     equipment: Equipment.dumbbells,
     minAge: 10,
   ),
+  // ---------- More stretches ----------
+  Exercise(
+    id: 'standing_quad_stretch',
+    name: 'Standing thigh stretch',
+    category: ExerciseCategory.mobility,
+    steps: [
+      'Stand next to a wall or chair and hold it with one hand.',
+      'Bend the other knee and hold that ankle behind you, knees close together.',
+      'Stand tall until you feel a stretch at the front of the thigh. Hold, then switch.',
+    ],
+    seconds: 30,
+    traits: {Trait.balanceChallenge},
+    areas: {BodyArea.knee, BodyArea.hip},
+    easierId: 'prone_quad_stretch',
+  ),
+  Exercise(
+    id: 'figure4_stretch',
+    name: 'Seated figure-4 hip stretch',
+    category: ExerciseCategory.mobility,
+    steps: [
+      'Sit tall on a chair. Rest one ankle on the opposite knee.',
+      'Keeping your back straight, lean forward a little until you feel a stretch in the buttock.',
+      'Hold, then switch sides.',
+    ],
+    seconds: 30,
+    areas: {BodyArea.hip, BodyArea.lowerBack},
+    seated: true,
+  ),
+  Exercise(
+    id: 'butterfly_stretch',
+    name: 'Butterfly stretch',
+    category: ExerciseCategory.mobility,
+    steps: [
+      'Sit on the floor, soles of your feet together, knees out to the sides.',
+      'Hold your ankles and sit tall. Let your knees sink gently toward the floor.',
+      'Hold. Do not push down on your knees.',
+    ],
+    seconds: 30,
+    traits: {Trait.floorWork},
+    areas: {BodyArea.hip},
+  ),
+  Exercise(
+    id: 'triceps_stretch',
+    name: 'Overhead arm stretch',
+    category: ExerciseCategory.mobility,
+    steps: [
+      'Raise one arm, bend the elbow and let your hand drop behind your head.',
+      'With the other hand, gently ease the elbow back until you feel a stretch in the back of the arm.',
+      'Hold, then switch.',
+    ],
+    seconds: 30,
+    traits: {Trait.overhead},
+    areas: {BodyArea.shoulder},
+    seated: true,
+  ),
 ];
 
 final Map<String, Exercise> exercisesById = {for (final e in exerciseLibrary) e.id: e};

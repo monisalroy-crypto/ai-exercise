@@ -117,6 +117,10 @@ const musclesFor = <String, Set<MuscleGroup>>{
   'kb_swing': {_g, _l, _b},
   'band_face_pull': {_b, _s},
   'farmer_carry': {_a, _co},
+  'standing_quad_stretch': {_l},
+  'figure4_stretch': {_g},
+  'butterfly_stretch': {_g, _l},
+  'triceps_stretch': {_a, _s},
 };
 
 /// Exercises deliberately left out of the map.

@@ -487,16 +487,214 @@ final Map<String, List<DemoPose>> _demos = {
       'an': Offset(0.02, 0.60),
     },
   ],
+  // ---------- Added physio and strength moves ----------
+  'mini_squat': [
+    _standArmsForward,
+    const {
+      'head': Offset(0.56, 0.18),
+      'sh': Offset(0.53, 0.30),
+      'el': Offset(0.66, 0.32),
+      'wr': Offset(0.79, 0.32),
+      'hip': Offset(0.46, 0.57),
+      'kn': Offset(0.55, 0.74),
+      'an': Offset(0.50, 0.90),
+    },
+  ],
+  'brace_march': [
+    _with(_lyingKneesBent, const {'kn2': Offset(0.64, 0.72), 'an2': Offset(0.74, 0.90)}),
+    _with(_lyingKneesBent, const {
+      'kn': Offset(0.60, 0.66),
+      'an': Offset(0.74, 0.76),
+      'kn2': Offset(0.64, 0.72),
+      'an2': Offset(0.74, 0.90),
+    }),
+  ],
+  'prone_press_up': [
+    _with(_lying, const {'el': Offset(0.37, 0.83), 'wr': Offset(0.31, 0.89)}),
+    _with(_lying, const {
+      'head': Offset(0.24, 0.54),
+      'sh': Offset(0.32, 0.63),
+      'el': Offset(0.31, 0.76),
+      'wr': Offset(0.31, 0.89),
+    }),
+  ],
+  'prone_quad_stretch': [
+    _with(_lying, const {'el': Offset(0.20, 0.89), 'wr': Offset(0.10, 0.89)}),
+    _with(_lying, const {'el': Offset(0.20, 0.89), 'wr': Offset(0.10, 0.89), 'an': Offset(0.60, 0.70)}),
+  ],
+  'supine_hamstring_stretch': [
+    _with(_lying, const {'kn2': Offset(0.70, 0.87), 'an2': Offset(0.88, 0.88)}),
+    _with(_lying, const {
+      'kn': Offset(0.615, 0.705),
+      'an': Offset(0.71, 0.54),
+      'el': Offset(0.36, 0.77),
+      'wr': Offset(0.47, 0.67),
+      'kn2': Offset(0.70, 0.87),
+      'an2': Offset(0.88, 0.88),
+    }),
+  ],
+  'sciatic_glide': [
+    _with(_seated, const {'head': Offset(0.47, 0.31)}),
+    _with(_seated, const {'head': Offset(0.42, 0.29), 'an': Offset(0.86, 0.64)}),
+  ],
+  'wall_finger_walk': [
+    {
+      for (final e in _stand.entries) e.key: e.value.translate(0.15, 0),
+      'el': const Offset(0.72, 0.38),
+      'wr': const Offset(0.81, 0.47),
+    },
+    {
+      for (final e in _stand.entries) e.key: e.value.translate(0.15, 0),
+      'el': const Offset(0.72, 0.12),
+      'wr': const Offset(0.80, 0.02),
+    },
+  ],
+  'db_curl': [
+    _stand,
+    _with(_stand, const {'el': Offset(0.51, 0.40), 'wr': Offset(0.59, 0.30)}),
+  ],
+  'db_overhead_triceps': [
+    _with(_stand, const {'el': Offset(0.575, 0.15), 'wr': Offset(0.565, 0.02)}),
+    _with(_stand, const {'el': Offset(0.575, 0.12), 'wr': Offset(0.46, 0.20)}),
+  ],
+  'db_floor_press': [
+    _with(_lyingKneesBent, const {'el': Offset(0.38, 0.89), 'wr': Offset(0.38, 0.76)}),
+    _with(_lyingKneesBent, const {'el': Offset(0.28, 0.72), 'wr': Offset(0.29, 0.59)}),
+  ],
+  'dead_bug': [
+    _with(_lying, const {
+      'el': Offset(0.28, 0.72),
+      'wr': Offset(0.29, 0.59),
+      'el2': Offset(0.28, 0.72),
+      'wr2': Offset(0.29, 0.59),
+      'kn': Offset(0.54, 0.68),
+      'an': Offset(0.72, 0.68),
+      'kn2': Offset(0.54, 0.68),
+      'an2': Offset(0.72, 0.68),
+    }),
+    _with(_lying, const {
+      'el': Offset(0.15, 0.82),
+      'wr': Offset(0.03, 0.80),
+      'el2': Offset(0.28, 0.72),
+      'wr2': Offset(0.29, 0.59),
+      'kn': Offset(0.70, 0.83),
+      'an': Offset(0.88, 0.85),
+      'kn2': Offset(0.54, 0.68),
+      'an2': Offset(0.72, 0.68),
+    }),
+  ],
+  'superman': [
+    _with(_lying, const {'el': Offset(0.15, 0.89), 'wr': Offset(0.03, 0.89)}),
+    _with(_lying, const {
+      'head': Offset(0.16, 0.80),
+      'sh': Offset(0.27, 0.83),
+      'el': Offset(0.15, 0.80),
+      'wr': Offset(0.04, 0.76),
+      'kn': Offset(0.70, 0.86),
+      'an': Offset(0.88, 0.82),
+    }),
+  ],
+  'glute_kickback': [
+    _allFours,
+    _with(_allFours, const {'kn': Offset(0.17, 0.62), 'an': Offset(0.17, 0.43)}),
+  ],
+  'mountain_climber': [
+    const {
+      'head': Offset(0.88, 0.64),
+      'sh': Offset(0.78, 0.68),
+      'el': Offset(0.78, 0.79),
+      'wr': Offset(0.78, 0.90),
+      'hip': Offset(0.52, 0.763),
+      'kn': Offset(0.68, 0.83),
+      'an': Offset(0.52, 0.88),
+      'kn2': Offset(0.33, 0.82),
+      'an2': Offset(0.15, 0.88),
+    },
+    const {
+      'head': Offset(0.88, 0.64),
+      'sh': Offset(0.78, 0.68),
+      'el': Offset(0.78, 0.79),
+      'wr': Offset(0.78, 0.90),
+      'hip': Offset(0.52, 0.763),
+      'kn': Offset(0.33, 0.82),
+      'an': Offset(0.15, 0.88),
+      'kn2': Offset(0.68, 0.83),
+      'an2': Offset(0.52, 0.88),
+    },
+  ],
+  'pull_up': [
+    const {
+      'head': Offset(0.47, 0.22),
+      'sh': Offset(0.50, 0.33),
+      'el': Offset(0.54, 0.19),
+      'wr': Offset(0.56, 0.05),
+      'hip': Offset(0.50, 0.60),
+      'kn': Offset(0.52, 0.78),
+      'an': Offset(0.40, 0.86),
+    },
+    const {
+      'head': Offset(0.46, 0.07),
+      'sh': Offset(0.50, 0.18),
+      'el': Offset(0.62, 0.21),
+      'wr': Offset(0.56, 0.05),
+      'hip': Offset(0.50, 0.45),
+      'kn': Offset(0.52, 0.63),
+      'an': Offset(0.40, 0.71),
+    },
+  ],
+  'kb_swing': [
+    const {
+      'head': Offset(0.76, 0.40),
+      'sh': Offset(0.66, 0.44),
+      'el': Offset(0.62, 0.58),
+      'wr': Offset(0.55, 0.69),
+      'hip': Offset(0.42, 0.54),
+      'kn': Offset(0.52, 0.72),
+      'an': Offset(0.50, 0.90),
+    },
+    _with(_standArmsForward, const {'el': Offset(0.63, 0.32), 'wr': Offset(0.76, 0.34)}),
+  ],
+  'standing_quad_stretch': [
+    _with(_stand, const {
+      'kn2': Offset(0.50, 0.71),
+      'an2': Offset(0.50, 0.90),
+      'el2': Offset(0.50, 0.40),
+      'wr2': Offset(0.50, 0.53),
+    }),
+    _with(_stand, const {
+      'kn2': Offset(0.49, 0.71),
+      'an2': Offset(0.37, 0.57),
+      'el2': Offset(0.44, 0.40),
+      'wr2': Offset(0.38, 0.55),
+    }),
+  ],
 };
 
 /// Exercises that share another exercise's movement.
-const _aliases = {'goblet_squat': 'squat', 'step_up': 'march', 'heel_toe_walk': 'march'};
+const _aliases = {
+  'goblet_squat': 'squat',
+  'step_up': 'march',
+  'heel_toe_walk': 'march',
+  'farmer_carry': 'march',
+  'core_brace': 'pelvic_tilt',
+  'heel_drop': 'calf_raise',
+  'wall_slide': 'wall_finger_walk',
+  'db_hammer_curl': 'db_curl',
+  'reverse_lunge': 'lunge',
+  'split_squat': 'lunge',
+  'sumo_squat': 'squat',
+};
 
 /// Props drawn behind the figure, such as a wall or chair.
 const _props = {
   'wall_pushup': 'wall',
   'wall_sit': 'wallLeft',
   'calf_stretch': 'wall',
+  'wall_finger_walk': 'wall',
+  'pull_up': 'bar',
+  'dead_hang': 'bar',
+  'wall_slide': 'wall',
+  'sciatic_glide': 'chair',
   'sit_to_stand': 'chair',
   'seated_march': 'chair',
   'seated_knee_extension': 'chair',
@@ -627,6 +825,8 @@ class _FigurePainter extends CustomPainter {
     canvas.drawLine(Offset(0, 0.9 * side + w / 2), Offset(size.width, 0.9 * side + w / 2), floorPaint);
     if (prop == 'wall') {
       canvas.drawLine(p(const Offset(0.83, 0.05)), p(const Offset(0.83, 0.9)), floorPaint..strokeWidth = 6);
+    } else if (prop == 'bar') {
+      canvas.drawLine(p(const Offset(0.30, 0.05)), p(const Offset(0.80, 0.05)), floorPaint..strokeWidth = 6);
     } else if (prop == 'wallLeft') {
       canvas.drawLine(p(const Offset(0.32, 0.05)), p(const Offset(0.32, 0.9)), floorPaint..strokeWidth = 6);
     } else if (prop == 'chair') {
