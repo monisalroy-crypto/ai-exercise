@@ -183,4 +183,18 @@ void main() {
       expect(alternativesFor(p, e).where((x) => !x.seated), isEmpty);
     }
   });
+
+  test('flare-up day is gentle; travel day needs no equipment', () {
+    final p = Profile(
+      id: 'f', name: 'Kai', age: 35, sex: Sex.male, heightCm: 180, weightKg: 80,
+      goal: Goal.buildStrength, equipment: {Equipment.dumbbells, Equipment.jumpRope},
+    );
+    final flare = PlanBuilder().build(p, dayMode: DayMode.flareUp);
+    final ex = [for (final d in flare.days) ...d.all.map((x) => x.exercise)];
+    expect(ex.every((e) => e.level == 1 || e.category != ExerciseCategory.strength), isTrue);
+    expect(ex.any((e) => e.traits.contains(Trait.highImpact)), isFalse);
+    final travel = PlanBuilder().build(p, dayMode: DayMode.travel);
+    final tex = [for (final d in travel.days) ...d.all.map((x) => x.exercise)];
+    expect(tex.every((e) => e.equipment == Equipment.none || e.equipment == Equipment.chair), isTrue);
+  });
 }

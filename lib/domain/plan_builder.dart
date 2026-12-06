@@ -21,10 +21,19 @@ class PlanBuilder {
 
   /// [easier] lowers difficulty after recent pain. [swaps] replaces an
   /// exercise id with the person's chosen alternative.
-  WeeklyPlan build(Profile p, {bool easier = false, Map<String, String> swaps = const {}}) {
+  /// [dayMode] is a temporary 24-hour override: a flare-up day is gentle and
+  /// low impact, a travel day uses no equipment.
+  WeeklyPlan build(
+    Profile p, {
+    bool easier = false,
+    Map<String, String> swaps = const {},
+    DayMode dayMode = DayMode.normal,
+  }) {
+    if (dayMode == DayMode.travel) p = p.copyWith(equipment: const {Equipment.none});
+    final flare = dayMode == DayMode.flareUp;
     final picked = p.conditionIds.map(conditionById).whereType<Condition>().toList();
     final safety = evaluateSafety(p.safetyAnswers);
-    final gentle = p.safeMode || safety.gentleOnly || picked.any((c) => c.gentleOnly);
+    final gentle = p.safeMode || flare || safety.gentleOnly || picked.any((c) => c.gentleOnly);
     final fallRisk = p.age >= 65 && atFallRisk(p.fallAnswers);
 
     final avoid = <Trait>{for (final c in picked) ...c.avoid};
@@ -177,10 +186,12 @@ class PlanBuilder {
       if (p.safeMode)
         'Safe mode is on because you reported a warning sign. Only gentle movement until you\'ve seen a clinician.',
       if (safety.anyYes) safety.message,
+      if (flare) 'Flare-up day: everything is gentle and low impact for 24 hours. Rest is fine too.',
+      if (dayMode == DayMode.travel) 'Travel day: no equipment needed for 24 hours.',
       if (easier) 'Easier this week because of the pain you reported. It goes back up when the pain settles.',
       if (p.seatedOnly) 'Seated plan: every exercise is done sitting on a sturdy chair without wheels.',
       if (fallRisk) 'Balance training is in every session to help prevent falls. Keep a sturdy chair close by.',
-      if (gentle && !safety.anyYes)
+      if (gentle && !safety.anyYes && !flare && !p.safeMode)
         'Your plan is gentle because of a condition you chose. Get medical advice before doing more.',
       for (final c in picked)
         if (c.note != null) c.note!,

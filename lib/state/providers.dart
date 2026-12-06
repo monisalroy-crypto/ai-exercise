@@ -73,7 +73,7 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
   final p = ref.watch(activeProfileProvider);
   if (p == null) return null;
   final easier = recentPainNeedsEasier(ref.watch(painProvider));
-  return PlanBuilder().build(p, easier: easier, swaps: ref.watch(swapsProvider));
+  return PlanBuilder().build(p, easier: easier, swaps: ref.watch(swapsProvider), dayMode: ref.watch(dayModeProvider));
 });
 
 final nutritionTargetsProvider = Provider<NutritionTargets?>((ref) {
@@ -364,3 +364,29 @@ class WaterNotifier extends Notifier<int> {
 }
 
 final waterProvider = NotifierProvider<WaterNotifier, int>(WaterNotifier.new);
+
+/// One-tap "Flare-up" or "Travel" day that lasts 24 hours, then switches off.
+class DayModeNotifier extends Notifier<DayMode> {
+  String get _key => 'dayMode:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  DayMode build() {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key);
+    if (raw == null) return DayMode.normal;
+    final until = DateTime.tryParse(raw['until'] as String? ?? '');
+    if (until == null || DateTime.now().isAfter(until)) return DayMode.normal;
+    return DayMode.values.byName(raw['mode'] as String);
+  }
+
+  Future<void> set(DayMode mode) async {
+    state = mode;
+    await ref.read(storageProvider).write(
+      _key,
+      mode == DayMode.normal
+          ? null
+          : {'mode': mode.name, 'until': DateTime.now().add(const Duration(hours: 24)).toIso8601String()},
+    );
+  }
+}
+
+final dayModeProvider = NotifierProvider<DayModeNotifier, DayMode>(DayModeNotifier.new);

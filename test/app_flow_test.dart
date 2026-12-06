@@ -55,6 +55,7 @@ void main() {
     expect(find.textContaining('To feel strong'), findsOneWidget);
 
     expect(find.textContaining(', Alex'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('streak'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('streak'), findsWidgets);
 
     await tester.tap(find.text('Plan'));

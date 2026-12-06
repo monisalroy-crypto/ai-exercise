@@ -296,6 +296,9 @@ class PlannedExercise {
 
 enum DayType { workout, physioOnly, rest }
 
+/// Temporary 24-hour plan override.
+enum DayMode { normal, flareUp, travel }
+
 class PlanDay {
   const PlanDay({
     required this.weekday,

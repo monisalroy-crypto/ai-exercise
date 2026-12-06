@@ -217,6 +217,8 @@ class TodayTab extends ConsumerWidget {
             ),
           ),
         ],
+        const SizedBox(height: 8),
+        _DayModeCard(mode: ref.watch(dayModeProvider)),
         const SizedBox(height: 12),
         // Week at a glance
         Card(
@@ -433,4 +435,64 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) => old.value != value || old.color != color;
+}
+
+/// One tap to make today gentler (pain flare-up) or equipment-free (travel).
+class _DayModeCard extends ConsumerWidget {
+  const _DayModeCard({required this.mode});
+  final DayMode mode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final notifier = ref.read(dayModeProvider.notifier);
+    if (mode != DayMode.normal) {
+      return Card(
+        color: scheme.tertiaryContainer,
+        child: ListTile(
+          leading: Icon(mode == DayMode.flareUp ? Icons.healing_outlined : Icons.luggage_outlined,
+              color: scheme.onTertiaryContainer),
+          title: Text(mode == DayMode.flareUp ? 'Flare-up day is on' : 'Travel day is on',
+              style: TextStyle(color: scheme.onTertiaryContainer)),
+          subtitle: Text(
+            mode == DayMode.flareUp
+                ? 'Gentle, low-impact moves for 24 hours.'
+                : 'No equipment needed for 24 hours.',
+            style: TextStyle(color: scheme.onTertiaryContainer),
+          ),
+          trailing: TextButton(onPressed: () => notifier.set(DayMode.normal), child: const Text('Turn off')),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Is today different?', style: text.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 6),
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.healing_outlined),
+                  label: const Text('Sore or in pain'),
+                  onPressed: () => notifier.set(DayMode.flareUp),
+                ),
+              ),
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.luggage_outlined),
+                  label: const Text('Away from home'),
+                  onPressed: () => notifier.set(DayMode.travel),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
