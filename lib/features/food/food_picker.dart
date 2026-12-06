@@ -1,0 +1,181 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/food_library.dart';
+import '../../domain/models.dart';
+import '../../state/providers.dart';
+
+String _meal(DateTime now) => now.hour < 11
+    ? 'Breakfast'
+    : now.hour < 16
+    ? 'Lunch'
+    : now.hour < 22
+    ? 'Dinner'
+    : 'Snack';
+
+/// Search the built-in Indian food list. Returns true if the person chose to
+/// type a food in themselves instead.
+Future<bool> pickLibraryFood(BuildContext context, WidgetRef ref) async {
+  final typeOwn = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => const _PickerSheet(),
+  );
+  return typeOwn == true;
+}
+
+class _PickerSheet extends ConsumerStatefulWidget {
+  const _PickerSheet();
+
+  @override
+  ConsumerState<_PickerSheet> createState() => _PickerSheetState();
+}
+
+class _PickerSheetState extends ConsumerState<_PickerSheet> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final results = searchFoods(_q);
+    final full = ref.watch(settingsProvider).fullMacros;
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.9,
+      builder: (ctx, scroll) => Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              autofocus: true,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Search: roti, dal, idli, banana...',
+              ),
+              onChanged: (v) => setState(() => _q = v),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.edit_outlined),
+            title: const Text('Type it in myself'),
+            subtitle: const Text('For packaged food, use the numbers on the label'),
+            onTap: () => Navigator.pop(context, true),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: results.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text('Not in the list. Tap "Type it in myself" above.'),
+                  )
+                : ListView.builder(
+                    controller: scroll,
+                    itemCount: results.length,
+                    itemBuilder: (ctx, i) {
+                      final f = results[i];
+                      return ListTile(
+                        title: Text(f.name),
+                        subtitle: Text(
+                          [
+                            if (f.altName.isNotEmpty) f.altName,
+                            f.serving,
+                            if (full) '${f.proteinG.round()} g protein',
+                          ].join(' · '),
+                        ),
+                        trailing: Text('${f.kcal} kcal'),
+                        onTap: () async {
+                          final saved = await _amountSheet(context, ref, f);
+                          if (saved && context.mounted) Navigator.pop(context, false);
+                        },
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) async {
+  const amounts = [0.5, 1.0, 1.5, 2.0, 3.0];
+  var times = 1.0;
+  var meal = _meal(DateTime.now());
+  String label(double t) => t == 0.5
+      ? '½'
+      : t == 1.5
+      ? '1½'
+      : t.toStringAsFixed(0);
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Text(f.name, style: Theme.of(ctx).textTheme.titleLarge),
+              Text('How much? One serving is ${f.serving}.'),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final t in amounts)
+                    ChoiceChip(
+                      label: Text(label(t)),
+                      selected: times == t,
+                      onSelected: (_) => setState(() => times = t),
+                    ),
+                ],
+              ),
+              Text(
+                '${(f.kcal * times).round()} kcal · ${(f.proteinG * times).round()} g protein',
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'Breakfast', label: Text('Breakfast')),
+                  ButtonSegment(value: 'Lunch', label: Text('Lunch')),
+                  ButtonSegment(value: 'Dinner', label: Text('Dinner')),
+                  ButtonSegment(value: 'Snack', label: Text('Snack')),
+                ],
+                selected: {meal},
+                onSelectionChanged: (s) => setState(() => meal = s.first),
+              ),
+              Text(
+                'Estimate from: ${sourceLabel(f.source)}. Home recipes and portions vary.',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  if (ok != true) return false;
+  double r(double v) => (v * times * 10).round() / 10;
+  await ref
+      .read(foodProvider.notifier)
+      .add(
+        FoodEntry(
+          id: uuid.v4(),
+          date: DateTime.now(),
+          name: times == 1 ? f.name : '${f.name} × ${label(times)}',
+          calories: (f.kcal * times).round(),
+          proteinG: r(f.proteinG),
+          carbsG: r(f.carbsG),
+          fatG: r(f.fatG),
+          fibreG: r(f.fibreG ?? 0),
+          sugarG: r(f.sugarG ?? 0),
+          meal: meal,
+        ),
+      );
+  return true;
+}

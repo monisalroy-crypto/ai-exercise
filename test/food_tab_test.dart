@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:ai_exercise/app.dart';
 import 'package:ai_exercise/core/storage.dart';
+import 'package:ai_exercise/domain/food_library.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,5 +59,39 @@ void main() {
     await open(tester, adult(noNumbers: true));
     expect(find.text('Balanced plate'), findsOneWidget);
     expect(find.textContaining('kcal'), findsNothing);
+  });
+
+  test('food search finds dishes by name and fruit by Hindi name', () {
+    expect(searchFoods('roti').first.name, 'Roti');
+    expect(searchFoods('dal').every((f) => '${f.name} ${f.altName}'.toLowerCase().contains('dal')), isTrue);
+    expect(searchFoods('kela').any((f) => f.name.startsWith('Banana')), isTrue);
+    expect(searchFoods('').first.source, FoodSource.katori);
+    expect(foodLibrary.length, greaterThan(200));
+  });
+
+  testWidgets('pick a food from the Indian food list with a portion', (tester) async {
+    final c = await open(tester, adult());
+    await tester.tap(find.text('Add food'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'roti');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Roti'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2'));
+    await tester.pumpAndSettle();
+    expect(find.text('204 kcal · 8 g protein'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final e = c.read(foodProvider).single;
+    expect((e.name, e.calories, e.proteinG), ('Roti × 2', 204, 8.0));
+  });
+
+  testWidgets('type a food in yourself from the picker', (tester) async {
+    await open(tester, adult());
+    await tester.tap(find.text('Add food'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Type it in myself'));
+    await tester.pumpAndSettle();
+    expect(find.text('What did you eat?'), findsOneWidget);
   });
 }

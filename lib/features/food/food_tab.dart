@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
 import '../../state/providers.dart';
+import 'food_picker.dart';
 import 'kid_food_tab.dart';
 
 class FoodTab extends ConsumerWidget {
@@ -131,6 +132,7 @@ class FoodTab extends ConsumerWidget {
   }
 
   Future<void> _addFood(BuildContext context, WidgetRef ref) async {
+    if (!await pickLibraryFood(context, ref) || !context.mounted) return;
     final name = TextEditingController();
     final cals = TextEditingController();
     final protein = TextEditingController();
