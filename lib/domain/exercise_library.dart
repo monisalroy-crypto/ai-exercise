@@ -92,6 +92,7 @@ const exerciseLibrary = <Exercise>[
     level: 2,
     traits: {Trait.kneeLoad, Trait.breathHoldRisk},
     minAge: 10,
+    formCheck: 'wall_sit',
   ),
   Exercise(
     id: 'lunge',
@@ -148,6 +149,7 @@ const exerciseLibrary = <Exercise>[
     reps: 8,
     traits: {Trait.floorWork, Trait.wristLoad},
     areas: {BodyArea.lowerBack},
+    formCheck: 'bird_dog',
   ),
   Exercise(
     id: 'calf_raise',
@@ -183,6 +185,7 @@ const exerciseLibrary = <Exercise>[
     traits: {Trait.overhead},
     equipment: Equipment.dumbbells,
     minAge: 14,
+    formCheck: 'shoulder_press',
   ),
 
   Exercise(
@@ -216,6 +219,7 @@ const exerciseLibrary = <Exercise>[
     traits: {Trait.spinalFlexion},
     equipment: Equipment.dumbbells,
     minAge: 14,
+    formCheck: 'hip_hinge',
   ),
   Exercise(
     id: 'db_row',
@@ -294,6 +298,7 @@ const exerciseLibrary = <Exercise>[
     steps: ['March in place, lifting knees comfortably and swinging your arms.'],
     seconds: 60,
     sets: 1,
+    formCheck: 'march',
   ),
   Exercise(
     id: 'step_touch',
@@ -322,6 +327,7 @@ const exerciseLibrary = <Exercise>[
     level: 3,
     traits: {Trait.highImpact, Trait.highIntensity},
     minAge: 8,
+    formCheck: 'high_knees',
   ),
 
   // ---------- Balance ----------
@@ -336,6 +342,7 @@ const exerciseLibrary = <Exercise>[
     ],
     seconds: 20,
     traits: {Trait.balanceChallenge},
+    formCheck: 'single_leg_stand',
   ),
   Exercise(
     id: 'heel_toe_walk',
@@ -383,6 +390,7 @@ const exerciseLibrary = <Exercise>[
     reps: 10,
     traits: {Trait.lyingOnBack, Trait.floorWork},
     areas: {BodyArea.knee, BodyArea.hip},
+    formCheck: 'straight_leg_raise',
   ),
   Exercise(
     id: 'heel_slide',
@@ -396,6 +404,7 @@ const exerciseLibrary = <Exercise>[
     reps: 10,
     traits: {Trait.lyingOnBack, Trait.floorWork},
     areas: {BodyArea.knee},
+    formCheck: 'heel_slide',
   ),
   Exercise(
     id: 'clamshell',
@@ -633,6 +642,7 @@ const exerciseLibrary = <Exercise>[
     reps: 10,
     areas: {BodyArea.knee},
     seated: true,
+    formCheck: 'knee_extension',
   ),
   Exercise(
     id: 'seated_heel_toe_raise',
@@ -657,6 +667,7 @@ const exerciseLibrary = <Exercise>[
     reps: 10,
     traits: {Trait.overhead},
     seated: true,
+    formCheck: 'shoulder_press',
   ),
   Exercise(
     id: 'seated_row_squeeze',

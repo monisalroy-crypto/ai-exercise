@@ -328,27 +328,23 @@ class ShoulderRaiseRule extends FormRule {
   }
 }
 
-/// Plank is a hold, not reps: time only counts while the body is straight.
-class PlankRule extends FormRule {
+/// A hold, not reps: time only counts while [holdFault] finds nothing wrong.
+abstract class HoldRule extends FormRule {
   double hold = 0;
+  int _goodFrames = 0;
+  int _frames = 0;
+
+  /// Cue when the position isn't right, or null while it's good.
+  String? holdFault(Skeleton s, SideJoints j);
 
   @override
-  String get id => 'plank';
-  @override
-  String get setupHint => 'Place the phone on the floor, side-on, about 2 metres away.';
-  @override
-  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.hip, j.ankle];
-  @override
-  double measure(Skeleton s, SideJoints j) => angleDeg(s[j.shoulder]!, s[j.hip]!, s[j.ankle]!);
+  double measure(Skeleton s, SideJoints j) => 0;
   @override
   double get downBelow => 0;
   @override
   double get upAbove => 181;
   @override
-  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) => bodyLineFault(s, j);
-
-  int _goodFrames = 0;
-  int _frames = 0;
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) => holdFault(s, j);
 
   @override
   int? get score => _frames < 15 ? null : (_goodFrames * 100 / _frames).round();
@@ -365,13 +361,260 @@ class PlankRule extends FormRule {
         inFrame: false,
       );
     }
-    final fault = bodyLineFault(s, j);
+    final fault = holdFault(s, j);
     _frames++;
     if (fault == null) {
       _goodFrames++;
       hold += dtSeconds;
     }
     return FormFeedback(reps: 0, cue: fault, score: score, holdSeconds: hold);
+  }
+}
+
+class PlankRule extends HoldRule {
+  @override
+  String get id => 'plank';
+  @override
+  String get setupHint => 'Place the phone on the floor, side-on, about 2 metres away.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.hip, j.ankle];
+  @override
+  String? holdFault(Skeleton s, SideJoints j) => bodyLineFault(s, j);
+}
+
+/// Wall sit: knees near a right angle, back upright against the wall.
+class WallSitRule extends HoldRule {
+  @override
+  String get id => 'wall_sit';
+  @override
+  String get setupHint => 'Put the phone side-on to the wall, about 2 metres away.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.hip, j.knee, j.ankle];
+  @override
+  String? holdFault(Skeleton s, SideJoints j) {
+    final knee = angleDeg(s[j.hip]!, s[j.knee]!, s[j.ankle]!);
+    if (knee > 125) return 'Slide a little lower';
+    if (knee < 70) return 'Come up a little, knees at about a right angle';
+    if (fromVerticalDeg(s[j.hip]!, s[j.shoulder]!) > 25) return 'Keep your back against the wall';
+    return null;
+  }
+}
+
+/// Supported single-leg stand: one foot clearly off the floor, body upright.
+class SingleLegStandRule extends HoldRule {
+  @override
+  String get id => 'single_leg_stand';
+  @override
+  String get setupHint => 'Stand side-on to the camera with a chair or counter to hold.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [Joint.leftAnkle, Joint.rightAnkle, j.hip, j.knee, j.shoulder];
+  @override
+  String? holdFault(Skeleton s, SideJoints j) {
+    final l = s[Joint.leftAnkle]!, r = s[Joint.rightAnkle]!;
+    final leg = (s[j.ankle]!.y - s[j.hip]!.y).abs();
+    if (leg <= 0) return 'Step back so your whole body is in view';
+    if ((l.y - r.y).abs() < leg * 0.08) return 'Lift one foot just off the floor';
+    if (fromVerticalDeg(s[j.hip]!, s[j.shoulder]!) > 20) return 'Stand tall';
+    return null;
+  }
+}
+
+/// Bird dog, seen side-on: the hip opens as the leg extends back.
+/// Measured as 180 minus the shoulder-hip-knee angle: on all fours about 90,
+/// leg extended about 10.
+class BirdDogRule extends FormRule {
+  @override
+  String get id => 'bird_dog';
+  @override
+  String get setupHint => 'Kneel side-on to the camera, phone at floor level.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.hip, j.knee];
+  @override
+  double measure(Skeleton s, SideJoints j) => 180 - _maxHipAngle(s, j);
+  @override
+  double get downBelow => 40;
+  @override
+  double get upAbove => 70;
+  @override
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) {
+    if (fromVerticalDeg(s[j.hip]!, s[j.shoulder]!) < 60) return 'Keep your back flat like a table';
+    return null;
+  }
+}
+
+/// The more open hip angle of the two legs, so either leg can be extended.
+double _maxHipAngle(Skeleton s, SideJoints j) {
+  double? a(SideJoints x) {
+    final sh = s[x.shoulder], h = s[x.hip], k = s[x.knee];
+    if (sh == null || h == null || k == null || h.likelihood < 0.5 || k.likelihood < 0.5) return null;
+    return angleDeg(sh, h, k);
+  }
+
+  final l = a(_left), r = a(_right);
+  if (l == null && r == null) return angleDeg(s[j.shoulder]!, s[j.hip]!, s[j.knee]!);
+  return math.max(l ?? 0, r ?? 0);
+}
+
+/// The more closed hip angle of the two legs: the lifted knee.
+double _minHipAngle(Skeleton s, SideJoints j) {
+  double? a(SideJoints x) {
+    final sh = s[x.shoulder], h = s[x.hip], k = s[x.knee];
+    if (sh == null || h == null || k == null || h.likelihood < 0.5 || k.likelihood < 0.5) return null;
+    return angleDeg(sh, h, k);
+  }
+
+  final l = a(_left), r = a(_right);
+  if (l == null && r == null) return angleDeg(s[j.shoulder]!, s[j.hip]!, s[j.knee]!);
+  return math.min(l ?? 180, r ?? 180);
+}
+
+/// Marching and high knees: counts each knee lift.
+class KneeLiftRule extends FormRule {
+  KneeLiftRule({this.high = false});
+  final bool high;
+  @override
+  String get id => high ? 'high_knees' : 'march';
+  @override
+  String get setupHint => 'Stand side-on to the camera, 2 to 3 metres away.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.hip, j.knee];
+  @override
+  double measure(Skeleton s, SideJoints j) => _minHipAngle(s, j);
+  @override
+  double get downBelow => high ? 115 : 140;
+  @override
+  double get upAbove => 160;
+  @override
+  double get shallowThreshold => high ? 140 : 152;
+  @override
+  String? get shallowCue => high ? 'Knees up to hip height' : 'Lift your knees a little higher';
+  @override
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) {
+    if (fromVerticalDeg(s[j.hip]!, s[j.shoulder]!) > 25) return 'Stand tall, don\'t lean back';
+    return null;
+  }
+}
+
+/// Overhead press (standing or seated): elbows bent at the shoulders, then
+/// arms straight with hands above the shoulders.
+class ShoulderPressRule extends FormRule {
+  @override
+  String get id => 'shoulder_press';
+  @override
+  String get setupHint => 'Sit or stand side-on to the camera.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.elbow, j.wrist, j.hip];
+  @override
+  double measure(Skeleton s, SideJoints j) => angleDeg(s[j.shoulder]!, s[j.elbow]!, s[j.wrist]!);
+  @override
+  double get downBelow => 100;
+  @override
+  double get upAbove => 155;
+  @override
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) {
+    if (!atBottom && angle > 150 && s[j.wrist]!.y > s[j.shoulder]!.y) return 'Press up overhead, not forward';
+    if (fromVerticalDeg(s[j.hip]!, s[j.shoulder]!) > 20) return 'Don\'t lean back, keep your ribs down';
+    return null;
+  }
+}
+
+/// Seated knee extension: bent knee straightens out in front.
+class KneeExtensionRule extends FormRule {
+  @override
+  String get id => 'knee_extension';
+  @override
+  String get setupHint => 'Sit side-on to the camera so your leg is clear to see.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.hip, j.knee, j.ankle];
+  @override
+  double measure(Skeleton s, SideJoints j) => _minKneeAngle(s, j, straightest: true);
+  @override
+  double get downBelow => 110;
+  @override
+  double get upAbove => 155;
+  @override
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) => null;
+}
+
+double _minKneeAngle(Skeleton s, SideJoints j, {bool straightest = false}) {
+  double? a(SideJoints x) {
+    final h = s[x.hip], k = s[x.knee], an = s[x.ankle];
+    if (h == null || k == null || an == null || k.likelihood < 0.5 || an.likelihood < 0.5) return null;
+    return angleDeg(h, k, an);
+  }
+
+  final l = a(_left), r = a(_right);
+  if (l == null && r == null) return angleDeg(s[j.hip]!, s[j.knee]!, s[j.ankle]!);
+  return straightest ? math.max(l ?? 0, r ?? 0) : math.min(l ?? 180, r ?? 180);
+}
+
+/// Straight leg raise, lying on the back: the straight leg lifts from the floor.
+class StraightLegRaiseRule extends FormRule {
+  @override
+  String get id => 'straight_leg_raise';
+  @override
+  String get setupHint => 'Lie side-on to the camera, phone at floor level.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.hip, j.knee, j.ankle];
+  @override
+  double measure(Skeleton s, SideJoints j) => angleDeg(s[j.shoulder]!, s[j.hip]!, s[j.ankle]!);
+  @override
+  double get downBelow => 155; // leg lifted about 25 degrees or more
+  @override
+  double get upAbove => 170; // leg back down
+  @override
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) {
+    if (atBottom && angleDeg(s[j.hip]!, s[j.knee]!, s[j.ankle]!) < 155) return 'Keep the lifting knee straight';
+    return null;
+  }
+}
+
+/// Heel slide, lying on the back: the heel slides in and the knee bends.
+class HeelSlideRule extends FormRule {
+  @override
+  String get id => 'heel_slide';
+  @override
+  String get setupHint => 'Lie side-on to the camera, phone at floor level.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.hip, j.knee, j.ankle];
+  @override
+  double measure(Skeleton s, SideJoints j) => _minKneeAngle(s, j);
+  @override
+  double get downBelow => 120;
+  @override
+  double get upAbove => 160;
+  @override
+  double get shallowThreshold => 145;
+  @override
+  String? get shallowCue => 'Slide your heel a little closer, only as far as is comfortable';
+  @override
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) => null;
+}
+
+/// Romanian deadlift: hips hinge back with a soft, fairly straight knee.
+class HipHingeRule extends FormRule {
+  @override
+  String get id => 'hip_hinge';
+  @override
+  String get setupHint => 'Stand side-on to the camera, 2 to 3 metres away.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.hip, j.knee, j.ankle];
+  @override
+  double measure(Skeleton s, SideJoints j) => angleDeg(s[j.shoulder]!, s[j.hip]!, s[j.knee]!);
+  @override
+  double get downBelow => 115;
+  @override
+  double get upAbove => 160;
+  @override
+  double get shallowThreshold => 140;
+  @override
+  String? get shallowCue => 'Push your hips further back';
+  @override
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) {
+    if (atBottom && angleDeg(s[j.hip]!, s[j.knee]!, s[j.ankle]!) < 130) {
+      return 'Less knee bend: push your hips back instead';
+    }
+    return null;
   }
 }
 
@@ -383,5 +626,15 @@ FormRule? ruleFor(String id) => switch (id) {
   'glute_bridge' => GluteBridgeRule(),
   'shoulder_raise' => ShoulderRaiseRule(),
   'plank' => PlankRule(),
+  'wall_sit' => WallSitRule(),
+  'single_leg_stand' => SingleLegStandRule(),
+  'bird_dog' => BirdDogRule(),
+  'march' => KneeLiftRule(),
+  'high_knees' => KneeLiftRule(high: true),
+  'shoulder_press' => ShoulderPressRule(),
+  'knee_extension' => KneeExtensionRule(),
+  'straight_leg_raise' => StraightLegRaiseRule(),
+  'heel_slide' => HeelSlideRule(),
+  'hip_hinge' => HipHingeRule(),
   _ => null,
 };

@@ -178,7 +178,7 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
   @override
   Widget build(BuildContext context) {
     final fb = _feedback;
-    final isHold = _rule is PlankRule;
+    final isHold = _rule is HoldRule;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(

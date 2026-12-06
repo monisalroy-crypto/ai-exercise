@@ -57,6 +57,42 @@ const _allFours = <String, Offset>{
 };
 
 final Map<String, List<DemoPose>> _demos = {
+  'wall_sit': [
+    _with(_stand, const {
+      'head': Offset(0.36, 0.12),
+      'sh': Offset(0.36, 0.25),
+      'el': Offset(0.38, 0.40),
+      'wr': Offset(0.40, 0.52),
+      'hip': Offset(0.36, 0.52),
+      'kn': Offset(0.40, 0.71),
+      'an': Offset(0.42, 0.90),
+    }),
+    const {
+      'head': Offset(0.36, 0.30),
+      'sh': Offset(0.36, 0.43),
+      'el': Offset(0.42, 0.56),
+      'wr': Offset(0.52, 0.62),
+      'hip': Offset(0.36, 0.70),
+      'kn': Offset(0.56, 0.70),
+      'an': Offset(0.56, 0.90),
+    },
+  ],
+  'db_shoulder_press': [
+    _with(_stand, const {'el': Offset(0.56, 0.33), 'wr': Offset(0.55, 0.20)}),
+    _with(_stand, const {'el': Offset(0.575, 0.15), 'wr': Offset(0.565, 0.02)}),
+  ],
+  'db_rdl': [
+    _with(_stand, const {'kn': Offset(0.52, 0.71)}),
+    const {
+      'head': Offset(0.76, 0.40),
+      'sh': Offset(0.66, 0.44),
+      'el': Offset(0.67, 0.58),
+      'wr': Offset(0.68, 0.70),
+      'hip': Offset(0.42, 0.54),
+      'kn': Offset(0.50, 0.72),
+      'an': Offset(0.50, 0.90),
+    },
+  ],
   // ---------- Seated ----------
   'seated_march': [
     _with(_seated, const {
@@ -379,6 +415,7 @@ const _aliases = {'goblet_squat': 'squat', 'step_up': 'march', 'heel_toe_walk': 
 /// Props drawn behind the figure, such as a wall or chair.
 const _props = {
   'wall_pushup': 'wall',
+  'wall_sit': 'wallLeft',
   'sit_to_stand': 'chair',
   'seated_march': 'chair',
   'seated_knee_extension': 'chair',
@@ -497,6 +534,8 @@ class _FigurePainter extends CustomPainter {
     canvas.drawLine(Offset(0, 0.9 * side + w / 2), Offset(size.width, 0.9 * side + w / 2), floorPaint);
     if (prop == 'wall') {
       canvas.drawLine(p(const Offset(0.83, 0.05)), p(const Offset(0.83, 0.9)), floorPaint..strokeWidth = 6);
+    } else if (prop == 'wallLeft') {
+      canvas.drawLine(p(const Offset(0.32, 0.05)), p(const Offset(0.32, 0.9)), floorPaint..strokeWidth = 6);
     } else if (prop == 'chair') {
       final chair = Paint()
         ..color = floor

@@ -31,6 +31,7 @@ void feed(FormRule r, List<Skeleton> frames) {
 }
 
 void main() {
+  moreRules();
   test('angle helper', () {
     expect(angleDeg(const Point(0, 0), const Point(1, 0), const Point(1, 1)), closeTo(90, 0.01));
     expect(angleDeg(const Point(0, 0), const Point(1, 0), const Point(2, 0)), closeTo(180, 0.01));
@@ -101,6 +102,179 @@ void main() {
 
   test('every form-check id in the library has a rule', () {
     for (final id in ['squat', 'sit_to_stand', 'lunge', 'pushup', 'glute_bridge', 'shoulder_raise', 'plank']) {
+      expect(ruleFor(id), isNotNull, reason: id);
+    }
+  });
+}
+
+/// Builds a side-on skeleton (left side) from a few named points; both sides
+/// get the same points unless given.
+Skeleton sk(Map<Joint, Point> left, {Map<Joint, Point> right = const {}}) {
+  final out = <Joint, Point>{...left};
+  const mirror = {
+    Joint.leftShoulder: Joint.rightShoulder,
+    Joint.leftElbow: Joint.rightElbow,
+    Joint.leftWrist: Joint.rightWrist,
+    Joint.leftHip: Joint.rightHip,
+    Joint.leftKnee: Joint.rightKnee,
+    Joint.leftAnkle: Joint.rightAnkle,
+  };
+  for (final e in left.entries) {
+    final m = mirror[e.key];
+    if (m != null) out[m] = right[m] ?? Point(e.value.x, e.value.y, 0.4);
+  }
+  out.addAll(right);
+  return out;
+}
+
+void reps(FormRule r, List<Skeleton> cycle, int n) {
+  for (var i = 0; i < n; i++) {
+    feed(r, cycle);
+  }
+}
+
+void moreRules() {
+  test('march counts knee lifts on either leg', () {
+    const sh = Point(100, 100), hip = Point(100, 250);
+    final standing = sk({Joint.leftShoulder: sh, Joint.leftHip: hip, Joint.leftKnee: const Point(100, 350)});
+    final lifted = sk(
+      {Joint.leftShoulder: sh, Joint.leftHip: hip, Joint.leftKnee: const Point(100, 350)},
+      right: {Joint.rightShoulder: sh, Joint.rightHip: hip, Joint.rightKnee: const Point(190, 290)},
+    );
+    final r = ruleFor('march')!;
+    reps(r, [standing, lifted, standing], 3);
+    expect(r.reps, 3);
+  });
+
+  test('shoulder press counts and warns when pressing forward', () {
+    const sh = Point(100, 100), hip = Point(100, 250);
+    final bottom = sk({
+      Joint.leftShoulder: sh,
+      Joint.leftHip: hip,
+      Joint.leftElbow: const Point(130, 110),
+      Joint.leftWrist: const Point(130, 60),
+    });
+    final top = sk({
+      Joint.leftShoulder: sh,
+      Joint.leftHip: hip,
+      Joint.leftElbow: const Point(105, 40),
+      Joint.leftWrist: const Point(108, -20),
+    });
+    final forward = sk({
+      Joint.leftShoulder: sh,
+      Joint.leftHip: hip,
+      Joint.leftElbow: const Point(160, 105),
+      Joint.leftWrist: const Point(220, 110),
+    });
+    final r = ruleFor('shoulder_press')!;
+    reps(r, [bottom, top, bottom], 2);
+    expect(r.reps, 2);
+    expect(r.score, 100);
+    FormFeedback? fb;
+    for (var i = 0; i < 6; i++) {
+      fb = r.update(forward);
+    }
+    expect(fb!.cue, 'Press up overhead, not forward');
+  });
+
+  test('wall sit hold only counts near a right angle', () {
+    const sh = Point(100, 100), hip = Point(100, 250), knee = Point(250, 250);
+    final good = sk({
+      Joint.leftShoulder: sh,
+      Joint.leftHip: hip,
+      Joint.leftKnee: knee,
+      Joint.leftAnkle: const Point(250, 400),
+    });
+    final high = sk({
+      Joint.leftShoulder: sh,
+      Joint.leftHip: hip,
+      Joint.leftKnee: const Point(160, 380),
+      Joint.leftAnkle: const Point(180, 520),
+    });
+    final r = ruleFor('wall_sit')! as HoldRule;
+    expect(r.update(good, dtSeconds: 1).cue, isNull);
+    expect(r.update(high, dtSeconds: 1).cue, 'Slide a little lower');
+    expect(r.hold, 1);
+  });
+
+  test('single-leg stand needs one foot off the floor', () {
+    final base = {
+      Joint.leftShoulder: const Point(100, 100),
+      Joint.leftHip: const Point(100, 250),
+      Joint.leftKnee: const Point(100, 350),
+      Joint.leftAnkle: const Point(100, 450),
+    };
+    final r = ruleFor('single_leg_stand')! as HoldRule;
+    expect(
+      r.update(sk(base, right: {Joint.rightAnkle: const Point(100, 450)})).cue,
+      'Lift one foot just off the floor',
+    );
+    expect(r.update(sk(base, right: {Joint.rightAnkle: const Point(110, 400)})).cue, isNull);
+  });
+
+  test('straight leg raise counts lifts and wants a straight knee', () {
+    const sh = Point(0, 300), hip = Point(150, 300);
+    final down = sk({
+      Joint.leftShoulder: sh,
+      Joint.leftHip: hip,
+      Joint.leftKnee: const Point(250, 300),
+      Joint.leftAnkle: const Point(350, 300),
+    });
+    final up = sk({
+      Joint.leftShoulder: sh,
+      Joint.leftHip: hip,
+      Joint.leftKnee: const Point(237, 250),
+      Joint.leftAnkle: const Point(323, 200),
+    });
+    final r = ruleFor('straight_leg_raise')!;
+    reps(r, [down, up, down], 2);
+    expect(r.reps, 2);
+    expect(r.score, 100);
+  });
+
+  test('hip hinge counts and flags squatting instead of hinging', () {
+    const knee = Point(110, 350), ankle = Point(110, 450);
+    final stand = sk({
+      Joint.leftShoulder: const Point(100, 100),
+      Joint.leftHip: const Point(100, 250),
+      Joint.leftKnee: knee,
+      Joint.leftAnkle: ankle,
+    });
+    final hinge = sk({
+      Joint.leftShoulder: const Point(230, 200),
+      Joint.leftHip: const Point(80, 250),
+      Joint.leftKnee: knee,
+      Joint.leftAnkle: ankle,
+    });
+    final squatty = sk({
+      Joint.leftShoulder: const Point(200, 180),
+      Joint.leftHip: const Point(20, 300),
+      Joint.leftKnee: const Point(150, 330),
+      Joint.leftAnkle: ankle,
+    });
+    final r = ruleFor('hip_hinge')!;
+    reps(r, [stand, hinge, stand], 1);
+    expect(r.reps, 1);
+    expect(r.score, 100);
+    reps(r, [stand, squatty, stand, stand], 1);
+    expect(r.reps, 2);
+    expect(r.score, 50);
+  });
+
+  test('every form check in the library has a rule and a demo', () {
+    // Checked against the real library in demo_test too.
+    for (final id in [
+      'wall_sit',
+      'single_leg_stand',
+      'bird_dog',
+      'march',
+      'high_knees',
+      'shoulder_press',
+      'knee_extension',
+      'straight_leg_raise',
+      'heel_slide',
+      'hip_hinge',
+    ]) {
       expect(ruleFor(id), isNotNull, reason: id);
     }
   });
