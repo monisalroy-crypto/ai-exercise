@@ -45,6 +45,11 @@ void main() {
     expect(r.score, 100);
   });
 
+  test('no score until a rep is checked', () {
+    expect(SquatRule().score, isNull);
+    expect(PlankRule().score, isNull);
+  });
+
   test('squat warns about leaning forward and lowers score', () {
     final r = SquatRule();
     feed(r, [squatPose(175), squatPose(85, leanDeg: 65), squatPose(175)]);

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/health_service.dart';
 import '../../core/notifications.dart';
+import '../../domain/exercise_library.dart';
 import '../../state/providers.dart';
 import '../../state/reminder_sync.dart';
 
@@ -85,6 +86,21 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.noCamera,
             onChanged: (v) => notifier.update(settings.copyWith(noCamera: v)),
           ),
+          if (active != null && active.pausedExercises.isNotEmpty) ...[
+            const _Header('Paused after sharp pain'),
+            for (final id in active.pausedExercises)
+              ListTile(
+                leading: const Icon(Icons.pause_circle_outline),
+                title: Text(exercisesById[id]?.name ?? id),
+                subtitle: const Text('Unpause only after a doctor or physio has checked it.'),
+                trailing: TextButton(
+                  onPressed: () => ref.read(profilesProvider.notifier).upsert(
+                    active.copyWith(pausedExercises: {...active.pausedExercises}..remove(id)),
+                  ),
+                  child: const Text('Unpause'),
+                ),
+              ),
+          ],
           const _Header('Reminders'),
           SwitchListTile(
             title: const Text('Daily reminder'),

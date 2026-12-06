@@ -61,6 +61,8 @@ class Profile {
     this.seatedOnly = false,
     this.noNumbers = false,
     this.pauseDeficit = false,
+    this.doctorCleared = false,
+    this.pausedExercises = const {},
     this.parentManaged = false,
     this.why = '',
     this.actionPlan = const ActionPlan(),
@@ -93,6 +95,12 @@ class Profile {
 
   /// "Life happened": unwell, pregnant or breastfeeding, so no calorie deficit.
   final bool pauseDeficit;
+
+  /// The person confirmed a doctor said they can exercise (after a blocking answer).
+  final bool doctorCleared;
+
+  /// Exercises paused after sharp pain, until the person says it was reviewed.
+  final Set<String> pausedExercises;
   final bool parentManaged;
 
   /// The person's own reason for exercising, shown back to them.
@@ -125,6 +133,8 @@ class Profile {
     bool? seatedOnly,
     bool? noNumbers,
     bool? pauseDeficit,
+    bool? doctorCleared,
+    Set<String>? pausedExercises,
     bool? parentManaged,
     String? why,
     ActionPlan? actionPlan,
@@ -149,6 +159,8 @@ class Profile {
       seatedOnly: seatedOnly ?? this.seatedOnly,
       noNumbers: noNumbers ?? this.noNumbers,
       pauseDeficit: pauseDeficit ?? this.pauseDeficit,
+      doctorCleared: doctorCleared ?? this.doctorCleared,
+      pausedExercises: pausedExercises ?? this.pausedExercises,
       parentManaged: parentManaged ?? this.parentManaged,
       why: why ?? this.why,
       actionPlan: actionPlan ?? this.actionPlan,
@@ -175,6 +187,8 @@ class Profile {
     'seatedOnly': seatedOnly,
     'noNumbers': noNumbers,
     'pauseDeficit': pauseDeficit,
+    'doctorCleared': doctorCleared,
+    'pausedExercises': pausedExercises.toList(),
     'parentManaged': parentManaged,
     'why': why,
     'actionPlan': actionPlan.toJson(),
@@ -204,6 +218,8 @@ class Profile {
     seatedOnly: j['seatedOnly'] as bool? ?? false,
     noNumbers: j['noNumbers'] as bool? ?? false,
     pauseDeficit: j['pauseDeficit'] as bool? ?? false,
+    doctorCleared: j['doctorCleared'] as bool? ?? false,
+    pausedExercises: {...((j['pausedExercises'] as List?) ?? const []).cast<String>()},
     parentManaged: j['parentManaged'] as bool? ?? false,
     why: j['why'] as String? ?? '',
     actionPlan: j['actionPlan'] == null ? const ActionPlan() : ActionPlan.fromJson(j['actionPlan'] as Map),
@@ -323,8 +339,14 @@ class PlanDay {
 }
 
 class WeeklyPlan {
-  const WeeklyPlan({required this.days, required this.notes, required this.gentleOnly});
+  const WeeklyPlan({required this.days, required this.notes, required this.gentleOnly, this.blocked = false, this.maxLevel = 3});
   final List<PlanDay> days;
+
+  /// Workouts are on hold until a doctor's OK is confirmed.
+  final bool blocked;
+
+  /// Hardest exercise level allowed right now (1 gentle to 3 hard).
+  final int maxLevel;
 
   /// Safety and personalisation notes shown above the plan.
   final List<String> notes;

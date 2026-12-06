@@ -125,12 +125,12 @@ class HealthService {
 
   /// Saves an app session to Health Connect so it shows in Google Health and
   /// on the watch's activity history.
-  Future<void> writeSession(DateTime start, DateTime end) async {
+  Future<void> writeSession(DateTime start, DateTime end, {List<Exercise> exercises = const []}) async {
     if (!_supported || !end.isAfter(start)) return;
     try {
       await _configure();
       await _health.writeWorkoutData(
-        activityType: HealthWorkoutActivityType.STRENGTH_TRAINING,
+        activityType: activityTypeFor(exercises),
         start: start,
         end: end,
         title: 'AI Exercise session',
@@ -139,4 +139,21 @@ class HealthService {
       debugPrint('Workout write failed: $e');
     }
   }
+}
+
+/// Health Connect workout type from what the session mostly contained.
+/// Physio, stretching and balance sessions are saved as "other" because the
+/// plugin has no stretching type on Android.
+HealthWorkoutActivityType activityTypeFor(List<Exercise> exercises) {
+  if (exercises.isEmpty) return HealthWorkoutActivityType.OTHER;
+  final counts = <ExerciseCategory, int>{};
+  for (final e in exercises) {
+    counts[e.category] = (counts[e.category] ?? 0) + 1;
+  }
+  final top = counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+  return switch (top) {
+    ExerciseCategory.strength => HealthWorkoutActivityType.STRENGTH_TRAINING,
+    ExerciseCategory.cardio => HealthWorkoutActivityType.CALISTHENICS,
+    _ => HealthWorkoutActivityType.OTHER,
+  };
 }

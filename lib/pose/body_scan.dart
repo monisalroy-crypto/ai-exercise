@@ -79,8 +79,21 @@ class BodyScanResult {
         'Very common with phone and desk use. These moves help you stand taller.',
         ['chin_tuck', 'scap_squeeze', 'chest_stretch'],
       ),
-    if ((shoulderTiltDeg ?? 0) <= 4 && (hipTiltDeg ?? 0) <= 4 && (headForward ?? 0) <= 0.25)
+    // Only call posture even when every measure was actually taken.
+    if (shoulderTiltDeg != null &&
+        hipTiltDeg != null &&
+        headForward != null &&
+        shoulderTiltDeg! <= 4 &&
+        hipTiltDeg! <= 4 &&
+        headForward! <= 0.25)
       const ScanFinding('Posture looks even', 'No posture changes needed in your plan.', []),
+    if (shoulderTiltDeg == null || hipTiltDeg == null || headForward == null)
+      const ScanFinding(
+        'Not enough to judge some of your posture',
+        'Part of your body wasn\'t clear in the photos. Try again in good light, about 2 to 3 metres away, '
+            'with your whole body in view.',
+        [],
+      ),
   ];
 
   Map<String, dynamic> toJson() => {

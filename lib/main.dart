@@ -19,24 +19,77 @@ void main() {
         stack: details.stack?.toString() ?? '',
       );
 
-      final Storage storage;
-      try {
-        storage = await Storage.open();
-      } catch (e, s) {
-        runApp(StartupErrorApp(error: e.toString(), stack: s.toString()));
-        return;
-      }
-
-      runApp(
-        ProviderScope(
-          overrides: [storageProvider.overrideWithValue(storage)],
-          child: const AiExerciseApp(),
-        ),
-      );
+      await _start(Storage.open);
     },
     (error, stack) {
       debugPrint('Uncaught error: $error\n$stack');
     },
+  );
+}
+
+Future<void> _start(Future<Storage> Function() open) async {
+  final Storage storage;
+  try {
+    storage = await open();
+  } on StorageProblem catch (p) {
+    runApp(StorageProblemApp(problem: p));
+    return;
+  } catch (e, s) {
+    runApp(StartupErrorApp(error: e.toString(), stack: s.toString()));
+    return;
+  }
+  runApp(
+    ProviderScope(
+      overrides: [storageProvider.overrideWithValue(storage)],
+      child: const AiExerciseApp(),
+    ),
+  );
+}
+
+/// Explains a storage problem and lets the person choose: try again, or (for
+/// unreadable data) start fresh while keeping the old file.
+class StorageProblemApp extends StatelessWidget {
+  const StorageProblemApp({super.key, required this.problem});
+  final StorageProblem problem;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: Builder(
+      builder: (context) => Scaffold(
+        appBar: AppBar(title: const Text('Can\'t open your data')),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(problem.message, style: const TextStyle(fontSize: 18)),
+            const SizedBox(height: 20),
+            FilledButton(onPressed: () => _start(Storage.open), child: const Text('Try again')),
+            if (problem.kind == StorageProblemKind.unreadable) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Start fresh?'),
+                      content: const Text(
+                        'The app will start empty. Your old data file stays on the phone in case it can be recovered.',
+                      ),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Start fresh')),
+                      ],
+                    ),
+                  );
+                  if (ok == true) await _start(Storage.startFreshKeepingOldCopy);
+                },
+                child: const Text('Start fresh (keeps the old file)'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
   );
 }
 

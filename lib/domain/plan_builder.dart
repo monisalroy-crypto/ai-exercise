@@ -63,6 +63,7 @@ class PlanBuilder {
     int more(int v) => up ? (v * 1.15).round().clamp(v + 1, v + 5) : v;
 
     bool allowed(Exercise e) =>
+        !p.pausedExercises.contains(e.id) &&
         e.minAge <= p.age &&
         e.traits.intersection(avoid).isEmpty &&
         equipmentSatisfies(p.equipment, e.equipment) &&
@@ -180,15 +181,17 @@ class PlanBuilder {
     ];
 
     // Apply the person's own exercise swaps, if still safe.
-    List<PlannedExercise> swapped(List<PlannedExercise> list) => [
+    // A swap must pass the same checks as the exercise it replaces,
+    // including the difficulty level for main exercises.
+    List<PlannedExercise> swapped(List<PlannedExercise> list, bool Function(Exercise) ok) => [
       for (final x in list)
-        if (swaps[x.exercise.id] case final id? when exercisesById[id] != null && allowed(exercisesById[id]!))
+        if (swaps[x.exercise.id] case final id? when exercisesById[id] != null && ok(exercisesById[id]!))
           dose(exercisesById[id]!)
         else
           x,
     ];
-    final mainFinal = swapped(main);
-    final physioFinal = swapped(physio);
+    final mainFinal = swapped(main, allowedAtLevel);
+    final physioFinal = swapped(physio, allowed);
     main
       ..clear()
       ..addAll(mainFinal);
@@ -218,7 +221,16 @@ class PlanBuilder {
       'Stop any exercise that causes sharp pain, dizziness or chest pain.',
     ];
 
-    return WeeklyPlan(days: plan, notes: notes, gentleOnly: gentle);
+    if (safety.clearanceNeeded && !p.doctorCleared) {
+      return WeeklyPlan(
+        days: [for (var wd = 1; wd <= 7; wd++) PlanDay(weekday: wd, type: DayType.rest, title: 'On hold')],
+        notes: [safety.message],
+        gentleOnly: true,
+        blocked: true,
+        maxLevel: 1,
+      );
+    }
+    return WeeklyPlan(days: plan, notes: notes, gentleOnly: gentle, maxLevel: maxLevel);
   }
 }
 
@@ -237,7 +249,8 @@ List<Exercise> alternativesFor(Profile p, Exercise e, {List<Exercise>? library})
             !inPlan.contains(x.id) &&
             x.minAge <= p.age &&
             x.traits.intersection(avoid).isEmpty &&
-            (plan.gentleOnly ? x.level == 1 : true) &&
+            x.level <= plan.maxLevel &&
+          !p.pausedExercises.contains(x.id) &&
             equipmentSatisfies(p.equipment, x.equipment) &&
             (!p.seatedOnly || x.seated) &&
             (e.areas.isEmpty || x.areas.intersection(e.areas).isNotEmpty || e.category != ExerciseCategory.physio),

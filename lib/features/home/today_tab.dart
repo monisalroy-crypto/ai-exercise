@@ -77,6 +77,8 @@ class TodayTab extends ConsumerWidget {
         adviseFor(lastPain) == PainAdvice.okIfSettles &&
         DateTime(now.year, now.month, now.day).difference(DateTime(lastPain.date.year, lastPain.date.month, lastPain.date.day)).inDays == 1;
 
+    if (plan.blocked) return _OnHold(profile: profile, message: plan.notes.first);
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
@@ -493,6 +495,67 @@ class _DayModeCard extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Shown when a health answer means a doctor should be seen before exercise.
+class _OnHold extends ConsumerWidget {
+  const _OnHold({required this.profile, required this.message});
+  final Profile profile;
+  final String message;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Text('Hello, ${profile.name}', style: text.headlineMedium),
+        const SizedBox(height: 16),
+        Card(
+          color: scheme.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.medical_services_outlined, size: 40, color: scheme.onErrorContainer),
+                const SizedBox(height: 12),
+                Text('Workouts are on hold', style: text.titleLarge?.copyWith(color: scheme.onErrorContainer)),
+                const SizedBox(height: 8),
+                Text(message, style: text.bodyLarge?.copyWith(color: scheme.onErrorContainer)),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Has a doctor said you can exercise?'),
+                        content: const Text(
+                          'Only tap Yes if a doctor or nurse has told you exercise is OK for you. '
+                          'Your plan will start gently. Follow any limits they gave you.',
+                        ),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not yet')),
+                          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes')),
+                        ],
+                      ),
+                    );
+                    if (ok == true) {
+                      await ref.read(profilesProvider.notifier).upsert(profile.copyWith(doctorCleared: true));
+                    }
+                  },
+                  child: const Text('A doctor has said I can exercise'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text('If you have chest pain now, call your local emergency number.'),
+      ],
     );
   }
 }

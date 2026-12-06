@@ -33,6 +33,15 @@ double restingCalories(Profile p) {
   };
 }
 
+/// Standard activity factors by planned exercise days: 1.375 for light
+/// (1-2 days), 1.55 for moderate (3-5 days), 1.725 for very active (6+ days).
+/// A rough estimate; real needs vary by job and daily movement.
+double activityFactor(int daysPerWeek) => daysPerWeek <= 2
+    ? 1.375
+    : daysPerWeek <= 5
+    ? 1.55
+    : 1.725;
+
 NutritionTargets targetsFor(Profile p) {
   if (p.age < 18) {
     return NutritionTargets(
@@ -40,7 +49,7 @@ NutritionTargets targetsFor(Profile p) {
       note: 'For under-18s we only track meals. Ask a doctor or dietitian about calorie needs.',
     );
   }
-  const activity = 1.4; // lightly active
+  final activity = activityFactor(p.daysPerWeek);
   var calories = restingCalories(p) * activity;
   var proteinPerKg = 1.2;
   final noDeficit = p.pauseDeficit || p.conditionIds.contains('pregnancy');

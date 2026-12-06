@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Encrypted on-device storage. The AES key lives in Android's secure keystore
 /// (via flutter_secure_storage); the data itself is in an encrypted Hive box.
@@ -18,46 +20,48 @@ class Storage {
   static const _keyName = 'ai_exercise_db_key';
   static const _boxName = 'ai_exercise';
 
+  /// Opens the encrypted store. Never falls back to unencrypted storage and
+  /// never deletes data on its own: problems throw a [StorageProblem] so the
+  /// app can explain and let the person choose.
   static Future<Storage> open() async {
     await Hive.initFlutter();
-
-    List<int>? key;
-    String? warning;
+    final List<int> key;
     try {
       key = await _loadOrCreateKey();
     } catch (e) {
       debugPrint('Secure key unavailable: $e');
-      warning = 'Secure key storage is not available on this phone, so data is stored without extra encryption.';
+      throw const StorageProblem(StorageProblemKind.keyUnavailable);
     }
-
     try {
-      final box = await Hive.openBox<dynamic>(
-        _boxName,
-        encryptionCipher: key == null ? null : HiveAesCipher(key),
-      );
-      return Storage._(box, warning: warning);
+      final box = await Hive.openBox<dynamic>(_boxName, encryptionCipher: HiveAesCipher(key));
+      return Storage._(box);
     } catch (e) {
-      // The saved data can't be read with this key (for example after a
-      // restore). Start fresh rather than crash.
-      debugPrint('Could not open data, resetting: $e');
-      await Hive.deleteBoxFromDisk(_boxName);
-      final box = await Hive.openBox<dynamic>(
-        _boxName,
-        encryptionCipher: key == null ? null : HiveAesCipher(key),
-      );
-      return Storage._(box, warning: 'Saved data could not be read, so the app started fresh.');
+      debugPrint('Could not open data: $e');
+      throw const StorageProblem(StorageProblemKind.unreadable);
     }
+  }
+
+  /// Only after the person agrees: moves the unreadable data file aside
+  /// (it is kept, not deleted) and starts with an empty store.
+  static Future<Storage> startFreshKeepingOldCopy() async {
+    final key = await _loadOrCreateKey();
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/$_boxName.hive');
+    if (file.existsSync()) {
+      await file.rename('${dir.path}/$_boxName.unreadable-${DateTime.now().millisecondsSinceEpoch}.bak');
+    }
+    final lock = File('${dir.path}/$_boxName.lock');
+    if (lock.existsSync()) await lock.delete();
+    final box = await Hive.openBox<dynamic>(_boxName, encryptionCipher: HiveAesCipher(key));
+    return Storage._(box, warning: 'Started fresh. The old data file was kept on the phone.');
   }
 
   static Future<List<int>> _loadOrCreateKey() async {
     const secure = FlutterSecureStorage();
     String? encoded;
-    try {
-      encoded = await secure.read(key: _keyName);
-    } catch (_) {
-      // A broken entry: clear it and make a new key.
-      await secure.delete(key: _keyName);
-    }
+    // A read error is passed up rather than replacing the key, because a new
+    // key would make the existing data unreadable.
+    encoded = await secure.read(key: _keyName);
     if (encoded == null) {
       encoded = base64UrlEncode(Hive.generateSecureKey());
       await secure.write(key: _keyName, value: encoded);
@@ -78,4 +82,20 @@ class Storage {
   Future<void> write(String key, Object? value) => _box.put(key, value);
   Future<void> delete(String key) => _box.delete(key);
   Future<void> clear() => _box.clear();
+}
+
+enum StorageProblemKind { keyUnavailable, unreadable }
+
+class StorageProblem implements Exception {
+  const StorageProblem(this.kind);
+  final StorageProblemKind kind;
+
+  String get message => switch (kind) {
+    StorageProblemKind.keyUnavailable =>
+      'The phone\'s secure key store isn\'t responding, so your data can\'t be unlocked safely. '
+          'Nothing has been changed. Restart the phone and try again.',
+    StorageProblemKind.unreadable =>
+      'Your saved data couldn\'t be opened. Nothing has been deleted. You can try again, or start fresh: '
+          'the old data file is kept on the phone, not deleted.',
+  };
 }

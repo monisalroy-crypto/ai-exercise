@@ -23,6 +23,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final hasProfile = ref.read(profilesProvider).isNotEmpty;
       if (!hasProfile && state.matchedLocation != '/setup') return '/setup';
+      // Workouts stay on hold until a doctor's OK is confirmed.
+      final loc = state.matchedLocation;
+      final exercising = loc.startsWith('/workout') || loc.startsWith('/snack') || loc.startsWith('/form-check');
+      if (exercising && (ref.read(planProvider)?.blocked ?? false)) return '/';
       return null;
     },
     routes: [

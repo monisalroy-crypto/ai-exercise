@@ -1,3 +1,4 @@
+import 'package:ai_exercise/domain/exercise_library.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/nutrition.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
@@ -143,14 +144,18 @@ void main() {
     expect(evaluateSafety({}).anyYes, isFalse);
     expect(evaluateSafety({'joint': true}).gentleOnly, isFalse);
     expect(evaluateSafety({'supervised': true}).gentleOnly, isTrue);
+    expect(evaluateSafety({'supervised': true}).clearanceNeeded, isTrue);
+    expect(evaluateSafety({'heart': true}).clearanceNeeded, isFalse);
   });
 
   test('nutrition targets', () {
     final adult = targetsFor(profile(goal: Goal.loseWeight));
     // Mifflin-St Jeor male 80kg 175cm 35y: 800 + 1093.75 - 175 + 5 = 1723.75
-    // x1.4 = 2413.25, -400 = 2013 -> 2010
-    expect(adult.calories, 2010);
+    // 3 workout days -> x1.55 = 2671.8, -400 = 2271.8 -> 2270
+    expect(adult.calories, 2270);
     expect(adult.proteinG, 128);
+    expect(activityFactor(1), 1.375);
+    expect(activityFactor(6), 1.725);
     final teen = targetsFor(profile(age: 15));
     expect(teen.calories, isNull);
   });
@@ -196,5 +201,38 @@ void main() {
     final travel = PlanBuilder().build(p, dayMode: DayMode.travel);
     final tex = [for (final d in travel.days) ...d.all.map((x) => x.exercise)];
     expect(tex.every((e) => e.equipment == Equipment.none || e.equipment == Equipment.chair), isTrue);
+  });
+
+  test('chest pain holds all workouts until a doctor OK; then gentle', () {
+    final p = Profile(
+      id: 'c', name: 'Lee', age: 50, sex: Sex.male, heightCm: 175, weightKg: 85,
+      goal: Goal.generalFitness, safetyAnswers: {'chest_pain': true},
+    );
+    final held = PlanBuilder().build(p);
+    expect(held.blocked, isTrue);
+    expect(held.days.every((d) => d.all.isEmpty), isTrue);
+    final cleared = PlanBuilder().build(p.copyWith(doctorCleared: true));
+    expect(cleared.blocked, isFalse);
+    expect(cleared.gentleOnly, isTrue);
+    expect([for (final d in cleared.days) ...d.main].every((x) => x.exercise.level == 1), isTrue);
+  });
+
+  test('a swap cannot pick an exercise above the allowed level', () {
+    final p = Profile(id: 's', name: 'Ann', age: 70, sex: Sex.female, heightCm: 160, weightKg: 60, goal: Goal.stayActiveSenior);
+    final plan = PlanBuilder().build(p);
+    final main = plan.days.firstWhere((d) => d.main.isNotEmpty).main;
+    final from = main.firstWhere((x) => x.exercise.category == ExerciseCategory.strength).exercise;
+    final hard = exerciseLibrary.firstWhere((e) => e.level == 3 && e.category == from.category && e.equipment == Equipment.none && !e.traits.contains(Trait.highImpact));
+    final swapped = PlanBuilder().build(p, swaps: {from.id: hard.id});
+    expect([for (final d in swapped.days) ...d.all].any((x) => x.exercise.id == hard.id), isFalse);
+    expect(alternativesFor(p, from).every((e) => e.level <= plan.maxLevel), isTrue);
+  });
+
+  test('paused exercises are left out of plans and alternatives', () {
+    final p = Profile(id: 'q', name: 'Bo', age: 30, sex: Sex.male, heightCm: 180, weightKg: 75, goal: Goal.generalFitness);
+    final first = PlanBuilder().build(p).days.firstWhere((d) => d.main.isNotEmpty).main.first.exercise;
+    final paused = p.copyWith(pausedExercises: {first.id});
+    final plan = PlanBuilder().build(paused);
+    expect([for (final d in plan.days) ...d.all].any((x) => x.exercise.id == first.id), isFalse);
   });
 }

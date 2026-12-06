@@ -264,7 +264,7 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
                             isHold ? '${(fb?.holdSeconds ?? 0).toStringAsFixed(0)}s' : '${fb?.reps ?? 0}',
                             isHold ? 'good hold' : 'reps',
                           ),
-                          _Big('${fb?.score ?? 100}%', 'form'),
+                          _Big(fb?.score == null ? '–' : '${fb!.score}%', fb?.score == null ? 'form: not checked yet' : 'form'),
                         ],
                       ),
                     ),

@@ -92,8 +92,8 @@ class FormFeedback {
   /// Short spoken/visible cue, or null when form looks fine.
   final String? cue;
 
-  /// Running form score 0..100.
-  final int score;
+  /// Running form score 0..100, or null until a rep (or hold) has been checked.
+  final int? score;
   final double holdSeconds;
   final bool inFrame;
   final bool repJustCompleted;
@@ -127,7 +127,7 @@ abstract class FormRule {
   double get shallowThreshold => double.infinity;
   double _minThisRep = double.infinity;
 
-  int get score => reps == 0 ? 100 : (_goodReps * 100 / reps).round();
+  int? get score => reps == 0 ? null : (_goodReps * 100 / reps).round();
 
   FormFeedback update(Skeleton s, {double dtSeconds = 1 / 15}) {
     final j = bestSide(s);
@@ -361,7 +361,7 @@ class PlankRule extends FormRule {
   int _frames = 0;
 
   @override
-  int get score => _frames == 0 ? 100 : (_goodFrames * 100 / _frames).round();
+  int? get score => _frames < 15 ? null : (_goodFrames * 100 / _frames).round();
 
   @override
   FormFeedback update(Skeleton s, {double dtSeconds = 1 / 15}) {

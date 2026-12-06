@@ -165,6 +165,44 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     }
   }
 
+  /// After sharp pain: which exercises hurt? Those are paused until the
+  /// person says a doctor or physio has looked at it.
+  Future<Set<String>> _askWhichHurt() async {
+    final picked = <String>{};
+    final names = {for (final p in _items) p.exercise.id: p.exercise.name};
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Which exercise hurt?', style: Theme.of(ctx).textTheme.titleLarge),
+                const Text('We\'ll pause it until you\'ve had it checked.'),
+                for (final id in _done.toSet())
+                  CheckboxListTile(
+                    value: picked.contains(id),
+                    title: Text(names[id] ?? id),
+                    onChanged: (v) => setSheet(() => v == true ? picked.add(id) : picked.remove(id)),
+                  ),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return picked;
+  }
+
   /// "How hard was that?" 1 to 5, used to adjust next week's plan.
   Future<int?> _askRpe() => showModalBottomSheet<int>(
     context: context,
@@ -247,15 +285,24 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       );
       final hcId = ref.read(settingsProvider).healthProfileId;
       if (hcId != null && hcId == ref.read(activeProfileProvider)?.id) {
-        HealthService.instance.writeSession(_started, DateTime.now());
+        HealthService.instance.writeSession(
+          _started,
+          DateTime.now(),
+          exercises: [for (final p in _items) if (_done.contains(p.exercise.id)) p.exercise],
+        );
       }
     }
     if (!mounted) return;
     final pain = _done.isEmpty ? null : await showPainCheck(context, ref);
     if (!mounted) return;
     if (pain != null && adviseFor(pain) == PainAdvice.stopAndCheck) {
+      final hurt = await _askWhichHurt();
       final p = ref.read(activeProfileProvider);
-      if (p != null) await ref.read(profilesProvider.notifier).upsert(p.copyWith(safeMode: true));
+      if (p != null) {
+        await ref.read(profilesProvider.notifier).upsert(
+          p.copyWith(safeMode: true, pausedExercises: {...p.pausedExercises, ...hurt}),
+        );
+      }
     }
     if (!mounted) return;
     final kid = (ref.read(activeProfileProvider)?.age ?? 18) < 13;

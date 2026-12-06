@@ -334,7 +334,10 @@ class HealthNotifier extends Notifier<HealthSnapshot> {
       state = const HealthSnapshot();
       return;
     }
-    state = await HealthService.instance.read();
+    final snapshot = await HealthService.instance.read();
+    // The person may have switched profile while the read was running.
+    if (ref.read(activeProfileProvider)?.id != id || ref.read(settingsProvider).healthProfileId != id) return;
+    state = snapshot;
   }
 
   void clear() => state = const HealthSnapshot();

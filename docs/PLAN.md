@@ -102,6 +102,30 @@ All ages and accessibility:
 - **Kid-friendly mode:** game-style challenges, no calories, weight or photos; no tracking for ages 5-8. **(done for under-13s: "mission" wording, stars, rainbow food game that keeps only today, no calories or body scan)**
 - **Body scan** (from Phase 1, item 4): adults only, opt-in, neutral wording.
 
+### Next up (approved order, December 2026)
+Audit safety fixes are done: doctor's OK required after chest pain or "supervised only"; swaps can't exceed the
+allowed level; sharp pain pauses that exercise until reviewed; storage never falls back to unencrypted and never
+deletes data without asking; form score shows "not checked yet"; body scan says "not enough data"; watch data
+can't load into the wrong profile; sessions saved to Health Connect by type; calories use workout days.
+
+1. **Privacy and reliability:** encrypted backup and restore, a PIN for each profile, encrypted progress photos,
+   full profile data deletion, data migrations. Then switch to a private signing key (key kept as a GitHub
+   secret, never in the repo; one reinstall after backing up).
+2. **Workout basics:** pause and resume, exercise history, personal records, difficulty progression.
+3. **Accessibility:** text size and contrast, screen reader labels, instructions when the camera isn't used.
+4. **Reports:** weekly and monthly summaries and a 1-page PDF for a doctor or physio.
+5. **From the audit's section 4 (user approved):**
+   - AI trainer: camera check for 30 to 50 exercises, rep quality, tempo, range of motion, calibration, live voice feedback.
+   - Daily readiness from sleep, recent exercise, resting heart rate, fatigue and soreness (a wellness estimate).
+   - Physio mode: exercises your clinician prescribes, rehab goals, pain history, movement measurements, reports.
+   - Family: parent and child access, family challenges, shared goals.
+   - Nutrition: regional and Indian food library, barcode, meal planning, grocery lists, portion help, meal photo.
+   - Muscle coverage map.
+6. **Also approved from the user's list:** symptom insights, real-life wins, weekly consistency counting recovery,
+   more demos for physio and seated moves, hands-free voice commands.
+7. **Later:** sleep, heart-rate zones and HRV once watch data is tested; food photo when kaggle.com and
+   fdc.nal.usda.gov are allowed.
+
 ### Phase 2: smarter coaching and family health
 - **Shipped so far:** Health Connect link (opt-in, one profile per phone): steps today, resting heart rate and watch workouts
   count toward streaks and the weekly WHO guideline meter; app sessions are saved to Health Connect.
