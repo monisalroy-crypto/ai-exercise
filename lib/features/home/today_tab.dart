@@ -303,7 +303,7 @@ class TodayTab extends ConsumerWidget {
             ],
           ),
         ),
-        if (cameraMoves.isNotEmpty && !noCamera)
+        if (cameraMoves.isNotEmpty && !noCamera && !profile.simpleMode)
           _ActionCard(
             icon: Icons.videocam_outlined,
             title: 'Check my form with the camera',
@@ -317,7 +317,7 @@ class TodayTab extends ConsumerWidget {
               ],
             ),
           ),
-        if (profile.age >= 18 && !noCamera)
+        if (profile.age >= 18 && !noCamera && !profile.simpleMode)
           _ActionCard(
             icon: Icons.accessibility_new,
             title: lastScan == null ? 'Body progress photos' : 'Body progress',

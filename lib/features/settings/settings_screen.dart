@@ -68,6 +68,12 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: (v) => notifier.update(settings.copyWith(largeText: v)),
           ),
           SwitchListTile(
+            title: const Text('Read exercises aloud'),
+            subtitle: const Text('Says the name and steps of each exercise during a workout. Always on in simple mode.'),
+            value: settings.readAloud || (active?.simpleMode ?? false),
+            onChanged: (active?.simpleMode ?? false) ? null : (v) => notifier.update(settings.copyWith(readAloud: v)),
+          ),
+          SwitchListTile(
             title: const Text('Voice coaching'),
             subtitle: const Text('Spoken cues during the camera form check'),
             value: settings.voiceCues,

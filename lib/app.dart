@@ -78,7 +78,9 @@ class AiExerciseApp extends ConsumerWidget {
       },
       routerConfig: router,
       builder: (context, child) {
-        if (!settings.largeText) return child!;
+        // Simple mode (chosen at setup, and always on for children) uses large text too.
+        final simple = ref.watch(activeProfileProvider)?.simpleMode ?? false;
+        if (!settings.largeText && !simple) return child!;
         final mq = MediaQuery.of(context);
         return MediaQuery(
           data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1.3)),

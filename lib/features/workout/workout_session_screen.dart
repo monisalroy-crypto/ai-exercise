@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,6 +48,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
   // Timers use wall-clock end times so they keep counting if you switch apps.
   Timer? _ticker;
+  final _tts = FlutterTts();
   DateTime? _holdEnds;
   DateTime? _restEnds;
   int _restSeconds = 60;
@@ -75,6 +77,23 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       _ready = true;
     });
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
+    _speakCurrent();
+  }
+
+  bool get _readAloud =>
+      ref.read(settingsProvider).readAloud || (ref.read(activeProfileProvider)?.simpleMode ?? false);
+
+  /// Reads the exercise name, amount and steps aloud, for simple mode.
+  Future<void> _speakCurrent() async {
+    if (!_readAloud || _items.isEmpty) return;
+    final p = _current;
+    final amount = (p.reps ?? p.exercise.reps) != null
+        ? '${p.reps ?? p.exercise.reps} times'
+        : '${p.seconds ?? p.exercise.seconds} seconds';
+    try {
+      await _tts.setSpeechRate(0.45);
+      await _tts.speak('${p.exercise.name}. $amount. ${p.exercise.steps.join(' ')}');
+    } catch (_) {}
   }
 
   void _tick() {
@@ -96,6 +115,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _tts.stop();
     super.dispose();
   }
 
@@ -138,6 +158,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
         _index++;
         _set = 1;
       });
+      _speakCurrent();
     } else {
       _finish();
     }

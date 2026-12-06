@@ -149,6 +149,7 @@ class Settings {
     this.remindersOn = false,
     this.reminderMinutes,
     this.healthProfileId,
+    this.readAloud = false,
   });
   final bool noCamera;
   final bool? darkMode; // null = follow the phone
@@ -159,6 +160,9 @@ class Settings {
   /// Profile that connected Health Connect (Pixel Watch via Google Health).
   /// Only that person sees watch data, since it belongs to the phone's owner.
   final String? healthProfileId;
+
+  /// Read each exercise aloud during a workout (always on in simple mode).
+  final bool readAloud;
 
   /// Minutes after midnight for the daily reminder; null = the person's usual time.
   final int? reminderMinutes;
@@ -171,6 +175,7 @@ class Settings {
     bool? remindersOn,
     int? Function()? reminderMinutes,
     String? Function()? healthProfileId,
+    bool? readAloud,
   }) => Settings(
     darkMode: darkMode != null ? darkMode() : this.darkMode,
     largeText: largeText ?? this.largeText,
@@ -179,6 +184,7 @@ class Settings {
     remindersOn: remindersOn ?? this.remindersOn,
     reminderMinutes: reminderMinutes != null ? reminderMinutes() : this.reminderMinutes,
     healthProfileId: healthProfileId != null ? healthProfileId() : this.healthProfileId,
+    readAloud: readAloud ?? this.readAloud,
   );
 }
 
@@ -194,6 +200,7 @@ class SettingsNotifier extends Notifier<Settings> {
       remindersOn: s.read<bool>('remindersOn') ?? false,
       reminderMinutes: s.read<int>('reminderMinutes'),
       healthProfileId: s.read<String>('healthProfileId'),
+      readAloud: s.read<bool>('readAloud') ?? false,
     );
   }
 
@@ -207,6 +214,7 @@ class SettingsNotifier extends Notifier<Settings> {
     await s.write('remindersOn', next.remindersOn);
     await s.write('reminderMinutes', next.reminderMinutes);
     await s.write('healthProfileId', next.healthProfileId);
+    await s.write('readAloud', next.readAloud);
   }
 }
 
