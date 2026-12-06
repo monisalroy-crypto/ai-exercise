@@ -48,6 +48,9 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('End'));
     await settle(tester);
+    expect(find.text('How hard was that overall?'), findsOneWidget);
+    await tester.tap(find.text('Just right'));
+    await settle(tester);
     expect(find.text('Any pain during or after?'), findsOneWidget);
     await tester.tap(find.text('Save'));
     await settle(tester);
@@ -56,5 +59,6 @@ void main() {
     await settle(tester);
     expect(container.read(workoutLogProvider), hasLength(1));
     expect(container.read(workoutLogProvider).first.lighter, isTrue);
+    expect(container.read(workoutLogProvider).first.rpe, 3);
   });
 }

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/health_service.dart';
 import '../../domain/models.dart';
+import '../../domain/progression.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../state/providers.dart';
@@ -164,6 +165,33 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     }
   }
 
+  /// "How hard was that?" 1 to 5, used to adjust next week's plan.
+  Future<int?> _askRpe() => showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('How hard was that overall?', style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            const Text('Your answer helps the app make next week a little easier or harder.'),
+            const SizedBox(height: 12),
+            for (final (i, label) in rpeLabels.indexed)
+              ListTile(
+                leading: CircleAvatar(child: Text('${i + 1}')),
+                title: Text(label),
+                onTap: () => Navigator.pop(ctx, i + 1),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
   Future<String?> _askEffort() => showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
@@ -202,6 +230,8 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   Future<void> _finish() async {
     _ticker?.cancel();
     final minutes = DateTime.now().difference(_started).inMinutes;
+    final rpe = _done.isEmpty ? null : await _askRpe();
+    if (!mounted) return;
     if (_done.isNotEmpty) {
       await ref.read(workoutLogProvider.notifier).add(
         WorkoutLog(
@@ -212,6 +242,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
           formScores: _scores,
           effort: _effort,
           lighter: _lighter,
+          rpe: rpe,
         ),
       );
       final hcId = ref.read(settingsProvider).healthProfileId;

@@ -6,6 +6,7 @@ import '../core/storage.dart';
 import '../domain/models.dart';
 import '../domain/nutrition.dart';
 import '../domain/plan_builder.dart';
+import '../domain/progression.dart';
 import '../domain/safety.dart';
 import '../pose/body_scan.dart';
 
@@ -25,8 +26,7 @@ class ProfilesNotifier extends Notifier<List<Profile>> {
     return raw.map((e) => Profile.fromJson(e as Map)).toList();
   }
 
-  Future<void> _save() =>
-      ref.read(storageProvider).write(_key, state.map((p) => p.toJson()).toList());
+  Future<void> _save() => ref.read(storageProvider).write(_key, state.map((p) => p.toJson()).toList());
 
   Future<void> upsert(Profile p) async {
     final i = state.indexWhere((x) => x.id == p.id);
@@ -73,7 +73,13 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
   final p = ref.watch(activeProfileProvider);
   if (p == null) return null;
   final easier = recentPainNeedsEasier(ref.watch(painProvider));
-  return PlanBuilder().build(p, easier: easier, swaps: ref.watch(swapsProvider), dayMode: ref.watch(dayModeProvider));
+  return PlanBuilder().build(
+    p,
+    easier: easier,
+    swaps: ref.watch(swapsProvider),
+    dayMode: ref.watch(dayModeProvider),
+    progress: progressFor(ref.watch(workoutLogProvider)),
+  );
 });
 
 final nutritionTargetsProvider = Provider<NutritionTargets?>((ref) {
@@ -98,8 +104,7 @@ abstract class ProfileListNotifier<T> extends Notifier<List<T>> {
     return raw.map((e) => fromJson(e as Map)).toList();
   }
 
-  Future<void> _save() =>
-      ref.read(storageProvider).write(_key, state.map(toJson).toList());
+  Future<void> _save() => ref.read(storageProvider).write(_key, state.map(toJson).toList());
 
   Future<void> add(T item) async {
     state = [...state, item];
@@ -136,8 +141,7 @@ class WorkoutLogNotifier extends ProfileListNotifier<WorkoutLog> {
   String idOf(WorkoutLog item) => item.id;
 }
 
-final workoutLogProvider =
-    NotifierProvider<WorkoutLogNotifier, List<WorkoutLog>>(WorkoutLogNotifier.new);
+final workoutLogProvider = NotifierProvider<WorkoutLogNotifier, List<WorkoutLog>>(WorkoutLogNotifier.new);
 
 /// App-wide display settings.
 class Settings {
@@ -239,8 +243,7 @@ class BodyScanNotifier extends ProfileListNotifier<BodyScanResult> {
   String idOf(BodyScanResult item) => item.date.toIso8601String();
 }
 
-final bodyScanProvider =
-    NotifierProvider<BodyScanNotifier, List<BodyScanResult>>(BodyScanNotifier.new);
+final bodyScanProvider = NotifierProvider<BodyScanNotifier, List<BodyScanResult>>(BodyScanNotifier.new);
 
 class PainNotifier extends ProfileListNotifier<PainCheck> {
   @override
@@ -266,8 +269,7 @@ class OtherActivityNotifier extends ProfileListNotifier<OtherActivity> {
   String idOf(OtherActivity item) => item.id;
 }
 
-final otherActivityProvider =
-    NotifierProvider<OtherActivityNotifier, List<OtherActivity>>(OtherActivityNotifier.new);
+final otherActivityProvider = NotifierProvider<OtherActivityNotifier, List<OtherActivity>>(OtherActivityNotifier.new);
 
 /// Recent mood check-ins (most recent last), per profile.
 class MoodNotifier extends Notifier<List<Mood>> {
@@ -340,12 +342,14 @@ class HealthNotifier extends Notifier<HealthSnapshot> {
 
 final healthProvider = NotifierProvider<HealthNotifier, HealthSnapshot>(HealthNotifier.new);
 
-final allActivityProvider = Provider<List<WorkoutLog>>((ref) => [
-  ...ref.watch(workoutLogProvider),
-  ...ref.watch(healthProvider).workouts,
-  for (final o in ref.watch(otherActivityProvider))
-    WorkoutLog(id: o.id, date: o.date, exerciseIds: const [], minutes: o.minutes),
-]);
+final allActivityProvider = Provider<List<WorkoutLog>>(
+  (ref) => [
+    ...ref.watch(workoutLogProvider),
+    ...ref.watch(healthProvider).workouts,
+    for (final o in ref.watch(otherActivityProvider))
+      WorkoutLog(id: o.id, date: o.date, exerciseIds: const [], minutes: o.minutes),
+  ],
+);
 
 /// Glasses of water today for the active person. Only today's count is kept.
 class WaterNotifier extends Notifier<int> {
@@ -380,12 +384,14 @@ class DayModeNotifier extends Notifier<DayMode> {
 
   Future<void> set(DayMode mode) async {
     state = mode;
-    await ref.read(storageProvider).write(
-      _key,
-      mode == DayMode.normal
-          ? null
-          : {'mode': mode.name, 'until': DateTime.now().add(const Duration(hours: 24)).toIso8601String()},
-    );
+    await ref
+        .read(storageProvider)
+        .write(
+          _key,
+          mode == DayMode.normal
+              ? null
+              : {'mode': mode.name, 'until': DateTime.now().add(const Duration(hours: 24)).toIso8601String()},
+        );
   }
 }
 

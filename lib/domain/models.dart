@@ -397,6 +397,7 @@ class WorkoutLog {
     this.formScores = const {},
     this.effort = const {},
     this.lighter = false,
+    this.rpe,
   });
 
   final String id;
@@ -406,6 +407,9 @@ class WorkoutLog {
   /// exercise id -> 'easy' | 'right' | 'hard' from "could you do 2 more?".
   final Map<String, String> effort;
   final bool lighter;
+
+  /// "How hard was that?" after the session: 1 very easy to 5 too hard.
+  final int? rpe;
   final int minutes;
 
   /// exercise id -> average form score 0..100 from the camera check.
@@ -419,6 +423,7 @@ class WorkoutLog {
     'formScores': formScores,
     'effort': effort,
     'lighter': lighter,
+    'rpe': rpe,
   };
 
   factory WorkoutLog.fromJson(Map<dynamic, dynamic> j) => WorkoutLog(
@@ -429,6 +434,7 @@ class WorkoutLog {
     formScores: Map<String, int>.from((j['formScores'] as Map?) ?? const {}),
     effort: Map<String, String>.from((j['effort'] as Map?) ?? const {}),
     lighter: j['lighter'] as bool? ?? false,
+    rpe: (j['rpe'] as num?)?.toInt(),
   );
 }
 

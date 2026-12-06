@@ -1,6 +1,7 @@
 import 'conditions.dart';
 import 'exercise_library.dart';
 import 'models.dart';
+import 'progression.dart';
 import 'safety.dart';
 import 'safety_screen.dart';
 
@@ -28,6 +29,7 @@ class PlanBuilder {
     bool easier = false,
     Map<String, String> swaps = const {},
     DayMode dayMode = DayMode.normal,
+    Progress progress = Progress.same,
   }) {
     if (dayMode == DayMode.travel) p = p.copyWith(equipment: const {Equipment.none});
     final flare = dayMode == DayMode.flareUp;
@@ -51,7 +53,14 @@ class PlanBuilder {
       (_, _, Goal.buildStrength) => 3,
       _ => 2,
     };
-    final maxLevel = easier && baseLevel > 1 ? baseLevel - 1 : baseLevel;
+    final down = easier || progress == Progress.easier;
+    final up = progress == Progress.harder && !gentle && !easier && dayMode == DayMode.normal;
+    final maxLevel = down && baseLevel > 1
+        ? baseLevel - 1
+        : up && group != AgeGroup.child
+        ? (baseLevel + 1).clamp(1, 3)
+        : baseLevel;
+    int more(int v) => up ? (v * 1.15).round().clamp(v + 1, v + 5) : v;
 
     bool allowed(Exercise e) =>
         e.minAge <= p.age &&
@@ -78,7 +87,12 @@ class PlanBuilder {
           seconds: e.seconds == null ? null : (e.seconds! > 15 ? 15 : e.seconds),
         );
       }
-      return PlannedExercise(e);
+      if (!up) return PlannedExercise(e);
+      return PlannedExercise(
+        e,
+        reps: e.reps == null ? null : more(e.reps!),
+        seconds: e.seconds == null ? null : more(e.seconds!),
+      );
     }
 
     final physioAreas = <BodyArea>{...p.physioAreas, for (final c in picked) ...c.suggestPhysio};
@@ -188,6 +202,9 @@ class PlanBuilder {
       if (safety.anyYes) safety.message,
       if (flare) 'Flare-up day: everything is gentle and low impact for 24 hours. Rest is fine too.',
       if (dayMode == DayMode.travel) 'Travel day: no equipment needed for 24 hours.',
+      if (up) 'Stepping up a little: your recent sessions felt easy. Rate each session so the app can keep adjusting.',
+      if (progress == Progress.easier && !easier)
+        'A bit easier this week: your last sessions felt too hard.',
       if (easier) 'Easier this week because of the pain you reported. It goes back up when the pain settles.',
       if (p.seatedOnly) 'Seated plan: every exercise is done sitting on a sturdy chair without wheels.',
       if (fallRisk) 'Balance training is in every session to help prevent falls. Keep a sturdy chair close by.',
