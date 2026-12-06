@@ -34,6 +34,11 @@ class TodayTab extends ConsumerWidget {
       (l) => l.date.year == now.year && l.date.month == now.month && l.date.day == now.day,
     );
     final scheme = Theme.of(context).colorScheme;
+    final cameraMoves = {
+      for (final d in plan.days)
+        for (final p in d.all)
+          if (p.exercise.formCheck != null) p.exercise.id: p.exercise,
+    }.values.toList();
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -62,6 +67,42 @@ class TodayTab extends ConsumerWidget {
             child: Card(
               color: plan.gentleOnly ? scheme.errorContainer : scheme.secondaryContainer,
               child: Padding(padding: const EdgeInsets.all(12), child: Text(note)),
+            ),
+          ),
+        if (cameraMoves.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.videocam, color: scheme.primary),
+                        const SizedBox(width: 8),
+                        Text('Camera form check', style: Theme.of(context).textTheme.titleMedium),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    const Text('Prop your phone up 2 to 3 metres away and the camera will count reps and check your form.'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final e in cameraMoves)
+                          ActionChip(
+                            avatar: const Icon(Icons.videocam_outlined, size: 18),
+                            label: Text(e.name),
+                            onPressed: () => context.push('/form-check/${e.id}'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         Padding(

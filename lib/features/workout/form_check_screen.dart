@@ -62,15 +62,22 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.nv21,
       );
-      await controller.initialize();
+      await controller.initialize().timeout(const Duration(seconds: 15));
       await controller.startImageStream(_onFrame);
       if (!mounted) return;
       setState(() => _camera = controller);
       _say(_rule.setupHint, force: true);
     } on CameraException catch (e) {
-      setState(() => _error = e.code == 'CameraAccessDenied'
-          ? 'Camera permission is off. Turn it on in your phone\'s Settings > Apps > AI Exercise.'
-          : 'Could not start the camera (${e.code}).');
+      if (!mounted) return;
+      setState(() => _error = e.code.contains('Denied') || e.code.contains('ermission')
+          ? 'Camera permission is off. Turn it on in your phone\'s Settings > Apps > AI Exercise > Permissions > Camera, then come back.'
+          : 'Could not start the camera.\n\nDetails: ${e.code} ${e.description ?? ''}');
+    } on TimeoutException {
+      if (!mounted) return;
+      setState(() => _error = 'The camera took too long to start. Close other camera apps and try again.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not start the camera.\n\nDetails: $e');
     }
   }
 
