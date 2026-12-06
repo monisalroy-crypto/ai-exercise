@@ -32,6 +32,7 @@ void feed(FormRule r, List<Skeleton> frames) {
 
 void main() {
   moreRules();
+  rules31();
   test('angle helper', () {
     expect(angleDeg(const Point(0, 0), const Point(1, 0), const Point(1, 1)), closeTo(90, 0.01));
     expect(angleDeg(const Point(0, 0), const Point(1, 0), const Point(2, 0)), closeTo(180, 0.01));
@@ -277,5 +278,85 @@ void moreRules() {
     ]) {
       expect(ruleFor(id), isNotNull, reason: id);
     }
+  });
+}
+
+void rules31() {
+  test('row counts pulls', () {
+    const sh = Point(100, 100), hip = Point(100, 250);
+    final out = sk({
+      Joint.leftShoulder: sh,
+      Joint.leftHip: hip,
+      Joint.leftElbow: const Point(170, 105),
+      Joint.leftWrist: const Point(240, 110),
+    });
+    final pulled = sk({
+      Joint.leftShoulder: sh,
+      Joint.leftHip: hip,
+      Joint.leftElbow: const Point(80, 170),
+      Joint.leftWrist: const Point(140, 140),
+    });
+    final r = ruleFor('row')!;
+    reps(r, [out, pulled, out, out], 2);
+    expect(r.reps, 2);
+    expect(r.score, 100);
+  });
+
+  test('jumping jacks count arms overhead', () {
+    Skeleton pose(bool up) => {
+      Joint.leftShoulder: const Point(80, 100),
+      Joint.rightShoulder: const Point(120, 100),
+      Joint.leftHip: const Point(85, 250),
+      Joint.rightHip: const Point(115, 250),
+      Joint.leftWrist: up ? const Point(60, 0) : const Point(75, 240),
+      Joint.rightWrist: up ? const Point(140, 0) : const Point(125, 240),
+    };
+    final r = ruleFor('jumping_jacks')!;
+    reps(r, [pose(false), pose(true), pose(false), pose(false)], 3);
+    expect(r.reps, 3);
+  });
+
+  test('calf raise counts heel lifts', () {
+    Skeleton pose(bool up) => sk({
+      Joint.leftHip: const Point(100, 200),
+      Joint.leftKnee: const Point(100, 300),
+      Joint.leftAnkle: Point(100, up ? 385 : 400),
+      Joint.leftHeel: Point(95, up ? 385 : 410),
+      Joint.leftFootIndex: const Point(140, 410),
+      Joint.leftShoulder: const Point(100, 60),
+    })..addAll({Joint.rightHeel: const Point(0, 0, 0.1), Joint.rightFootIndex: const Point(0, 0, 0.1)});
+    final r = ruleFor('calf_raise')!;
+    reps(r, [pose(false), pose(true), pose(false), pose(false)], 2);
+    expect(r.reps, 2);
+  });
+
+  test('stretch holds check position', () {
+    final ham = ruleFor('hamstring_stretch')! as HoldRule;
+    final upright = sk({
+      Joint.leftShoulder: const Point(100, 100),
+      Joint.leftHip: const Point(100, 250),
+      Joint.leftKnee: const Point(200, 250),
+      Joint.leftAnkle: const Point(300, 250),
+    });
+    final leaning = sk({
+      Joint.leftShoulder: const Point(200, 180),
+      Joint.leftHip: const Point(100, 250),
+      Joint.leftKnee: const Point(200, 250),
+      Joint.leftAnkle: const Point(300, 250),
+    });
+    expect(ham.update(upright).cue, 'Lean forward from your hips');
+    expect(ham.update(leaning).cue, isNull);
+
+    final calf = ruleFor('calf_stretch')! as HoldRule;
+    final split = {
+      Joint.leftHip: const Point(100, 200),
+      Joint.leftKnee: const Point(140, 300),
+      Joint.leftAnkle: const Point(120, 400),
+      Joint.rightHip: const Point(100, 200),
+      Joint.rightKnee: const Point(60, 300),
+      Joint.rightAnkle: const Point(20, 400),
+      Joint.leftShoulder: const Point(120, 60),
+    };
+    expect(calf.update(split).cue, isNull);
   });
 }

@@ -18,6 +18,10 @@ enum Joint {
   rightKnee,
   leftAnkle,
   rightAnkle,
+  leftHeel,
+  rightHeel,
+  leftFootIndex,
+  rightFootIndex,
 }
 
 class Point {
@@ -618,6 +622,189 @@ class HipHingeRule extends FormRule {
   }
 }
 
+/// Wall push-up: a shorter elbow bend than a floor push-up.
+class WallPushUpRule extends PushUpRule {
+  @override
+  String get id => 'wall_pushup';
+  @override
+  String get setupHint => 'Stand side-on to the camera, with the wall to one side of the picture.';
+  @override
+  double get downBelow => 110;
+  @override
+  double get upAbove => 150;
+  @override
+  double get shallowThreshold => 135;
+  @override
+  String? get shallowCue => 'Bring your chest closer to the wall';
+}
+
+/// Rows (band, dumbbell or seated squeeze): the arm pulls in from straight to bent.
+class RowRule extends FormRule {
+  @override
+  String get id => 'row';
+  @override
+  String get setupHint => 'Stand or sit side-on to the camera.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.elbow, j.wrist];
+  @override
+  double measure(Skeleton s, SideJoints j) => angleDeg(s[j.shoulder]!, s[j.elbow]!, s[j.wrist]!);
+  @override
+  double get downBelow => 105;
+  @override
+  double get upAbove => 150;
+  @override
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) {
+    final hip = s[j.hip];
+    // Judge the current frame only once the elbow is really bent.
+    if (measure(s, j) < downBelow && hip != null && hip.likelihood >= 0.5) {
+      // Elbow should come back level with the body, not stay out in front.
+      final reach = (s[j.elbow]!.x - s[j.shoulder]!.x).abs();
+      final torso = (hip.y - s[j.shoulder]!.y).abs();
+      if (torso > 0 && reach > torso * 0.45 && fromVerticalDeg(hip, s[j.shoulder]!) < 30) {
+        return 'Pull your elbow back past your side';
+      }
+    }
+    return null;
+  }
+}
+
+/// Jumping jacks, facing the camera: counts each time the arms go overhead.
+class JumpingJackRule extends FormRule {
+  @override
+  String get id => 'jumping_jacks';
+  @override
+  String get setupHint => 'Face the camera, 2 to 3 metres away, whole body in view.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [
+    Joint.leftShoulder,
+    Joint.rightShoulder,
+    Joint.leftWrist,
+    Joint.rightWrist,
+    Joint.leftHip,
+    Joint.rightHip,
+  ];
+  // 180 minus the average arm-to-body angle: arms down about 170, overhead about 20.
+  @override
+  double measure(Skeleton s, SideJoints j) {
+    final l = angleDeg(s[Joint.leftHip]!, s[Joint.leftShoulder]!, s[Joint.leftWrist]!);
+    final r = angleDeg(s[Joint.rightHip]!, s[Joint.rightShoulder]!, s[Joint.rightWrist]!);
+    return 180 - (l + r) / 2;
+  }
+
+  @override
+  double get downBelow => 50;
+  @override
+  double get upAbove => 140;
+  @override
+  double get shallowThreshold => 90;
+  @override
+  String? get shallowCue => 'Arms all the way up overhead';
+  @override
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) => null;
+}
+
+/// Calf raise, side-on: the heel lifts so the foot tilts up from flat.
+class CalfRaiseRule extends FormRule {
+  @override
+  String get id => 'calf_raise';
+  @override
+  String get setupHint => 'Stand side-on to the camera with your feet clearly in view. Hold a wall or chair.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.knee, j.ankle, _heel(j), _toe(j)];
+  // Foot angle from vertical: flat about 90, up on the toes about 60.
+  @override
+  double measure(Skeleton s, SideJoints j) => fromVerticalDeg(s[_heel(j)]!, s[_toe(j)]!);
+  @override
+  double get downBelow => 72;
+  @override
+  double get upAbove => 82;
+  @override
+  String? check(Skeleton s, SideJoints j, {required bool atBottom, required double angle}) {
+    final hip = s[j.hip];
+    if (hip != null && hip.likelihood >= 0.5 && angleDeg(hip, s[j.knee]!, s[j.ankle]!) < 155) {
+      return 'Keep your knees straight';
+    }
+    return null;
+  }
+}
+
+Joint _heel(SideJoints j) => j.ankle == Joint.leftAnkle ? Joint.leftHeel : Joint.rightHeel;
+Joint _toe(SideJoints j) => j.ankle == Joint.leftAnkle ? Joint.leftFootIndex : Joint.rightFootIndex;
+
+/// Seated hamstring stretch: legs straight, leaning forward from the hips.
+class HamstringStretchRule extends HoldRule {
+  @override
+  String get id => 'hamstring_stretch';
+  @override
+  String get setupHint => 'Sit side-on to the camera, phone at floor level.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.hip, j.knee, j.ankle];
+  @override
+  String? holdFault(Skeleton s, SideJoints j) {
+    if (angleDeg(s[j.hip]!, s[j.knee]!, s[j.ankle]!) < 150) return 'Straighten your legs, a soft knee is fine';
+    if (angleDeg(s[j.shoulder]!, s[j.hip]!, s[j.knee]!) > 80) return 'Lean forward from your hips';
+    return null;
+  }
+}
+
+/// Child's pose: sitting back on the heels with the chest down.
+class ChildsPoseRule extends HoldRule {
+  @override
+  String get id => 'childs_pose';
+  @override
+  String get setupHint => 'Kneel side-on to the camera, phone at floor level.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.hip, j.knee, j.ankle];
+  @override
+  String? holdFault(Skeleton s, SideJoints j) {
+    if (angleDeg(s[j.hip]!, s[j.knee]!, s[j.ankle]!) > 70) return 'Sit back towards your heels';
+    if (angleDeg(s[j.shoulder]!, s[j.hip]!, s[j.knee]!) > 75) return 'Let your chest sink towards the floor';
+    return null;
+  }
+}
+
+/// Wall calf stretch: back leg straight, front knee bent.
+class CalfStretchRule extends HoldRule {
+  @override
+  String get id => 'calf_stretch';
+  @override
+  String get setupHint => 'Stand side-on to the camera, hands on a wall.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [
+    Joint.leftHip,
+    Joint.leftKnee,
+    Joint.leftAnkle,
+    Joint.rightHip,
+    Joint.rightKnee,
+    Joint.rightAnkle,
+  ];
+  @override
+  String? holdFault(Skeleton s, SideJoints j) {
+    final l = angleDeg(s[Joint.leftHip]!, s[Joint.leftKnee]!, s[Joint.leftAnkle]!);
+    final r = angleDeg(s[Joint.rightHip]!, s[Joint.rightKnee]!, s[Joint.rightAnkle]!);
+    final straight = math.max(l, r), bent = math.min(l, r);
+    final apart = (s[Joint.leftAnkle]!.x - s[Joint.rightAnkle]!.x).abs();
+    final leg = (s[Joint.leftAnkle]!.y - s[Joint.leftHip]!.y).abs();
+    if (apart < leg * 0.3) return 'Step one foot back';
+    if (straight < 165) return 'Straighten your back leg, heel down';
+    if (bent > 165) return 'Bend your front knee a little';
+    return null;
+  }
+}
+
+/// Knee to chest, lying on the back: one knee hugged in.
+class KneeToChestRule extends HoldRule {
+  @override
+  String get id => 'knee_to_chest';
+  @override
+  String get setupHint => 'Lie side-on to the camera, phone at floor level.';
+  @override
+  List<Joint> requiredJoints(SideJoints j) => [j.shoulder, j.hip, j.knee];
+  @override
+  String? holdFault(Skeleton s, SideJoints j) =>
+      _minHipAngle(s, j) > 75 ? 'Gently draw your knee closer to your chest' : null;
+}
+
 FormRule? ruleFor(String id) => switch (id) {
   'squat' => SquatRule(),
   'sit_to_stand' => SitToStandRule(),
@@ -636,5 +823,13 @@ FormRule? ruleFor(String id) => switch (id) {
   'straight_leg_raise' => StraightLegRaiseRule(),
   'heel_slide' => HeelSlideRule(),
   'hip_hinge' => HipHingeRule(),
+  'wall_pushup' => WallPushUpRule(),
+  'row' => RowRule(),
+  'jumping_jacks' => JumpingJackRule(),
+  'calf_raise' => CalfRaiseRule(),
+  'hamstring_stretch' => HamstringStretchRule(),
+  'childs_pose' => ChildsPoseRule(),
+  'calf_stretch' => CalfStretchRule(),
+  'knee_to_chest' => KneeToChestRule(),
   _ => null,
 };

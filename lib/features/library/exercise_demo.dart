@@ -93,6 +93,86 @@ final Map<String, List<DemoPose>> _demos = {
       'an': Offset(0.50, 0.90),
     },
   ],
+  'band_row': [
+    _with(_stand, const {'el': Offset(0.63, 0.30), 'wr': Offset(0.76, 0.31)}),
+    _with(_stand, const {'el': Offset(0.38, 0.35), 'wr': Offset(0.50, 0.32)}),
+  ],
+  'db_row': [
+    const {
+      'head': Offset(0.74, 0.37),
+      'sh': Offset(0.64, 0.42),
+      'el': Offset(0.64, 0.56),
+      'wr': Offset(0.64, 0.70),
+      'hip': Offset(0.40, 0.52),
+      'kn': Offset(0.46, 0.71),
+      'an': Offset(0.44, 0.90),
+    },
+    const {
+      'head': Offset(0.74, 0.37),
+      'sh': Offset(0.64, 0.42),
+      'el': Offset(0.52, 0.34),
+      'wr': Offset(0.56, 0.48),
+      'hip': Offset(0.40, 0.52),
+      'kn': Offset(0.46, 0.71),
+      'an': Offset(0.44, 0.90),
+    },
+  ],
+  'jumping_jacks': [
+    _with(_stand, const {'el2': Offset(0.50, 0.40), 'wr2': Offset(0.50, 0.53)}),
+    {
+      for (final e in _with(_stand, const {
+        'el': Offset(0.58, 0.16),
+        'wr': Offset(0.61, 0.06),
+        'el2': Offset(0.42, 0.16),
+        'wr2': Offset(0.39, 0.06),
+      }).entries)
+        e.key: e.value.translate(0, -0.02),
+    },
+  ],
+  'hamstring_stretch': [
+    const {
+      'head': Offset(0.27, 0.56),
+      'sh': Offset(0.28, 0.69),
+      'el': Offset(0.36, 0.78),
+      'wr': Offset(0.46, 0.83),
+      'hip': Offset(0.30, 0.87),
+      'kn': Offset(0.50, 0.87),
+      'an': Offset(0.70, 0.87),
+    },
+    const {
+      'head': Offset(0.47, 0.70),
+      'sh': Offset(0.39, 0.74),
+      'el': Offset(0.52, 0.80),
+      'wr': Offset(0.64, 0.84),
+      'hip': Offset(0.30, 0.87),
+      'kn': Offset(0.50, 0.87),
+      'an': Offset(0.70, 0.87),
+    },
+  ],
+  'calf_stretch': [
+    const {
+      'head': Offset(0.58, 0.14),
+      'sh': Offset(0.56, 0.27),
+      'el': Offset(0.67, 0.27),
+      'wr': Offset(0.80, 0.26),
+      'hip': Offset(0.50, 0.53),
+      'kn': Offset(0.60, 0.70),
+      'an': Offset(0.58, 0.90),
+      'kn2': Offset(0.40, 0.71),
+      'an2': Offset(0.30, 0.90),
+    },
+    const {
+      'head': Offset(0.63, 0.16),
+      'sh': Offset(0.60, 0.29),
+      'el': Offset(0.70, 0.31),
+      'wr': Offset(0.80, 0.27),
+      'hip': Offset(0.52, 0.54),
+      'kn': Offset(0.64, 0.69),
+      'an': Offset(0.58, 0.90),
+      'kn2': Offset(0.41, 0.72),
+      'an2': Offset(0.30, 0.90),
+    },
+  ],
   // ---------- Seated ----------
   'seated_march': [
     _with(_seated, const {
@@ -416,6 +496,7 @@ const _aliases = {'goblet_squat': 'squat', 'step_up': 'march', 'heel_toe_walk': 
 const _props = {
   'wall_pushup': 'wall',
   'wall_sit': 'wallLeft',
+  'calf_stretch': 'wall',
   'sit_to_stand': 'chair',
   'seated_march': 'chair',
   'seated_knee_extension': 'chair',

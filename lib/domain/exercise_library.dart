@@ -15,6 +15,7 @@ const exerciseLibrary = <Exercise>[
     ],
     reps: 10,
     harderId: 'knee_pushup',
+    formCheck: 'wall_pushup',
   ),
   Exercise(
     id: 'knee_pushup',
@@ -158,6 +159,7 @@ const exerciseLibrary = <Exercise>[
     steps: ['Stand holding a chair or wall for balance.', 'Rise up onto your toes, pause, then lower slowly.'],
     reps: 12,
     areas: {BodyArea.ankle},
+    formCheck: 'calf_raise',
   ),
   Exercise(
     id: 'band_row',
@@ -171,6 +173,7 @@ const exerciseLibrary = <Exercise>[
     reps: 12,
     equipment: Equipment.resistanceBand,
     minAge: 10,
+    formCheck: 'row',
   ),
   Exercise(
     id: 'db_shoulder_press',
@@ -234,6 +237,7 @@ const exerciseLibrary = <Exercise>[
     level: 2,
     equipment: Equipment.dumbbells,
     minAge: 12,
+    formCheck: 'row',
   ),
   Exercise(
     id: 'step_up',
@@ -317,6 +321,7 @@ const exerciseLibrary = <Exercise>[
     level: 2,
     traits: {Trait.highImpact, Trait.overhead, Trait.highIntensity},
     minAge: 6,
+    formCheck: 'jumping_jacks',
   ),
   Exercise(
     id: 'high_knees',
@@ -453,6 +458,7 @@ const exerciseLibrary = <Exercise>[
     seconds: 20,
     traits: {Trait.lyingOnBack, Trait.floorWork, Trait.spinalFlexion},
     areas: {BodyArea.lowerBack, BodyArea.hip},
+    formCheck: 'knee_to_chest',
   ),
   Exercise(
     id: 'pendulum',
@@ -562,6 +568,7 @@ const exerciseLibrary = <Exercise>[
     seconds: 30,
     areas: {BodyArea.hip, BodyArea.knee},
     seated: true,
+    formCheck: 'hamstring_stretch',
   ),
   Exercise(
     id: 'hip_flexor_stretch',
@@ -593,6 +600,7 @@ const exerciseLibrary = <Exercise>[
     seconds: 30,
     traits: {Trait.floorWork, Trait.spinalFlexion, Trait.deepKneeBend},
     areas: {BodyArea.lowerBack},
+    formCheck: 'childs_pose',
   ),
   Exercise(
     id: 'calf_stretch',
@@ -604,6 +612,7 @@ const exerciseLibrary = <Exercise>[
     ],
     seconds: 30,
     areas: {BodyArea.ankle},
+    formCheck: 'calf_stretch',
   ),
 
   // ---------- Seated (chair) versions ----------
@@ -679,6 +688,7 @@ const exerciseLibrary = <Exercise>[
     ],
     reps: 12,
     seated: true,
+    formCheck: 'row',
   ),
   Exercise(
     id: 'seated_twist',
