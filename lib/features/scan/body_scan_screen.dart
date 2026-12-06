@@ -27,6 +27,7 @@ class BodyScanScreen extends ConsumerStatefulWidget {
 class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
   _Step _step = _Step.intro;
   bool _keepPhotos = true;
+  bool _showGhost = true;
   bool _useFront = true;
   CameraController? _camera;
   String? _error;
@@ -35,6 +36,14 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
   final _detector = PoseDetector(
     options: PoseDetectorOptions(model: PoseDetectionModel.accurate, mode: PoseDetectionMode.single),
   );
+
+  /// Last scan's photo for this step, if one was kept.
+  String? get _ghostPath {
+    final scans = [...ref.read(bodyScanProvider)]..sort((a, b) => a.date.compareTo(b.date));
+    final last = scans.lastOrNull;
+    final p = _step == _Step.front ? last?.frontPhoto : _step == _Step.side ? last?.sidePhoto : null;
+    return p != null && File(p).existsSync() ? p : null;
+  }
 
   ({double ratio, double shoulderTilt, double hipTilt})? _front;
   double? _side;
@@ -261,6 +270,23 @@ class _BodyScanScreenState extends ConsumerState<BodyScanScreen> {
                   alignment: Alignment.center,
                   children: [
                     AspectRatio(aspectRatio: 1 / cam.value.aspectRatio, child: CameraPreview(cam)),
+                    // Faint copy of last time's photo, so the new one lines up for a fair comparison.
+                    if (_showGhost && _ghostPath != null)
+                      IgnorePointer(
+                        child: AspectRatio(
+                          aspectRatio: 1 / cam.value.aspectRatio,
+                          child: Opacity(opacity: 0.3, child: Image.file(File(_ghostPath!), fit: BoxFit.cover)),
+                        ),
+                      ),
+                    if (_ghostPath != null)
+                      Positioned(
+                        bottom: 8,
+                        child: FilterChip(
+                          label: const Text('Line up with last photo'),
+                          selected: _showGhost,
+                          onSelected: (v) => setState(() => _showGhost = v),
+                        ),
+                      ),
                     if (_countdown > 0)
                       Text(
                         '$_countdown',

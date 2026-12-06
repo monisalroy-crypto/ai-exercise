@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../state/providers.dart';
 import '../../state/reminder_sync.dart';
 import '../food/food_tab.dart';
+import '../help/help.dart';
 import '../food/kid_food_tab.dart';
 import '../safety/safety_widgets.dart';
 import '../progress/progress_tab.dart';
@@ -44,6 +45,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       appBar: AppBar(
         title: Text(_titles[_index]),
         actions: [
+          IconButton(
+            tooltip: 'How this screen works',
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => showTabHelp(context, _index),
+          ),
           IconButton(
             tooltip: 'Stop and get help',
             icon: Icon(Icons.health_and_safety_outlined, color: Theme.of(context).colorScheme.error),

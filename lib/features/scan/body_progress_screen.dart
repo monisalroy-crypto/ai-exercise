@@ -1,13 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise_library.dart';
-import '../../pose/body_scan.dart';
 import '../../state/providers.dart';
+import 'photo_compare.dart';
 
 /// Latest scan findings and a before/after comparison with the first scan.
 class BodyProgressScreen extends ConsumerWidget {
@@ -37,14 +35,10 @@ class BodyProgressScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               children: [
                 if (scans.length >= 2) ...[
-                  Text('Before and after', style: text.titleLarge),
-                  Text('${fmt.format(scans.first.date)} to ${fmt.format(scans.last.date)}'),
+                  Text('Compare your photos', style: text.titleLarge),
                   const SizedBox(height: 8),
-                  _PhotoPair(first: scans.first, latest: scans.last),
-                  const SizedBox(height: 8),
-                  for (final line in compareScans(scans.first, scans.last))
-                    ListTile(dense: true, leading: const Icon(Icons.trending_flat), title: Text(line)),
-                  const Divider(),
+                  PhotoCompare(scans: scans),
+                  const Divider(height: 32),
                 ] else
                   const Card(
                     child: Padding(
@@ -94,38 +88,4 @@ class BodyProgressScreen extends ConsumerWidget {
             ),
     );
   }
-}
-
-class _PhotoPair extends StatelessWidget {
-  const _PhotoPair({required this.first, required this.latest});
-  final BodyScanResult first;
-  final BodyScanResult latest;
-
-  Widget _photo(String? path, String label) => Expanded(
-    child: Column(
-      children: [
-        AspectRatio(
-          aspectRatio: 3 / 4,
-          child: path != null && File(path).existsSync()
-              ? ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(path), fit: BoxFit.cover))
-              : Container(
-                  decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(12)),
-                  alignment: Alignment.center,
-                  child: const Text('No photo kept', textAlign: TextAlign.center),
-                ),
-        ),
-        const SizedBox(height: 4),
-        Text(label),
-      ],
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => Column(
-    spacing: 8,
-    children: [
-      Row(spacing: 8, children: [_photo(first.frontPhoto, 'Before (front)'), _photo(latest.frontPhoto, 'Now (front)')]),
-      Row(spacing: 8, children: [_photo(first.sidePhoto, 'Before (side)'), _photo(latest.sidePhoto, 'Now (side)')]),
-    ],
-  );
 }
