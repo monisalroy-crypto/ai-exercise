@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/exercise_library.dart';
 import '../../domain/models.dart';
 import '../onboarding/labels.dart';
+import 'exercise_demo.dart';
 
 class ExerciseDetailScreen extends StatelessWidget {
   const ExerciseDetailScreen({super.key, required this.exercise});
@@ -20,6 +21,12 @@ class ExerciseDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (hasDemo(e.id)) ...[
+            ExerciseDemo(exerciseId: e.id),
+            const SizedBox(height: 4),
+            Text('Tap the demo to pause', style: text.bodySmall, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+          ],
           Wrap(
             spacing: 8,
             children: [

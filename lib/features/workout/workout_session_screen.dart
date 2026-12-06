@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
 import '../../state/providers.dart';
+import '../library/exercise_demo.dart';
 
 /// Steps through today's exercises one at a time and logs the session.
 class WorkoutSessionScreen extends ConsumerStatefulWidget {
@@ -116,6 +117,10 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                   Text(e.name, style: text.headlineMedium),
                   Text(item.dose, style: text.titleMedium),
                   const SizedBox(height: 12),
+                  if (hasDemo(e.id)) ...[
+                    ExerciseDemo(key: ValueKey(e.id), exerciseId: e.id, height: 200),
+                    const SizedBox(height: 12),
+                  ],
                   for (final s in e.steps)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
