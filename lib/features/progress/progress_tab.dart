@@ -45,6 +45,16 @@ class ProgressTab extends ConsumerWidget {
             onTap: () => context.push('/history'),
           ),
         ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
+            leading: const Icon(Icons.summarize_outlined),
+            title: const Text('Weekly and monthly reports'),
+            subtitle: const Text('Including a PDF for your doctor or physio'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/reports'),
+          ),
+        ),
         if ((profile?.age ?? 0) >= 18 && !(profile?.noNumbers ?? false))
           Card(
             child: ListTile(

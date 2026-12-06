@@ -1,0 +1,99 @@
+import 'dart:typed_data';
+
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import '../../domain/conditions.dart';
+import '../../domain/exercise_library.dart';
+import '../../domain/models.dart';
+import '../../domain/report.dart';
+import '../../domain/safety.dart';
+
+/// One-page summary to show a doctor or physiotherapist. Built on the phone.
+Future<Uint8List> buildPdfReport(Profile p, PeriodReport r) async {
+  final fmt = DateFormat('d MMM yyyy');
+  final doc = pw.Document(title: 'Activity summary for ${p.name}', author: 'AI Exercise');
+  final conditions = [
+    ...p.conditionIds.map((id) => conditionById(id)?.label).whereType<String>(),
+    ...p.customConditions,
+  ];
+  final pains = [...r.pains]..sort((a, b) => b.date.compareTo(a.date));
+
+  pw.Widget row(String a, String b) => pw.Padding(
+    padding: const pw.EdgeInsets.symmetric(vertical: 2),
+    child: pw.Row(children: [
+      pw.SizedBox(width: 170, child: pw.Text(a, style: const pw.TextStyle(color: PdfColors.grey700))),
+      pw.Expanded(child: pw.Text(b)),
+    ]),
+  );
+  pw.Widget heading(String t) => pw.Padding(
+    padding: const pw.EdgeInsets.only(top: 12, bottom: 4),
+    child: pw.Text(t, style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+  );
+
+  doc.addPage(
+    pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(36),
+      build: (_) => pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text('Activity summary', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+          pw.Text('${p.name}, age ${p.age}   |   ${fmt.format(r.from)} to ${fmt.format(r.to.subtract(const Duration(days: 1)))}'),
+          heading('Activity'),
+          row('Workout days', '${r.sessions} of ${r.planned} planned (${r.adherence}%)'),
+          row('Active minutes', '${r.activeMinutes}'),
+          row('Strength days', '${r.strengthDays}'),
+          if (r.avgRpe != null) row('Average effort (1-5)', r.avgRpe!.toStringAsFixed(1)),
+          heading('Physiotherapy exercises completed'),
+          if (r.physioDone.isEmpty)
+            pw.Text('None in this period.')
+          else
+            for (final e in r.physioDone.entries)
+              row(exercisesById[e.key]?.name ?? e.key, '${e.value} ${e.value == 1 ? 'session' : 'sessions'}'),
+          heading('Pain check-ins (0-10)'),
+          if (pains.isEmpty)
+            pw.Text('No pain reported.')
+          else ...[
+            row('Average', r.avgPain!.toStringAsFixed(1)),
+            if (r.painTrend != null) row('Trend', r.painTrend!),
+            for (final pc in pains.take(10))
+              row(fmt.format(pc.date), '${pc.level}/10${pc.kind == PainKind.sharp ? ' (sharp)' : ''}'
+                  '${pc.worseNextMorning ? ', worse next morning' : ''}'),
+          ],
+          if (p.pausedExercises.isNotEmpty) ...[
+            heading('Exercises paused after sharp pain'),
+            pw.Text(p.pausedExercises.map((id) => exercisesById[id]?.name ?? id).join(', ')),
+          ],
+          if (r.moods.isNotEmpty) ...[
+            heading('Mood before sessions'),
+            pw.Text([
+              for (final m in Mood.values)
+                if (r.moods[m] case final n?) '${_moodLabel(m)}: $n',
+            ].join('   ')),
+          ],
+          if (conditions.isNotEmpty) ...[
+            heading('Conditions entered by the user'),
+            pw.Text(conditions.join(', ')),
+          ],
+          pw.Spacer(),
+          pw.Divider(color: PdfColors.grey400),
+          pw.Text(
+            'Self-reported data from a wellness app. Not a medical record or diagnosis. '
+            'Generated ${fmt.format(DateTime.now())}.',
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+          ),
+        ],
+      ),
+    ),
+  );
+  return doc.save();
+}
+
+String _moodLabel(Mood m) => switch (m) {
+  Mood.great => 'Great',
+  Mood.okay => 'Okay',
+  Mood.low => 'Low energy',
+  Mood.veryLow => 'Really down',
+};

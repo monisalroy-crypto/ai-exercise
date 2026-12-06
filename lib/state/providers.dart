@@ -323,17 +323,27 @@ class MoodNotifier extends Notifier<List<Mood>> {
   String? get _pid => ref.watch(activeProfileProvider)?.id;
   String get _key => 'mood:$_pid';
 
+  /// Stored as "mood|date"; older entries have no date.
+  List<String> get _raw => (ref.read(storageProvider).read<List<dynamic>>(_key) ?? const []).cast<String>();
+
   @override
   List<Mood> build() {
     if (_pid == null) return const [];
-    final raw = ref.read(storageProvider).read<List<dynamic>>(_key) ?? const [];
-    return raw.map((e) => Mood.values.byName(e as String)).toList();
+    return _raw.map((e) => Mood.values.byName(e.split('|').first)).toList();
   }
 
+  /// Dated mood check-ins, for reports.
+  List<(DateTime, Mood)> get dated => [
+    for (final e in _raw)
+      if (e.split('|') case [final m, final d] when DateTime.tryParse(d) != null)
+        (DateTime.parse(d), Mood.values.byName(m)),
+  ];
+
   Future<void> add(Mood m) async {
-    final next = [...state, m];
-    state = next.length > 30 ? next.sublist(next.length - 30) : next;
-    await ref.read(storageProvider).write(_key, state.map((e) => e.name).toList());
+    var next = [..._raw, '${m.name}|${DateTime.now().toIso8601String()}'];
+    if (next.length > 120) next = next.sublist(next.length - 120);
+    await ref.read(storageProvider).write(_key, next);
+    state = next.map((e) => Mood.values.byName(e.split('|').first)).toList();
   }
 }
 
