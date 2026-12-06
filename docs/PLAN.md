@@ -126,6 +126,14 @@ can't load into the wrong profile; sessions saved to Health Connect by type; cal
 7. **Later:** sleep, heart-rate zones and HRV once watch data is tested; food photo when kaggle.com and
    fdc.nal.usda.gov are allowed.
 
+**Status (6 December 2026):** items 1 to 6 are built, except the signing key switch (ready; the user postponed it).
+Shipped: backup/restore, PIN, encrypted photos, deletion; pause/resume, history, personal bests, progression, effort
+rating; text size, contrast, read aloud; weekly/monthly reports and doctor/physio PDF; symptom patterns, real-life
+wins, "weeks on goal"; daily readiness check; muscle map; physio mode (own programme, rehab goal, measurements);
+15 more demos; Indian food library (239 foods from Katori CC BY 4.0 and IFCT 2017); family team challenges via shared
+codes; camera check now covers 20 exercises (audit target 30 to 50, so more to add). Still to do from the list:
+hands-free voice commands, barcode, meal planning and grocery lists, tempo and range-of-motion feedback.
+
 ### Phase 2: smarter coaching and family health
 - **Shipped so far:** Health Connect link (opt-in, one profile per phone): steps today, resting heart rate and watch workouts
   count toward streaks and the weekly WHO guideline meter; app sessions are saved to Health Connect.
