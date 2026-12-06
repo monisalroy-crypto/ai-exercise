@@ -38,6 +38,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Weeks on goal'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Add a win'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Add a win'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add a win'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Carried the shopping easily'));

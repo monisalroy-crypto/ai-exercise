@@ -9,6 +9,7 @@ import '../../domain/insights.dart';
 import '../../domain/models.dart';
 import '../../domain/streaks.dart';
 import '../../state/providers.dart';
+import 'muscle_map.dart';
 
 class ProgressTab extends ConsumerWidget {
   const ProgressTab({super.key});
@@ -56,6 +57,7 @@ class ProgressTab extends ConsumerWidget {
           ),
         ),
         if (profile != null) _GuidelineCard(age: profile.age, all: all),
+        const MuscleMapCard(),
         if (insights.isNotEmpty)
           Card(
             margin: const EdgeInsets.only(top: 12),
