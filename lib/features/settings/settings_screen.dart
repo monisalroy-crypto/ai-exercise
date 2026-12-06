@@ -73,10 +73,23 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
+          ListTile(
+            title: const Text('Text size'),
+            subtitle: Slider(
+              value: settings.textScale,
+              min: 1.0,
+              max: 2.0,
+              divisions: 5,
+              label: '${(settings.textScale * 100).round()}%',
+              onChanged: (v) => notifier.update(settings.copyWith(textScale: v)),
+            ),
+            trailing: Text('${(settings.textScale * 100).round()}%'),
+          ),
           SwitchListTile(
-            title: const Text('Large text'),
-            value: settings.largeText,
-            onChanged: (v) => notifier.update(settings.copyWith(largeText: v)),
+            title: const Text('High contrast'),
+            subtitle: const Text('Stronger colours and edges, easier to see.'),
+            value: settings.highContrast,
+            onChanged: (v) => notifier.update(settings.copyWith(highContrast: v)),
           ),
           SwitchListTile(
             title: const Text('Read exercises aloud'),

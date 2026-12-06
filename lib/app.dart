@@ -75,8 +75,8 @@ class AiExerciseApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'AI Exercise',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: buildTheme(Brightness.light, highContrast: settings.highContrast),
+      darkTheme: buildTheme(Brightness.dark, highContrast: settings.highContrast),
       themeMode: switch (settings.darkMode) {
         null => ThemeMode.system,
         true => ThemeMode.dark,
@@ -84,12 +84,13 @@ class AiExerciseApp extends ConsumerWidget {
       },
       routerConfig: router,
       builder: (context, child) {
-        // Simple mode (chosen at setup, and always on for children) uses large text too.
+        // Text size from Settings; simple mode (and children) get at least 1.3x.
         final simple = ref.watch(activeProfileProvider)?.simpleMode ?? false;
-        if (!settings.largeText && !simple) return child!;
+        final minScale = [settings.textScale, if (simple) 1.3].reduce((a, b) => a > b ? a : b);
+        if (minScale <= 1.0) return child!;
         final mq = MediaQuery.of(context);
         return MediaQuery(
-          data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1.3)),
+          data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: minScale)),
           child: child!,
         );
       },

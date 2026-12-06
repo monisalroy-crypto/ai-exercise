@@ -67,6 +67,22 @@ class ExerciseDetailScreen extends ConsumerWidget {
               leading: CircleAvatar(child: Text('${i + 1}')),
               title: Text(step),
             ),
+          if (noCamera || e.formCheck == null) ...[
+            const SizedBox(height: 8),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Checking yourself without the camera', style: text.titleSmall),
+                    const SizedBox(height: 4),
+                    for (final tip in selfCheckTips(e.category)) Text('• $tip'),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           const Card(
             child: Padding(
@@ -130,3 +146,20 @@ class ExerciseDetailScreen extends ConsumerWidget {
     );
   }
 }
+
+/// Simple ways to check form without the camera.
+List<String> selfCheckTips(ExerciseCategory c) => [
+  'Count each rep out loud. If you lose count, that set is done.',
+  'Do it side-on to a mirror or window reflection the first few times.',
+  ...switch (c) {
+    ExerciseCategory.strength => [
+      'Move slowly: about 2 seconds down and 2 seconds up.',
+      'You should be able to talk. If you hold your breath, make it easier.',
+    ],
+    ExerciseCategory.cardio => ['You should be a little out of breath but still able to say a sentence.'],
+    ExerciseCategory.balance => ['Keep a chair or wall within reach. Fix your eyes on one spot.'],
+    ExerciseCategory.physio || ExerciseCategory.mobility => [
+      'Move only in a pain-free range. Mild stretch is fine; sharp pain is not.',
+    ],
+  },
+];

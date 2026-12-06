@@ -186,6 +186,8 @@ class Settings {
     this.healthProfileId,
     this.readAloud = false,
     this.fullMacros = false,
+    this.textScale = 1.0,
+    this.highContrast = false,
   });
   final bool noCamera;
   final bool? darkMode; // null = follow the phone
@@ -203,6 +205,12 @@ class Settings {
   /// Food: show carbs, fat, fibre and sugar too (simple view shows calories, protein and water).
   final bool fullMacros;
 
+  /// Text size multiplier, 1.0 to 2.0.
+  final double textScale;
+
+  /// Stronger colours and edges for low vision.
+  final bool highContrast;
+
   /// Minutes after midnight for the daily reminder; null = the person's usual time.
   final int? reminderMinutes;
 
@@ -216,6 +224,8 @@ class Settings {
     String? Function()? healthProfileId,
     bool? readAloud,
     bool? fullMacros,
+    double? textScale,
+    bool? highContrast,
   }) => Settings(
     darkMode: darkMode != null ? darkMode() : this.darkMode,
     largeText: largeText ?? this.largeText,
@@ -226,6 +236,8 @@ class Settings {
     healthProfileId: healthProfileId != null ? healthProfileId() : this.healthProfileId,
     readAloud: readAloud ?? this.readAloud,
     fullMacros: fullMacros ?? this.fullMacros,
+    textScale: textScale ?? this.textScale,
+    highContrast: highContrast ?? this.highContrast,
   );
 }
 
@@ -243,6 +255,8 @@ class SettingsNotifier extends Notifier<Settings> {
       healthProfileId: s.read<String>('healthProfileId'),
       readAloud: s.read<bool>('readAloud') ?? false,
       fullMacros: s.read<bool>('fullMacros') ?? false,
+      textScale: s.read<double>('textScale') ?? ((s.read<bool>('largeText') ?? false) ? 1.3 : 1.0),
+      highContrast: s.read<bool>('highContrast') ?? false,
     );
   }
 
@@ -258,6 +272,8 @@ class SettingsNotifier extends Notifier<Settings> {
     await s.write('healthProfileId', next.healthProfileId);
     await s.write('readAloud', next.readAloud);
     await s.write('fullMacros', next.fullMacros);
+    await s.write('textScale', next.textScale);
+    await s.write('highContrast', next.highContrast);
   }
 }
 

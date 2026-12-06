@@ -57,9 +57,7 @@ class TodayTab extends ConsumerWidget {
     final today = plan.forWeekday(now.weekday);
     final streak = currentStreak(logs, now: now);
     final week = workoutsThisWeek(logs, now: now);
-    final doneToday = logs.any(
-      (l) => l.date.year == now.year && l.date.month == now.month && l.date.day == now.day,
-    );
+    final doneToday = logs.any((l) => l.date.year == now.year && l.date.month == now.month && l.date.day == now.day);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final scans = ref.watch(bodyScanProvider);
@@ -74,25 +72,38 @@ class TodayTab extends ConsumerWidget {
     final noCamera = ref.watch(settingsProvider).noCamera;
     final pains = [...ref.watch(painProvider)]..sort((a, b) => a.date.compareTo(b.date));
     final lastPain = pains.lastOrNull;
-    final askMorning = lastPain != null &&
+    final askMorning =
+        lastPain != null &&
         adviseFor(lastPain) == PainAdvice.okIfSettles &&
-        DateTime(now.year, now.month, now.day).difference(DateTime(lastPain.date.year, lastPain.date.month, lastPain.date.day)).inDays == 1;
+        DateTime(
+              now.year,
+              now.month,
+              now.day,
+            ).difference(DateTime(lastPain.date.year, lastPain.date.month, lastPain.date.day)).inDays ==
+            1;
 
     if (plan.blocked) return _OnHold(profile: profile, message: plan.notes.first);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        Text(DateFormat.MMMMEEEEd().format(now).toUpperCase(),
-            style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant, letterSpacing: 1.2)),
+        Text(
+          DateFormat.MMMMEEEEd().format(now).toUpperCase(),
+          style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant, letterSpacing: 1.2),
+        ),
         const SizedBox(height: 4),
         Text('${_greeting(now)}, ${profile.name}', style: text.headlineMedium),
         const SizedBox(height: 4),
-        Text(_encouragement[now.day % _encouragement.length],
-            style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
+        Text(
+          _encouragement[now.day % _encouragement.length],
+          style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+        ),
         if (profile.why.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text('“${profile.why}”', style: text.titleMedium?.copyWith(fontStyle: FontStyle.italic, color: scheme.primary)),
+          Text(
+            '“${profile.why}”',
+            style: text.titleMedium?.copyWith(fontStyle: FontStyle.italic, color: scheme.primary),
+          ),
         ],
         if (!profile.actionPlan.isEmpty) ...[
           const SizedBox(height: 4),
@@ -143,19 +154,23 @@ class TodayTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Yesterday you had some pain (${lastPain.level}/10). Is it worse this morning?', style: text.titleMedium),
+                  Text(
+                    'Yesterday you had some pain (${lastPain.level}/10). Is it worse this morning?',
+                    style: text.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   Row(
                     spacing: 8,
                     children: [
                       FilledButton.tonal(
-                        onPressed: () => ref.read(painProvider.notifier).add(
-                          PainCheck(date: now, level: lastPain.level, worseNextMorning: true),
-                        ),
+                        onPressed: () => ref
+                            .read(painProvider.notifier)
+                            .add(PainCheck(date: now, level: lastPain.level, worseNextMorning: true)),
                         child: const Text('Yes, worse'),
                       ),
                       OutlinedButton(
-                        onPressed: () => ref.read(painProvider.notifier).add(PainCheck(date: now, level: 0, kind: PainKind.none)),
+                        onPressed: () =>
+                            ref.read(painProvider.notifier).add(PainCheck(date: now, level: 0, kind: PainKind.none)),
                         child: const Text('No, it settled'),
                       ),
                     ],
@@ -173,7 +188,10 @@ class TodayTab extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(profile.age < 13 ? "Today's mission" : "Today's session", style: text.labelLarge?.copyWith(color: scheme.onSecondaryContainer)),
+                Text(
+                  profile.age < 13 ? "Today's mission" : "Today's session",
+                  style: text.labelLarge?.copyWith(color: scheme.onSecondaryContainer),
+                ),
                 const SizedBox(height: 4),
                 Text(today.title, style: text.headlineSmall?.copyWith(color: scheme.onSecondaryContainer)),
                 const SizedBox(height: 4),
@@ -191,11 +209,13 @@ class TodayTab extends ConsumerWidget {
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(textStyle: text.titleMedium),
                       icon: Icon(doneToday ? Icons.replay : Icons.play_arrow_rounded),
-                      label: Text(savedSession(ref) != null
-                          ? 'Continue today\'s workout'
-                          : doneToday
-                          ? 'Do it again'
-                          : (profile.age < 13 ? 'Let\'s go!' : 'Start today\'s workout')),
+                      label: Text(
+                        savedSession(ref) != null
+                            ? 'Continue today\'s workout'
+                            : doneToday
+                            ? 'Do it again'
+                            : (profile.age < 13 ? 'Let\'s go!' : 'Start today\'s workout'),
+                      ),
                       onPressed: () => context.push('/workout'),
                     ),
                   ),
@@ -203,8 +223,10 @@ class TodayTab extends ConsumerWidget {
                     Center(
                       child: TextButton(
                         onPressed: () => context.push('/workout?starter=1'),
-                        child: Text('Short on time? Do a 5-minute version',
-                            style: TextStyle(color: scheme.onSecondaryContainer)),
+                        child: Text(
+                          'Short on time? Do a 5-minute version',
+                          style: TextStyle(color: scheme.onSecondaryContainer),
+                        ),
                       ),
                     ),
                 ],
@@ -276,7 +298,8 @@ class TodayTab extends ConsumerWidget {
             subtitle: [
               if (h.stepsToday != null) '${NumberFormat.decimalPattern().format(h.stepsToday)} steps today',
               if (h.restingHeartRate != null) 'resting heart rate ${h.restingHeartRate} bpm',
-              if (h.stepsToday == null && h.restingHeartRate == null) 'No data yet. Open the Google Health app to sync.',
+              if (h.stepsToday == null && h.restingHeartRate == null)
+                'No data yet. Open the Google Health app to sync.',
             ].join(' · '),
           ),
 
@@ -296,7 +319,6 @@ class TodayTab extends ConsumerWidget {
             ),
           ),
 
-
         const SizedBox(height: 16),
         const SectionHeader('More ways to move'),
         _ActionCard(
@@ -307,8 +329,7 @@ class TodayTab extends ConsumerWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final s in snacks)
-                ActionChip(label: Text(s.title), onPressed: () => context.push('/snack/${s.id}')),
+              for (final s in snacks) ActionChip(label: Text(s.title), onPressed: () => context.push('/snack/${s.id}')),
             ],
           ),
         ),
@@ -400,13 +421,16 @@ class ProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
-      duration: const Duration(milliseconds: 900),
-      curve: Curves.easeOutCubic,
-      builder: (context, v, _) => CustomPaint(
-        painter: _RingPainter(v, scheme.primary, scheme.surfaceContainerHighest),
-        child: Center(child: child),
+    return Semantics(
+      label: 'Weekly progress ${(value.clamp(0.0, 1.0) * 100).round()} percent',
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, _) => CustomPaint(
+          painter: _RingPainter(v, scheme.primary, scheme.surfaceContainerHighest),
+          child: Center(child: child),
+        ),
       ),
     );
   }
@@ -458,14 +482,16 @@ class _DayModeCard extends ConsumerWidget {
       return Card(
         color: scheme.tertiaryContainer,
         child: ListTile(
-          leading: Icon(mode == DayMode.flareUp ? Icons.healing_outlined : Icons.luggage_outlined,
-              color: scheme.onTertiaryContainer),
-          title: Text(mode == DayMode.flareUp ? 'Flare-up day is on' : 'Travel day is on',
-              style: TextStyle(color: scheme.onTertiaryContainer)),
+          leading: Icon(
+            mode == DayMode.flareUp ? Icons.healing_outlined : Icons.luggage_outlined,
+            color: scheme.onTertiaryContainer,
+          ),
+          title: Text(
+            mode == DayMode.flareUp ? 'Flare-up day is on' : 'Travel day is on',
+            style: TextStyle(color: scheme.onTertiaryContainer),
+          ),
           subtitle: Text(
-            mode == DayMode.flareUp
-                ? 'Gentle, low-impact moves for 24 hours.'
-                : 'No equipment needed for 24 hours.',
+            mode == DayMode.flareUp ? 'Gentle, low-impact moves for 24 hours.' : 'No equipment needed for 24 hours.',
             style: TextStyle(color: scheme.onTertiaryContainer),
           ),
           trailing: TextButton(onPressed: () => notifier.set(DayMode.normal), child: const Text('Turn off')),

@@ -293,8 +293,7 @@ class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderSt
     final a = _frames[i];
     final b = _frames[(i + 1) % n];
     return {
-      for (final k in {...a.keys, ...b.keys})
-        k: Offset.lerp(a[k] ?? b[k], b[k] ?? a[k], local)!,
+      for (final k in {...a.keys, ...b.keys}) k: Offset.lerp(a[k] ?? b[k], b[k] ?? a[k], local)!,
     };
   }
 
@@ -311,20 +310,21 @@ class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderSt
         }),
         child: Container(
           height: widget.height,
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (context, _) => CustomPaint(
-              size: Size.infinite,
-              painter: _FigurePainter(
-                _poseAt(_c.value),
-                prop: _props[_id],
-                body: scheme.primary,
-                limb2: scheme.primary.withValues(alpha: 0.45),
-                floor: scheme.outlineVariant,
+          decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(20)),
+          child: Semantics(
+            label: 'Animated demonstration. Tap to pause or play. The steps are written below.',
+            image: true,
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) => CustomPaint(
+                size: Size.infinite,
+                painter: _FigurePainter(
+                  _poseAt(_c.value),
+                  prop: _props[_id],
+                  body: scheme.primary,
+                  limb2: scheme.primary.withValues(alpha: 0.45),
+                  floor: scheme.outlineVariant,
+                ),
               ),
             ),
           ),
@@ -374,7 +374,10 @@ class _FigurePainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     void limb(List<String> keys, Paint paint) {
-      final pts = [for (final k in keys) if (pose[k] != null) p(pose[k]!)];
+      final pts = [
+        for (final k in keys)
+          if (pose[k] != null) p(pose[k]!),
+      ];
       if (pts.length < 2) return;
       final path = Path()..moveTo(pts.first.dx, pts.first.dy);
       for (final q in pts.skip(1)) {

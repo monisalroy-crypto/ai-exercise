@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 /// no heavy shadows. Works in light and dark.
 const _seed = Color(0xFF6B9080); // sage
 
-ThemeData buildTheme(Brightness brightness) {
+ThemeData buildTheme(Brightness brightness, {bool highContrast = false}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: _seed,
     brightness: brightness,
     dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
+    // 1.0 is Material's high-contrast level: darker text and stronger edges.
+    contrastLevel: highContrast ? 1.0 : 0.0,
   );
   final base = ThemeData(colorScheme: scheme, useMaterial3: true, brightness: brightness);
   final text = base.textTheme;
