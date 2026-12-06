@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../core/health_service.dart';
 import '../core/storage.dart';
 import '../domain/models.dart';
 import '../domain/nutrition.dart';
@@ -147,12 +148,17 @@ class Settings {
     this.noCamera = false,
     this.remindersOn = false,
     this.reminderMinutes,
+    this.healthProfileId,
   });
   final bool noCamera;
   final bool? darkMode; // null = follow the phone
   final bool largeText;
   final bool voiceCues;
   final bool remindersOn;
+
+  /// Profile that connected Health Connect (Pixel Watch via Google Health).
+  /// Only that person sees watch data, since it belongs to the phone's owner.
+  final String? healthProfileId;
 
   /// Minutes after midnight for the daily reminder; null = the person's usual time.
   final int? reminderMinutes;
@@ -164,6 +170,7 @@ class Settings {
     bool? noCamera,
     bool? remindersOn,
     int? Function()? reminderMinutes,
+    String? Function()? healthProfileId,
   }) => Settings(
     darkMode: darkMode != null ? darkMode() : this.darkMode,
     largeText: largeText ?? this.largeText,
@@ -171,6 +178,7 @@ class Settings {
     noCamera: noCamera ?? this.noCamera,
     remindersOn: remindersOn ?? this.remindersOn,
     reminderMinutes: reminderMinutes != null ? reminderMinutes() : this.reminderMinutes,
+    healthProfileId: healthProfileId != null ? healthProfileId() : this.healthProfileId,
   );
 }
 
@@ -185,6 +193,7 @@ class SettingsNotifier extends Notifier<Settings> {
       noCamera: s.read<bool>('noCamera') ?? false,
       remindersOn: s.read<bool>('remindersOn') ?? false,
       reminderMinutes: s.read<int>('reminderMinutes'),
+      healthProfileId: s.read<String>('healthProfileId'),
     );
   }
 
@@ -197,6 +206,7 @@ class SettingsNotifier extends Notifier<Settings> {
     await s.write('noCamera', next.noCamera);
     await s.write('remindersOn', next.remindersOn);
     await s.write('reminderMinutes', next.reminderMinutes);
+    await s.write('healthProfileId', next.healthProfileId);
   }
 }
 
@@ -291,8 +301,32 @@ class SwapsNotifier extends Notifier<Map<String, String>> {
 final swapsProvider = NotifierProvider<SwapsNotifier, Map<String, String>>(SwapsNotifier.new);
 
 /// Workouts plus activities logged outside the app, for streaks and weekly counts.
+/// Latest Health Connect reading. Kept in memory only and refreshed when the
+/// app opens; health data is never copied into the app's own storage.
+class HealthNotifier extends Notifier<HealthSnapshot> {
+  @override
+  HealthSnapshot build() {
+    ref.watch(activeProfileIdProvider); // switching person clears watch data
+    return const HealthSnapshot();
+  }
+
+  Future<void> refresh() async {
+    final id = ref.read(settingsProvider).healthProfileId;
+    if (id == null || id != ref.read(activeProfileProvider)?.id) {
+      state = const HealthSnapshot();
+      return;
+    }
+    state = await HealthService.instance.read();
+  }
+
+  void clear() => state = const HealthSnapshot();
+}
+
+final healthProvider = NotifierProvider<HealthNotifier, HealthSnapshot>(HealthNotifier.new);
+
 final allActivityProvider = Provider<List<WorkoutLog>>((ref) => [
   ...ref.watch(workoutLogProvider),
+  ...ref.watch(healthProvider).workouts,
   for (final o in ref.watch(otherActivityProvider))
     WorkoutLog(id: o.id, date: o.date, exerciseIds: const [], minutes: o.minutes),
 ]);

@@ -191,6 +191,17 @@ class TodayTab extends ConsumerWidget {
           ),
         ),
 
+        if (ref.watch(healthProvider) case final h when h.fetched != null)
+          _ActionCard(
+            icon: Icons.watch_outlined,
+            title: 'From your watch',
+            subtitle: [
+              if (h.stepsToday != null) '${NumberFormat.decimalPattern().format(h.stepsToday)} steps today',
+              if (h.restingHeartRate != null) 'resting heart rate ${h.restingHeartRate} bpm',
+              if (h.stepsToday == null && h.restingHeartRate == null) 'No data yet. Open the Google Health app to sync.',
+            ].join(' · '),
+          ),
+
         if (plan.notes.isNotEmpty && (plan.gentleOnly || plan.notes.length > 1))
           Card(
             color: plan.gentleOnly ? scheme.errorContainer : scheme.secondaryContainer.withValues(alpha: 0.6),

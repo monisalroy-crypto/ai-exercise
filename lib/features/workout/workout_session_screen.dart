@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/health_service.dart';
 import '../../domain/models.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
@@ -192,6 +193,10 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
           lighter: _lighter,
         ),
       );
+      final hcId = ref.read(settingsProvider).healthProfileId;
+      if (hcId != null && hcId == ref.read(activeProfileProvider)?.id) {
+        HealthService.instance.writeSession(_started, DateTime.now());
+      }
     }
     if (!mounted) return;
     final pain = _done.isEmpty ? null : await showPainCheck(context, ref);

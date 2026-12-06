@@ -1,5 +1,6 @@
 package com.alroy.ai_exercise
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity is needed for the Health Connect permission screen.
+class MainActivity : FlutterFragmentActivity()

@@ -103,6 +103,8 @@ All ages and accessibility:
 - **Body scan** (from Phase 1, item 4): adults only, opt-in, neutral wording.
 
 ### Phase 2: smarter coaching and family health
+- **Shipped so far:** Health Connect link (opt-in, one profile per phone): steps today, resting heart rate and watch workouts
+  count toward streaks and the weekly WHO guideline meter; app sessions are saved to Health Connect.
 - Adaptive difficulty from effort ratings, reps, form scores, pain and missed days; automatic warm-up/cool-down
   and gradual volume increases; exercise rotation every 2-4 weeks; benchmark tests at start and end of each block.
 - **Weekly guideline meter by age** (WHO): adults 150-300 active minutes + 2 strength days; 65+ add balance on 3 days;

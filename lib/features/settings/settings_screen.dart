@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/health_service.dart';
 import '../../core/notifications.dart';
 import '../../state/providers.dart';
 import '../../state/reminder_sync.dart';
@@ -121,6 +122,53 @@ class SettingsScreen extends ConsumerWidget {
                 await notifier.update(settings.copyWith(reminderMinutes: () => t.hour * 60 + t.minute));
                 await syncReminder(ref);
               },
+            ),
+          const _Header('Watch and Health Connect'),
+          if (active != null && active.age >= 13)
+            SwitchListTile(
+              secondary: const Icon(Icons.watch_outlined),
+              title: const Text('Use my watch data'),
+              subtitle: Text(
+                settings.healthProfileId != null && settings.healthProfileId != active.id
+                    ? 'Connected for another profile. Watch data belongs to this phone\'s owner.'
+                    : 'Reads steps, resting heart rate and workouts from Health Connect, where your Pixel Watch '
+                          'syncs through the Google Health app. Saves your app sessions there too. Stays on this phone.',
+              ),
+              value: settings.healthProfileId == active.id,
+              onChanged: settings.healthProfileId != null && settings.healthProfileId != active.id
+                  ? null
+                  : (v) async {
+                      if (!v) {
+                        await notifier.update(settings.copyWith(healthProfileId: () => null));
+                        ref.read(healthProvider.notifier).clear();
+                        return;
+                      }
+                      final svc = HealthService.instance;
+                      final status = await svc.availability();
+                      if (status == HealthAvailability.needsInstall) {
+                        await svc.install();
+                        return;
+                      }
+                      if (status == HealthAvailability.unavailable) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Health Connect isn\'t available on this phone.')),
+                          );
+                        }
+                        return;
+                      }
+                      final ok = await svc.connect();
+                      if (!ok) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('No permission given. You can change this in Health Connect.')),
+                          );
+                        }
+                        return;
+                      }
+                      await notifier.update(settings.copyWith(healthProfileId: () => active.id));
+                      await ref.read(healthProvider.notifier).refresh();
+                    },
             ),
           const _Header('Privacy'),
           const ListTile(

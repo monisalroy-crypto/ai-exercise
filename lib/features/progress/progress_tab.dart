@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise_library.dart';
+import '../../domain/guidelines.dart';
 import '../../domain/models.dart';
 import '../../domain/streaks.dart';
 import '../../state/providers.dart';
@@ -33,6 +34,7 @@ class ProgressTab extends ConsumerWidget {
             Expanded(child: _Stat(label: 'Total', value: '${logs.length}')),
           ],
         ),
+        if (profile != null) _GuidelineCard(age: profile.age, all: all),
         if ((profile?.age ?? 0) >= 18)
           Card(
             child: ListTile(
@@ -153,4 +155,65 @@ class _Stat extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Weekly guideline meter: active minutes and strength days against the WHO
+/// targets for this person's age. Counts app sessions, other activities and
+/// watch workouts.
+class _GuidelineCard extends StatelessWidget {
+  const _GuidelineCard({required this.age, required this.all});
+  final int age;
+  final List<WorkoutLog> all;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = guidelineFor(age);
+    final minutes = activeMinutesThisWeek(all);
+    final strengthIds = {
+      for (final e in exerciseLibrary)
+        if (e.category == ExerciseCategory.strength) e.id,
+    };
+    final strength = strengthDaysThisWeek(all, strengthIds);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    Widget bar(String label, int value, int target, String unit) => Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(label, style: text.titleSmall)),
+              Text('$value of $target $unit', style: text.labelLarge),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: (value / target).clamp(0, 1).toDouble(),
+              minHeight: 10,
+              backgroundColor: scheme.surfaceContainerHighest,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Weekly health guideline', style: text.titleMedium),
+            bar('Active minutes', minutes, g.minutes, 'min'),
+            bar('Strength days', strength, g.strengthDays, 'days'),
+            const SizedBox(height: 10),
+            Text(g.source, style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
+  }
 }

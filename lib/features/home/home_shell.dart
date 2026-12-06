@@ -28,12 +28,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.initState();
     // Refresh the reminder wording each time the app opens.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && ref.read(settingsProvider).remindersOn) syncReminder(ref);
+      if (!mounted) return;
+      ref.read(healthProvider.notifier).refresh();
+      if (ref.read(settingsProvider).remindersOn) syncReminder(ref);
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(activeProfileIdProvider, (_, _) => ref.read(healthProvider.notifier).refresh());
     ref.listen(allActivityProvider, (_, _) {
       if (ref.read(settingsProvider).remindersOn) syncReminder(ref);
     });
