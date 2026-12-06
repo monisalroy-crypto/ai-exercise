@@ -34,6 +34,9 @@ class TodayTab extends ConsumerWidget {
       (l) => l.date.year == now.year && l.date.month == now.month && l.date.day == now.day,
     );
     final scheme = Theme.of(context).colorScheme;
+    final scans = ref.watch(bodyScanProvider);
+    final lastScan = scans.isEmpty ? null : (scans.toList()..sort((a, b) => a.date.compareTo(b.date))).last;
+    final scanDue = lastScan == null || now.difference(lastScan.date).inDays >= 28;
     final cameraMoves = {
       for (final d in plan.days)
         for (final p in d.all)
@@ -67,6 +70,25 @@ class TodayTab extends ConsumerWidget {
             child: Card(
               color: plan.gentleOnly ? scheme.errorContainer : scheme.secondaryContainer,
               child: Padding(padding: const EdgeInsets.all(12), child: Text(note)),
+            ),
+          ),
+        if (profile.age >= 18)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Card(
+              child: ListTile(
+                leading: Icon(Icons.accessibility_new, color: scheme.primary, size: 36),
+                title: Text(lastScan == null ? 'Body scan' : 'Body progress'),
+                subtitle: Text(
+                  lastScan == null
+                      ? 'Check your proportions and posture so you can see your progress.'
+                      : scanDue
+                      ? 'Time for your 4-weekly scan to see your progress.'
+                      : 'See your before and after.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(lastScan == null ? '/body-scan' : '/body-progress'),
+              ),
             ),
           ),
         if (cameraMoves.isNotEmpty)

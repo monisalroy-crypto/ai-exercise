@@ -5,6 +5,7 @@ import '../core/storage.dart';
 import '../domain/models.dart';
 import '../domain/nutrition.dart';
 import '../domain/plan_builder.dart';
+import '../pose/body_scan.dart';
 
 const uuid = Uuid();
 
@@ -169,3 +170,17 @@ class SettingsNotifier extends Notifier<Settings> {
 }
 
 final settingsProvider = NotifierProvider<SettingsNotifier, Settings>(SettingsNotifier.new);
+
+class BodyScanNotifier extends ProfileListNotifier<BodyScanResult> {
+  @override
+  String get prefix => 'scans';
+  @override
+  BodyScanResult fromJson(Map<dynamic, dynamic> j) => BodyScanResult.fromJson(j);
+  @override
+  Map<String, dynamic> toJson(BodyScanResult item) => item.toJson();
+  @override
+  String idOf(BodyScanResult item) => item.date.toIso8601String();
+}
+
+final bodyScanProvider =
+    NotifierProvider<BodyScanNotifier, List<BodyScanResult>>(BodyScanNotifier.new);

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +30,16 @@ class ProgressTab extends ConsumerWidget {
             Expanded(child: _Stat(label: 'Total', value: '${logs.length}')),
           ],
         ),
+        if ((profile?.age ?? 0) >= 18)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.accessibility_new),
+              title: const Text('Body progress'),
+              subtitle: const Text('Scans, before and after, measurements'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/body-progress'),
+            ),
+          ),
         const SizedBox(height: 16),
         Text('Badges', style: text.titleMedium),
         Wrap(

@@ -4,6 +4,8 @@ import 'dart:math' as math;
 /// map straight across, but keeps this file free of plugin types for testing.
 enum Joint {
   nose,
+  leftEar,
+  rightEar,
   leftShoulder,
   rightShoulder,
   leftElbow,
