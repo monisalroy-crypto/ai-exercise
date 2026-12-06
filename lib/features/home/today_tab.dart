@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
@@ -8,7 +11,7 @@ import '../../state/providers.dart';
 import 'exercise_tile.dart';
 
 const _encouragement = [
-  'Every rep counts. Let\'s go!',
+  'Every rep counts.',
   'Small steps add up to big changes.',
   'Showing up is the hardest part, and you\'re here.',
   'Move a little today, feel better tomorrow.',
@@ -16,6 +19,23 @@ const _encouragement = [
   'Your future self will thank you.',
   'Strong is built one day at a time.',
 ];
+
+String _greeting(DateTime now) => now.hour < 12
+    ? 'Good morning'
+    : now.hour < 18
+    ? 'Good afternoon'
+    : 'Good evening';
+
+/// Rough session length: about 1 minute per set plus warm-up/cool-down holds.
+int estimateMinutes(PlanDay day) {
+  var seconds = 0;
+  for (final p in day.all) {
+    final sets = p.sets ?? p.exercise.sets;
+    final hold = p.seconds ?? p.exercise.seconds;
+    seconds += sets * (hold ?? 45) + (sets - 1) * 30;
+  }
+  return math.max(1, (seconds / 60).round());
+}
 
 class TodayTab extends ConsumerWidget {
   const TodayTab({super.key});
@@ -30,10 +50,12 @@ class TodayTab extends ConsumerWidget {
     final now = DateTime.now();
     final today = plan.forWeekday(now.weekday);
     final streak = currentStreak(logs, now: now);
+    final week = workoutsThisWeek(logs, now: now);
     final doneToday = logs.any(
       (l) => l.date.year == now.year && l.date.month == now.month && l.date.day == now.day,
     );
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     final scans = ref.watch(bodyScanProvider);
     final lastScan = scans.isEmpty ? null : (scans.toList()..sort((a, b) => a.date.compareTo(b.date))).last;
     final scanDue = lastScan == null || now.difference(lastScan.date).inDays >= 28;
@@ -42,106 +64,246 @@ class TodayTab extends ConsumerWidget {
         for (final p in d.all)
           if (p.exercise.formCheck != null) p.exercise.id: p.exercise,
     }.values.toList();
+    final hasSession = today.all.isNotEmpty;
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Text('Hi ${profile.name}', style: Theme.of(context).textTheme.headlineMedium),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(_encouragement[now.day % _encouragement.length]),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Card(
-            child: ListTile(
-              leading: Icon(Icons.local_fire_department, color: scheme.tertiary, size: 36),
-              title: Text('$streak-day streak'),
-              subtitle: Text(doneToday ? 'Done for today. Great work!' : 'Do today\'s session to keep it going.'),
+        Text(DateFormat.MMMMEEEEd().format(now).toUpperCase(),
+            style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant, letterSpacing: 1.2)),
+        const SizedBox(height: 4),
+        Text('${_greeting(now)}, ${profile.name}', style: text.headlineMedium),
+        const SizedBox(height: 4),
+        Text(_encouragement[now.day % _encouragement.length],
+            style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
+        const SizedBox(height: 20),
+
+        // Week at a glance
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 84,
+                  height: 84,
+                  child: ProgressRing(
+                    value: profile.daysPerWeek == 0 ? 0 : week / profile.daysPerWeek,
+                    child: Text('$week/${profile.daysPerWeek}', style: text.titleLarge),
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('This week', style: text.titleMedium),
+                      Text(
+                        week >= profile.daysPerWeek
+                            ? 'Weekly goal reached. Lovely work.'
+                            : 'Sessions toward your weekly goal',
+                        style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Icon(Icons.local_fire_department_outlined, size: 20, color: scheme.tertiary),
+                          const SizedBox(width: 6),
+                          Text('$streak-day streak', style: text.labelLarge),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        for (final note in plan.notes.take(2))
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Card(
-              color: plan.gentleOnly ? scheme.errorContainer : scheme.secondaryContainer,
-              child: Padding(padding: const EdgeInsets.all(12), child: Text(note)),
+
+        if (plan.notes.isNotEmpty && (plan.gentleOnly || plan.notes.length > 1))
+          Card(
+            color: plan.gentleOnly ? scheme.errorContainer : scheme.secondaryContainer.withValues(alpha: 0.6),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(plan.gentleOnly ? Icons.health_and_safety_outlined : Icons.spa_outlined, size: 22),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(plan.notes.first)),
+                ],
+              ),
+            ),
+          ),
+
+        // Today's session
+        const SizedBox(height: 12),
+        Card(
+          color: scheme.secondaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("Today's session", style: text.labelLarge?.copyWith(color: scheme.onSecondaryContainer)),
+                const SizedBox(height: 4),
+                Text(today.title, style: text.headlineSmall?.copyWith(color: scheme.onSecondaryContainer)),
+                const SizedBox(height: 4),
+                Text(
+                  hasSession
+                      ? '${today.all.length} exercises · about ${estimateMinutes(today)} min'
+                      : 'Rest day. Enjoy it.',
+                  style: text.bodyMedium?.copyWith(color: scheme.onSecondaryContainer),
+                ),
+                if (hasSession) ...[
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      icon: Icon(doneToday ? Icons.replay : Icons.play_arrow_rounded),
+                      label: Text(doneToday ? 'Do it again' : 'Start'),
+                      onPressed: () => context.push('/workout'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        if (hasSession) ...[
+          const SizedBox(height: 4),
+          ...dayContent(today),
+        ],
+
+        const SizedBox(height: 16),
+        if (cameraMoves.isNotEmpty)
+          _ActionCard(
+            icon: Icons.videocam_outlined,
+            title: 'Camera form check',
+            subtitle: 'Prop your phone 2 to 3 metres away. It counts reps and checks your form.',
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final e in cameraMoves)
+                  ActionChip(label: Text(e.name), onPressed: () => context.push('/form-check/${e.id}')),
+              ],
             ),
           ),
         if (profile.age >= 18)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Card(
-              child: ListTile(
-                leading: Icon(Icons.accessibility_new, color: scheme.primary, size: 36),
-                title: Text(lastScan == null ? 'Body scan' : 'Body progress'),
-                subtitle: Text(
-                  lastScan == null
-                      ? 'Check your proportions and posture so you can see your progress.'
-                      : scanDue
-                      ? 'Time for your 4-weekly scan to see your progress.'
-                      : 'See your before and after.',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(lastScan == null ? '/body-scan' : '/body-progress'),
-              ),
-            ),
-          ),
-        if (cameraMoves.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.videocam, color: scheme.primary),
-                        const SizedBox(width: 8),
-                        Text('Camera form check', style: Theme.of(context).textTheme.titleMedium),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    const Text('Prop your phone up 2 to 3 metres away and the camera will count reps and check your form.'),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final e in cameraMoves)
-                          ActionChip(
-                            avatar: const Icon(Icons.videocam_outlined, size: 18),
-                            label: Text(e.name),
-                            onPressed: () => context.push('/form-check/${e.id}'),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Text(today.title, style: Theme.of(context).textTheme.titleLarge),
-        ),
-        ...dayContent(today),
-        if (today.type != DayType.rest || today.coolDown.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: FilledButton.icon(
-              icon: const Icon(Icons.play_arrow),
-              label: Text(today.type == DayType.workout ? 'Start workout' : 'Start session'),
-              onPressed: () => context.push('/workout'),
-            ),
+          _ActionCard(
+            icon: Icons.accessibility_new,
+            title: lastScan == null ? 'Body scan' : 'Body progress',
+            subtitle: lastScan == null
+                ? 'See your posture and proportions, so you can track change.'
+                : scanDue
+                ? 'Time for your 4-weekly scan.'
+                : 'See your before and after.',
+            onTap: () => context.push(lastScan == null ? '/body-scan' : '/body-progress'),
           ),
       ],
     );
   }
+}
+
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({required this.icon, required this.title, required this.subtitle, this.child, this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: scheme.secondaryContainer,
+                    foregroundColor: scheme.onSecondaryContainer,
+                    child: Icon(icon),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: text.titleMedium),
+                        Text(subtitle, style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                  if (onTap != null) Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+                ],
+              ),
+              if (child != null) ...[const SizedBox(height: 12), child!],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Soft circular progress ring.
+class ProgressRing extends StatelessWidget {
+  const ProgressRing({super.key, required this.value, this.child});
+  final double value;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, _) => CustomPaint(
+        painter: _RingPainter(v, scheme.primary, scheme.surfaceContainerHighest),
+        child: Center(child: child),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.value, this.color, this.track);
+  final double value;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 9.0;
+    final r = (Offset.zero & size).deflate(stroke / 2);
+    final paint = Paint()
+      ..color = track
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    canvas.drawArc(r, 0, math.pi * 2, false, paint);
+    if (value > 0) {
+      canvas.drawArc(
+        r,
+        -math.pi / 2,
+        math.pi * 2 * value,
+        false,
+        paint
+          ..color = color
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.value != value || old.color != color;
 }

@@ -10,16 +10,34 @@ class ExerciseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = item.exercise;
+    final scheme = Theme.of(context).colorScheme;
     return ListTile(
+      leading: CircleAvatar(
+        radius: 20,
+        backgroundColor: scheme.surfaceContainerHighest,
+        foregroundColor: scheme.primary,
+        child: Icon(categoryIcon(e.category), size: 20),
+      ),
       title: Text(e.name),
-      subtitle: Text(item.dose),
+      subtitle: Text(item.dose, style: TextStyle(color: scheme.onSurfaceVariant)),
       trailing: e.formCheck != null
-          ? const Tooltip(message: 'Camera form check available', child: Icon(Icons.videocam_outlined))
+          ? Tooltip(
+              message: 'Camera form check available',
+              child: Icon(Icons.videocam_outlined, color: scheme.onSurfaceVariant),
+            )
           : null,
       onTap: () => context.push('/exercise/${e.id}'),
     );
   }
 }
+
+IconData categoryIcon(ExerciseCategory c) => switch (c) {
+  ExerciseCategory.strength => Icons.fitness_center,
+  ExerciseCategory.cardio => Icons.directions_run,
+  ExerciseCategory.balance => Icons.self_improvement,
+  ExerciseCategory.physio => Icons.healing_outlined,
+  ExerciseCategory.mobility => Icons.spa_outlined,
+};
 
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.text, {super.key});
@@ -28,7 +46,13 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    child: Text(
+      text.toUpperCase(),
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        letterSpacing: 1.2,
+      ),
+    ),
   );
 }
 

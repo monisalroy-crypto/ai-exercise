@@ -48,7 +48,7 @@ void main() {
     await tester.tap(find.text('Build my plan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hi Alex'), findsOneWidget);
+    expect(find.textContaining(', Alex'), findsOneWidget);
     expect(find.textContaining('streak'), findsWidgets);
 
     await tester.tap(find.text('Plan'));
