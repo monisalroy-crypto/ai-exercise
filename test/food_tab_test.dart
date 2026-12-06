@@ -109,4 +109,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Shopping list for the week'), findsOneWidget);
   });
+
+  test('Open Food Facts product becomes a per-serving food', () {
+    final f = foodFromOpenFoodFacts({
+      'status': 1,
+      'product': {
+        'product_name': 'Masala oats',
+        'brands': 'Brand A, Brand B',
+        'serving_quantity': 40,
+        'serving_size': '1 pack (40 g)',
+        'nutriments': {'energy-kcal_100g': 380, 'proteins_100g': 10.5, 'carbohydrates_100g': 65, 'fat_100g': '8'},
+      },
+    })!;
+    expect(f.name, 'Masala oats · Brand A');
+    expect((f.serving, f.servingG, f.kcal, f.proteinG, f.fatG), ('1 pack (40 g)', 40.0, 152, 4.2, 3.2));
+    expect(f.fibreG, isNull);
+
+    final per100 = foodFromOpenFoodFacts({
+      'status': 1,
+      'product': {
+        'product_name': 'Biscuits',
+        'nutriments': {'energy-kj_100g': 2092},
+      },
+    })!;
+    expect((per100.serving, per100.kcal), ('100 g', 500));
+    expect(foodFromOpenFoodFacts({'status': 0}), isNull);
+    expect(
+      foodFromOpenFoodFacts({
+        'status': 1,
+        'product': {'product_name': 'x', 'nutriments': {}},
+      }),
+      isNull,
+    );
+  });
 }

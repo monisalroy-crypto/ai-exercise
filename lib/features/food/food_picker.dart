@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/barcode_lookup.dart';
 import '../../domain/food_library.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
+import 'barcode_screen.dart';
 
 String _meal(DateTime now) => now.hour < 11
     ? 'Breakfast'
@@ -54,6 +56,17 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
               ),
               onChanged: (v) => setState(() => _q = v),
             ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.qr_code_scanner),
+            title: const Text('Scan a barcode'),
+            subtitle: const Text('Packaged food: looks it up in Open Food Facts'),
+            onTap: () async {
+              final result = await _scan(context, ref);
+              if (!context.mounted) return;
+              if (result == _ScanOutcome.saved) Navigator.pop(context, false);
+              if (result == _ScanOutcome.typeOwn) Navigator.pop(context, true);
+            },
           ),
           ListTile(
             leading: const Icon(Icons.edit_outlined),
@@ -178,4 +191,38 @@ Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) as
         ),
       );
   return true;
+}
+
+enum _ScanOutcome { saved, typeOwn, cancelled }
+
+Future<_ScanOutcome> _scan(BuildContext context, WidgetRef ref) async {
+  final code = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const BarcodeScanScreen()));
+  if (code == null || !context.mounted) return _ScanOutcome.cancelled;
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const Center(child: CircularProgressIndicator()),
+  );
+  final (result, food) = await lookUpBarcode(code);
+  if (!context.mounted) return _ScanOutcome.cancelled;
+  Navigator.pop(context); // progress
+  if (food != null) {
+    return await _amountSheet(context, ref, food) ? _ScanOutcome.saved : _ScanOutcome.cancelled;
+  }
+  final typeOwn = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(result == LookupResult.offline ? 'Couldn\'t look it up' : 'Not found'),
+      content: Text(
+        result == LookupResult.offline
+            ? 'Barcode lookup needs the internet. You can type the numbers from the label instead.'
+            : 'This product isn\'t in Open Food Facts yet. You can type the numbers from the label instead.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Type it in')),
+      ],
+    ),
+  );
+  return typeOwn == true ? _ScanOutcome.typeOwn : _ScanOutcome.cancelled;
 }
