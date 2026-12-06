@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
+import '../../domain/readiness.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../domain/streaks.dart';
@@ -180,6 +181,7 @@ class TodayTab extends ConsumerWidget {
             ),
           ),
 
+        if (hasSession && !doneToday && profile.age >= 13) const _ReadinessCard(),
         // Today's session: the one clear next step
         Card(
           color: scheme.secondaryContainer,
@@ -469,6 +471,105 @@ class _RingPainter extends CustomPainter {
 }
 
 /// One tap to make today gentler (pain flare-up) or equipment-free (travel).
+/// 10-second morning check that adjusts today's session.
+class _ReadinessCard extends ConsumerWidget {
+  const _ReadinessCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final check = ref.watch(readinessCheckProvider);
+    final scheme = Theme.of(context).colorScheme;
+    if (check == null) {
+      return Card(
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          leading: const Icon(Icons.wb_sunny_outlined),
+          title: const Text('How are you today?'),
+          subtitle: const Text('3 quick taps. Today\'s session adjusts to fit.'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _askReadiness(context, ref),
+        ),
+      );
+    }
+    final r = ref.watch(readinessProvider);
+    return Card(
+      color: r == Readiness.ready ? null : scheme.tertiaryContainer,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        leading: Icon(switch (r) {
+          Readiness.ready => Icons.check_circle_outline,
+          Readiness.easier => Icons.slow_motion_video,
+          Readiness.recovery => Icons.self_improvement,
+        }),
+        title: Text(readinessTitle(r)),
+        subtitle: Text(readinessDetail(r)),
+        trailing: TextButton(onPressed: () => _askReadiness(context, ref), child: const Text('Change')),
+      ),
+    );
+  }
+}
+
+Future<void> _askReadiness(BuildContext context, WidgetRef ref) async {
+  final old = ref.read(readinessCheckProvider);
+  var sleep = old?.sleep ?? 1, soreness = old?.soreness ?? 2, energy = old?.energy ?? 1;
+  Widget row(String label, List<String> options, int value, ValueChanged<int> onPick) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 6,
+    children: [
+      Text(label, style: Theme.of(context).textTheme.titleMedium),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          // Options are listed worst to best; stored as 0 (poor) to 2 (good).
+          for (var i = 0; i < options.length; i++)
+            ChoiceChip(label: Text(options[i]), selected: value == i, onSelected: (_) => onPick(i)),
+        ],
+      ),
+    ],
+  );
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            children: [
+              Text('How are you today?', style: Theme.of(ctx).textTheme.titleLarge),
+              row('Sleep last night', const ['Poor', 'Okay', 'Good'], sleep, (v) => setState(() => sleep = v)),
+              row(
+                'Muscle soreness',
+                const ['Very sore', 'A bit sore', 'Not sore'],
+                soreness,
+                (v) => setState(() => soreness = v),
+              ),
+              row('Energy', const ['Low', 'Normal', 'High'], energy, (v) => setState(() => energy = v)),
+              Text(
+                'A wellness estimate, not a medical test. For pain, use "Sore or in pain" instead.',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Done')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  if (ok != true) return;
+  await ref
+      .read(readinessCheckProvider.notifier)
+      .save(ReadinessCheck(date: DateTime.now(), sleep: sleep, soreness: soreness, energy: energy));
+}
+
 class _DayModeCard extends ConsumerWidget {
   const _DayModeCard({required this.mode});
   final DayMode mode;

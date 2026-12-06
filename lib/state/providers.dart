@@ -10,6 +10,7 @@ import '../domain/models.dart';
 import '../domain/nutrition.dart';
 import '../domain/plan_builder.dart';
 import '../domain/progression.dart';
+import '../domain/readiness.dart';
 import '../domain/safety.dart';
 import '../pose/body_scan.dart';
 
@@ -110,7 +111,40 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
     swaps: ref.watch(swapsProvider),
     dayMode: ref.watch(dayModeProvider),
     progress: progressFor(ref.watch(workoutLogProvider)),
+    readiness: ref.watch(readinessProvider),
   );
+});
+
+/// Today's morning check for the active person, or null if not done today.
+class ReadinessCheckNotifier extends Notifier<ReadinessCheck?> {
+  String get _key => 'readiness:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  ReadinessCheck? build() {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key);
+    if (raw == null) return null;
+    final c = ReadinessCheck.fromJson(raw);
+    final now = DateTime.now();
+    return c.date.year == now.year && c.date.month == now.month && c.date.day == now.day ? c : null;
+  }
+
+  Future<void> save(ReadinessCheck c) async {
+    state = c;
+    await ref.read(storageProvider).write(_key, c.toJson());
+  }
+
+  Future<void> clear() async {
+    state = null;
+    await ref.read(storageProvider).delete(_key);
+  }
+}
+
+final readinessCheckProvider = NotifierProvider<ReadinessCheckNotifier, ReadinessCheck?>(ReadinessCheckNotifier.new);
+
+/// Today's readiness, or "ready" when the person skipped the check.
+final readinessProvider = Provider<Readiness>((ref) {
+  final c = ref.watch(readinessCheckProvider);
+  return c == null ? Readiness.ready : readinessFor(c, ref.watch(workoutLogProvider));
 });
 
 final nutritionTargetsProvider = Provider<NutritionTargets?>((ref) {

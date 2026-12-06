@@ -2,6 +2,7 @@ import 'conditions.dart';
 import 'exercise_library.dart';
 import 'models.dart';
 import 'progression.dart';
+import 'readiness.dart';
 import 'safety.dart';
 import 'safety_screen.dart';
 
@@ -30,12 +31,15 @@ class PlanBuilder {
     Map<String, String> swaps = const {},
     DayMode dayMode = DayMode.normal,
     Progress progress = Progress.same,
+    Readiness readiness = Readiness.ready,
   }) {
     if (dayMode == DayMode.travel) p = p.copyWith(equipment: const {Equipment.none});
     final flare = dayMode == DayMode.flareUp;
     final picked = p.conditionIds.map(conditionById).whereType<Condition>().toList();
     final safety = evaluateSafety(p.safetyAnswers);
-    final gentle = p.safeMode || flare || safety.gentleOnly || picked.any((c) => c.gentleOnly);
+    final recovery = readiness == Readiness.recovery;
+    final tired = readiness == Readiness.easier;
+    final gentle = p.safeMode || flare || recovery || safety.gentleOnly || picked.any((c) => c.gentleOnly);
     final fallRisk = p.age >= 65 && atFallRisk(p.fallAnswers);
 
     final avoid = <Trait>{for (final c in picked) ...c.avoid};
@@ -43,7 +47,7 @@ class PlanBuilder {
     if (group == AgeGroup.senior) avoid.addAll({Trait.highImpact, Trait.highIntensity});
     if (group == AgeGroup.child) avoid.addAll({Trait.highIntensity, Trait.breathHoldRisk});
     if (gentle) avoid.addAll({Trait.highImpact, Trait.highIntensity, Trait.breathHoldRisk});
-    if (easier) avoid.addAll({Trait.highImpact, Trait.highIntensity});
+    if (easier || tired) avoid.addAll({Trait.highImpact, Trait.highIntensity});
 
     final baseLevel = switch ((gentle, group, p.goal)) {
       (true, _, _) => 1,
@@ -53,8 +57,8 @@ class PlanBuilder {
       (_, _, Goal.buildStrength) => 3,
       _ => 2,
     };
-    final down = easier || progress == Progress.easier;
-    final up = progress == Progress.harder && !gentle && !easier && dayMode == DayMode.normal;
+    final down = easier || tired || progress == Progress.easier;
+    final up = progress == Progress.harder && !gentle && !easier && !tired && dayMode == DayMode.normal;
     final maxLevel = down && baseLevel > 1
         ? baseLevel - 1
         : up && group != AgeGroup.child
@@ -205,12 +209,14 @@ class PlanBuilder {
       if (safety.anyYes) safety.message,
       if (flare) 'Flare-up day: everything is gentle and low impact for 24 hours. Rest is fine too.',
       if (dayMode == DayMode.travel) 'Travel day: no equipment needed for 24 hours.',
+      if (recovery && !flare) 'Recovery day from your morning check: gentle moves only. Rest is fine too.',
+      if (tired) 'A bit easier today because your morning check shows you\'re run down.',
       if (up) 'Stepping up a little: your recent sessions felt easy. Rate each session so the app can keep adjusting.',
       if (progress == Progress.easier && !easier) 'A bit easier this week: your last sessions felt too hard.',
       if (easier) 'Easier this week because of the pain you reported. It goes back up when the pain settles.',
       if (p.seatedOnly) 'Seated plan: every exercise is done sitting on a sturdy chair without wheels.',
       if (fallRisk) 'Balance training is in every session to help prevent falls. Keep a sturdy chair close by.',
-      if (gentle && !safety.anyYes && !flare && !p.safeMode)
+      if (gentle && !safety.anyYes && !flare && !recovery && !p.safeMode)
         'Your plan is gentle because of a condition you chose. Get medical advice before doing more.',
       for (final c in picked)
         if (c.note != null) c.note!,
