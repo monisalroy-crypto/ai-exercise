@@ -42,6 +42,11 @@ android {
             // Personal sideload builds use the shared debug key. Create a
             // private upload key before publishing to Google Play.
             signingConfig = signingConfigs.getByName("debug")
+            // Code shrinking (R8) can strip classes that plugins reach through
+            // JNI or reflection, which crashes the app at launch. The size
+            // saving isn't worth that risk for a sideloaded app.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }
