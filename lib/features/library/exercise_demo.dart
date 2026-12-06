@@ -500,8 +500,12 @@ class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderSt
                 painter: _FigurePainter(
                   _poseAt(_c.value),
                   prop: _props[_id],
-                  body: scheme.primary,
-                  limb2: scheme.primary.withValues(alpha: 0.45),
+                  bodyFill: scheme.primaryContainer,
+                  farFill: Color.alphaBlend(
+                    scheme.primaryContainer.withValues(alpha: 0.45),
+                    scheme.surfaceContainerHighest,
+                  ),
+                  outlineColor: scheme.primary,
                   floor: scheme.outlineVariant,
                 ),
               ),
@@ -514,11 +518,19 @@ class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderSt
 }
 
 class _FigurePainter extends CustomPainter {
-  _FigurePainter(this.pose, {this.prop, required this.body, required this.limb2, required this.floor});
+  _FigurePainter(
+    this.pose, {
+    this.prop,
+    required this.bodyFill,
+    required this.farFill,
+    required this.outlineColor,
+    required this.floor,
+  });
   final DemoPose pose;
   final String? prop;
-  final Color body;
-  final Color limb2;
+  final Color bodyFill;
+  final Color farFill;
+  final Color outlineColor;
   final Color floor;
 
   @override
@@ -547,48 +559,55 @@ class _FigurePainter extends CustomPainter {
       canvas.drawLine(p(const Offset(0.35, 0.69)), p(const Offset(0.33, 0.40)), chair);
     }
 
-    Paint stroke(Color c) => Paint()
+    // Smooth outline figure: each body part is a rounded capsule. Parts in the
+    // same layer are drawn outline-first, then filled, so they merge into one
+    // smooth shape with no lines where they join.
+    final edge = side * 0.012;
+    Paint cap(Color c, double width) => Paint()
       ..color = c
-      ..strokeWidth = w
+      ..strokeWidth = width
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
 
-    void limb(List<String> keys, Paint paint) {
-      final pts = [
-        for (final k in keys)
-          if (pose[k] != null) p(pose[k]!),
-      ];
-      if (pts.length < 2) return;
-      final path = Path()..moveTo(pts.first.dx, pts.first.dy);
-      for (final q in pts.skip(1)) {
-        path.lineTo(q.dx, q.dy);
-      }
-      canvas.drawPath(path, paint);
-    }
+    // (from, to, width as a share of the box)
+    final parts = <String, List<(String, String, double)>>{
+      'far': [('hip', 'kn2', 0.07), ('kn2', 'an2', 0.055), ('sh', 'el2', 0.05), ('el2', 'wr2', 0.042)],
+      'body': [('sh', 'hip', 0.11), ('hip', 'kn', 0.075), ('kn', 'an', 0.058)],
+      'arm': [('sh', 'el', 0.052), ('el', 'wr', 0.044)],
+    };
 
-    void foot(String ankle, Paint paint) {
+    Offset? toe(String ankle) {
       final a = pose[ankle];
-      if (a == null) return;
+      if (a == null) return null;
       // Toes stay on the floor unless the whole foot is lifted.
-      final toe = Offset(a.dx + 0.07, a.dy > 0.84 ? 0.9 : a.dy + 0.01);
-      canvas.drawLine(p(a), p(toe), paint);
+      return Offset(a.dx + 0.07, a.dy > 0.84 ? 0.9 : a.dy + 0.01);
     }
 
-    final back = stroke(limb2);
-    final front = stroke(body);
-    // Far-side limbs first so they appear behind.
-    limb(['hip', 'kn2', 'an2'], back);
-    foot('an2', back);
-    limb(['sh', 'el2', 'wr2'], back);
-    limb(['sh', 'hip'], front);
-    limb(['hip', 'kn', 'an'], front);
-    foot('an', front);
-    limb(['sh', 'el', 'wr'], front);
-    final head = pose['head'];
-    if (head != null) canvas.drawCircle(p(head), side * 0.055, Paint()..color = body);
+    void layer(String name, Color fill, {String? ankle, bool head = false}) {
+      final segs = [
+        for (final (a, b, wd) in parts[name]!)
+          if (pose[a] != null && pose[b] != null) (p(pose[a]!), p(pose[b]!), wd * side),
+        if (ankle != null && toe(ankle) != null) (p(pose[ankle]!), p(toe(ankle)!), 0.04 * side),
+      ];
+      final h = head ? pose['head'] : null;
+      final neck = h != null && pose['sh'] != null ? (p(h), p(pose['sh']!), 0.045 * side) : null;
+      final all = [...segs, ?neck];
+      for (final pass in [true, false]) {
+        final color = pass ? outlineColor : fill;
+        final extra = pass ? edge * 2 : 0.0;
+        for (final (a, b, wd) in all) {
+          canvas.drawLine(a, b, cap(color, wd + extra));
+        }
+        if (h != null) canvas.drawCircle(p(h), side * 0.058 + extra / 2, Paint()..color = color);
+      }
+    }
+
+    layer('far', farFill, ankle: 'an2');
+    layer('body', bodyFill, ankle: 'an', head: true);
+    layer('arm', bodyFill);
   }
 
   @override
-  bool shouldRepaint(_FigurePainter old) => old.pose != pose || old.body != body;
+  bool shouldRepaint(_FigurePainter old) => old.pose != pose || old.bodyFill != bodyFill;
 }
