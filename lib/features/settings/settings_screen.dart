@@ -7,6 +7,7 @@ import '../../core/notifications.dart';
 import '../../domain/exercise_library.dart';
 import '../../state/providers.dart';
 import 'backup_section.dart';
+import 'lock_screen.dart';
 import '../../state/reminder_sync.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -14,6 +15,7 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(lockedProvider)) return const LockScreen();
     final settings = ref.watch(settingsProvider);
     final profiles = ref.watch(profilesProvider);
     final active = ref.watch(activeProfileProvider);
@@ -43,6 +45,13 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (active != null)
+            ListTile(
+              leading: const Icon(Icons.pin_outlined),
+              title: Text(active.pin == null ? 'Set a PIN for ${active.name}' : 'Change or remove ${active.name}\'s PIN'),
+              subtitle: const Text('Keeps family members out of each other\'s profiles on a shared phone.'),
+              onTap: () => editPin(context, ref),
+            ),
           ListTile(
             leading: const Icon(Icons.child_care),
             title: const Text('Add a child profile'),
@@ -213,7 +222,11 @@ class SettingsScreen extends ConsumerWidget {
                   context: context,
                   builder: (ctx) => AlertDialog(
                     title: const Text('Delete profile?'),
-                    content: Text('This removes ${active.name}\'s profile from this phone.'),
+                    content: Text(
+                      'This permanently deletes ${active.name}\'s profile and all of their workouts, food, '
+                      'pain and mood check-ins, scans and photos from this phone. It can\'t be undone '
+                      'unless you have a backup.',
+                    ),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
                       FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),

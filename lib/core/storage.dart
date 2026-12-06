@@ -113,6 +113,8 @@ class Storage {
     await _box.putAll(data);
   }
 
+  Iterable<String> get keys => _box.keys.map((k) => k.toString());
+
   T? read<T>(String key) => _box.get(key) as T?;
   Future<void> write(String key, Object? value) => _box.put(key, value);
   Future<void> delete(String key) => _box.delete(key);

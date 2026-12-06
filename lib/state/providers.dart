@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/health_service.dart';
@@ -40,11 +43,39 @@ class ProfilesNotifier extends Notifier<List<Profile>> {
     await _save();
   }
 
+  /// Deletes the profile and everything stored for it: workouts, food, pain,
+  /// mood, scans, water, swaps and kept photos.
   Future<void> remove(String id) async {
     state = state.where((p) => p.id != id).toList();
     await _save();
+    final storage = ref.read(storageProvider);
+    for (final k in storage.keys.where((k) => k.contains(':$id')).toList()) {
+      await storage.delete(k);
+    }
+    if (storage.read<String>('activeProfile') == id) await storage.delete('activeProfile');
+    if (storage.read<String>('healthProfileId') == id) await storage.delete('healthProfileId');
+    try {
+      final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/scans/$id');
+      if (dir.existsSync()) await dir.delete(recursive: true);
+    } catch (_) {}
   }
 }
+
+/// Profiles unlocked with their PIN since the app opened.
+class UnlockedNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => {};
+  void unlock(String id) => state = {...state, id};
+  void lockAll() => state = {};
+}
+
+final unlockedProvider = NotifierProvider<UnlockedNotifier, Set<String>>(UnlockedNotifier.new);
+
+/// True when the active profile has a PIN that hasn't been entered yet.
+final lockedProvider = Provider<bool>((ref) {
+  final p = ref.watch(activeProfileProvider);
+  return p?.pin != null && !ref.watch(unlockedProvider).contains(p!.id);
+});
 
 final profilesProvider = NotifierProvider<ProfilesNotifier, List<Profile>>(ProfilesNotifier.new);
 

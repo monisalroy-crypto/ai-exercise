@@ -62,6 +62,7 @@ class Profile {
     this.noNumbers = false,
     this.pauseDeficit = false,
     this.doctorCleared = false,
+    this.pin,
     this.pausedExercises = const {},
     this.parentManaged = false,
     this.why = '',
@@ -99,6 +100,9 @@ class Profile {
   /// The person confirmed a doctor said they can exercise (after a blocking answer).
   final bool doctorCleared;
 
+  /// Salted PIN hash ("salt:hash"), or null for no PIN.
+  final String? pin;
+
   /// Exercises paused after sharp pain, until the person says it was reviewed.
   final Set<String> pausedExercises;
   final bool parentManaged;
@@ -134,6 +138,7 @@ class Profile {
     bool? noNumbers,
     bool? pauseDeficit,
     bool? doctorCleared,
+    String? Function()? pin,
     Set<String>? pausedExercises,
     bool? parentManaged,
     String? why,
@@ -160,6 +165,7 @@ class Profile {
       noNumbers: noNumbers ?? this.noNumbers,
       pauseDeficit: pauseDeficit ?? this.pauseDeficit,
       doctorCleared: doctorCleared ?? this.doctorCleared,
+      pin: pin != null ? pin() : this.pin,
       pausedExercises: pausedExercises ?? this.pausedExercises,
       parentManaged: parentManaged ?? this.parentManaged,
       why: why ?? this.why,
@@ -188,6 +194,7 @@ class Profile {
     'noNumbers': noNumbers,
     'pauseDeficit': pauseDeficit,
     'doctorCleared': doctorCleared,
+    'pin': pin,
     'pausedExercises': pausedExercises.toList(),
     'parentManaged': parentManaged,
     'why': why,
@@ -219,6 +226,7 @@ class Profile {
     noNumbers: j['noNumbers'] as bool? ?? false,
     pauseDeficit: j['pauseDeficit'] as bool? ?? false,
     doctorCleared: j['doctorCleared'] as bool? ?? false,
+    pin: j['pin'] as String?,
     pausedExercises: {...((j['pausedExercises'] as List?) ?? const []).cast<String>()},
     parentManaged: j['parentManaged'] as bool? ?? false,
     why: j['why'] as String? ?? '',

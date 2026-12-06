@@ -6,6 +6,7 @@ import '../../state/providers.dart';
 import '../../state/reminder_sync.dart';
 import '../food/food_tab.dart';
 import '../help/help.dart';
+import '../settings/lock_screen.dart';
 import '../food/kid_food_tab.dart';
 import '../safety/safety_widgets.dart';
 import '../progress/progress_tab.dart';
@@ -37,6 +38,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    if (ref.watch(lockedProvider)) return const LockScreen();
     ref.listen(activeProfileIdProvider, (_, _) => ref.read(healthProvider.notifier).refresh());
     ref.listen(allActivityProvider, (_, _) {
       if (ref.read(settingsProvider).remindersOn) syncReminder(ref);
