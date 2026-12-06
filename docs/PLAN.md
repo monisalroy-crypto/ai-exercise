@@ -117,7 +117,9 @@ All ages and accessibility:
   for seniors and physio.
 - **"Reschedule my week"** button (busy, sore, sick, travelling) and equipment/location profiles (home, gym, hotel, chair).
 - Rep replay (skeleton only). Progress photos and measurements (adults, opt-in).
-- Health Connect: steps, sleep, water; graded step goals from baseline.
+- **Google Health Connect:** read steps, sleep, water, heart rate, weight and workouts recorded by other apps
+  and watches; write finished workouts back so they show up in other apps. Graded step goals from baseline.
+  Any smartwatch whose own app syncs to Health Connect feeds in this way, without a separate watch app.
 - Backup with visible "last backed up" date; export to CSV/JSON; import from other workout apps.
 - Printable report for a physio or doctor (pain trend, range of motion, adherence).
 - **Multiple languages** for app text and voice cues; captions for any exercise videos.
@@ -131,8 +133,10 @@ All ages and accessibility:
 - More exercises with form checks; camera equipment scan of your room (you confirm what it finds).
 - Optional family sharing between phones; **family team challenges** ("together we walk to Grandma's town")
   and cheers, plus "you vs your last week". No rankings between family members.
+- **Wear OS watch app:** start a workout, see the current exercise, rep count and rest timer on the
+  wrist, and live heart rate. Likely written natively because Flutter watch support is still early.
 - Later, once the tools mature: on-device AI to phrase summaries and parse food text, home-screen widget,
-  lock-screen workout progress, watch app, voice commands.
+  lock-screen workout progress, voice commands.
 
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
