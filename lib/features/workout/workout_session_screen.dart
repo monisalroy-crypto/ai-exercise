@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/voice.dart';
+import '../../domain/voice_commands.dart';
 import '../../core/health_service.dart';
 import '../../domain/history.dart';
 import '../../domain/models.dart';
@@ -54,6 +56,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   // Timers use wall-clock end times so they keep counting if you switch apps.
   Timer? _ticker;
   final _tts = FlutterTts();
+  late final _voice = VoiceListener(_onVoice, onProblem: _voiceProblem);
   DateTime? _holdEnds;
   DateTime? _restEnds;
   int _restSeconds = 60;
@@ -151,8 +154,8 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   bool get _readAloud => ref.read(settingsProvider).readAloud || (ref.read(activeProfileProvider)?.simpleMode ?? false);
 
   /// Reads the exercise name, amount and steps aloud, for simple mode.
-  Future<void> _speakCurrent() async {
-    if (!_readAloud || _items.isEmpty) return;
+  Future<void> _speakCurrent({bool force = false}) async {
+    if ((!_readAloud && !force) || _items.isEmpty) return;
     final p = _current;
     final amount = (p.reps ?? p.exercise.reps) != null
         ? '${p.reps ?? p.exercise.reps} times'
@@ -179,8 +182,43 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     setState(() {});
   }
 
+  void _onVoice(VoiceCommand c) {
+    if (!mounted || _items.isEmpty) return;
+    final paused = _pausedAt != null;
+    switch (c) {
+      case VoiceCommand.pause:
+        if (!paused) _togglePause();
+      case VoiceCommand.resume:
+        if (paused) _togglePause();
+      case VoiceCommand.done:
+        if (!paused && _restEnds == null && ModalRoute.of(context)?.isCurrent == true) _setDone();
+      case VoiceCommand.skip:
+        if (!paused && ModalRoute.of(context)?.isCurrent == true) _nextExercise();
+      case VoiceCommand.skipRest:
+        setState(() => _restEnds = null);
+      case VoiceCommand.repeat:
+        _speakCurrent(force: true);
+    }
+  }
+
+  void _voiceProblem(String message) {
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _toggleVoice() async {
+    if (_voice.isOn) {
+      await _voice.stop();
+    } else if (await _voice.start() && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Listening. $voiceHelp')));
+    }
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _voice.stop();
     _ticker?.cancel();
     _tts.stop();
     super.dispose();
@@ -441,6 +479,13 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
               final reported = await showGetHelp(context, ref);
               if (reported && context.mounted) context.pop();
             },
+          ),
+          IconButton(
+            tooltip: _voice.isOn ? 'Turn off voice commands' : 'Voice commands',
+            isSelected: _voice.isOn,
+            icon: const Icon(Icons.mic_none),
+            selectedIcon: const Icon(Icons.mic),
+            onPressed: _toggleVoice,
           ),
           IconButton(
             tooltip: _pausedAt == null ? 'Pause' : 'Resume',
