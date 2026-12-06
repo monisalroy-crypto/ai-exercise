@@ -42,6 +42,13 @@ void main() {
     await settle(tester);
     expect(find.textContaining('lighter'), findsOneWidget);
 
+    await tester.tap(find.byTooltip('Pause'));
+    await settle(tester);
+    expect(find.text('Paused'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    await settle(tester);
+    expect(find.text('Paused'), findsNothing);
+
     // Finish early via End: pain check isn't shown when nothing was done.
     final setBtn = find.widgetWithText(FilledButton, 'Set done');
     await tester.tap(setBtn.evaluate().isNotEmpty ? setBtn.first : find.widgetWithText(FilledButton, 'Done').first);

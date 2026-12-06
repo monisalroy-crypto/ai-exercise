@@ -13,6 +13,7 @@ import '../../state/providers.dart';
 import '../help/help.dart';
 import '../safety/safety_widgets.dart';
 import '../workout/snack_screen.dart';
+import '../workout/workout_session_screen.dart';
 import 'exercise_tile.dart';
 
 const _encouragement = [
@@ -190,7 +191,11 @@ class TodayTab extends ConsumerWidget {
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(textStyle: text.titleMedium),
                       icon: Icon(doneToday ? Icons.replay : Icons.play_arrow_rounded),
-                      label: Text(doneToday ? 'Do it again' : (profile.age < 13 ? 'Let\'s go!' : 'Start today\'s workout')),
+                      label: Text(savedSession(ref) != null
+                          ? 'Continue today\'s workout'
+                          : doneToday
+                          ? 'Do it again'
+                          : (profile.age < 13 ? 'Let\'s go!' : 'Start today\'s workout')),
                       onPressed: () => context.push('/workout'),
                     ),
                   ),

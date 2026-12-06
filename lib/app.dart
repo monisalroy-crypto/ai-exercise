@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme.dart';
 import 'domain/exercise_library.dart';
 import 'features/help/help.dart';
+import 'features/progress/history_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/library/exercise_detail_screen.dart';
 import 'features/library/library_screen.dart';
@@ -54,6 +55,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/snack/:id',
         builder: (_, s) => SnackScreen(snack: snacks.firstWhere((x) => x.id == s.pathParameters['id'])),
       ),
+      GoRoute(path: '/history', builder: (_, _) => const HistoryScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeTourScreen()),
       GoRoute(
         path: '/workout',

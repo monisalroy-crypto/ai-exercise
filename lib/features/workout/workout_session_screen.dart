@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/health_service.dart';
+import '../../domain/history.dart';
 import '../../domain/models.dart';
 import '../../domain/progression.dart';
 import '../../domain/reminders.dart';
@@ -44,6 +45,9 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   final _done = <String>[];
   final _scores = <String, int>{};
   final _effort = <String, String>{};
+  final _amounts = <String, int>{};
+  DateTime? _pausedAt;
+  Duration _pausedTotal = Duration.zero;
   int _index = 0;
   int _set = 1;
 
@@ -66,6 +70,38 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     if (widget.starter && day.all.isEmpty) {
       day = plan.days.firstWhere((d) => d.all.isNotEmpty, orElse: () => day);
     }
+    final saved = savedSession(ref);
+    if (saved != null && saved['starter'] == widget.starter && mounted) {
+      final resume = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Pick up where you left off?'),
+          content: Text('You did ${(saved['done'] as List).length} exercises earlier today.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Start again')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (resume == true) {
+        final l = saved['lighter'] as bool;
+        final items = widget.starter ? starterSession(day) : l ? lighterSession(day) : day.all;
+        final idx = (saved['index'] as int).clamp(0, items.length - 1);
+        setState(() {
+          _lighter = l;
+          _items = items;
+          _index = idx;
+          _done.addAll((saved['done'] as List).cast<String>());
+          _amounts.addAll({for (final e in (saved['amounts'] as Map).entries) e.key as String: e.value as int});
+          _ready = true;
+        });
+        _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
+        _speakCurrent();
+        return;
+      }
+    }
+    if (!mounted) return;
     final lighter = await showMoodCheck(context, ref);
     if (!mounted) return;
     setState(() {
@@ -79,6 +115,33 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     });
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
     _speakCurrent();
+  }
+
+  String get _progressKey => 'session:${ref.read(activeProfileProvider)?.id}';
+
+  /// Saves where the person is, so the workout can be resumed later today.
+  Future<void> _saveProgress() => ref.read(storageProvider).write(_progressKey, {
+    'date': DateTime.now().toIso8601String(),
+    'index': _index,
+    'done': [..._done],
+    'amounts': {..._amounts},
+    'lighter': _lighter,
+    'starter': widget.starter,
+  });
+
+  void _togglePause() {
+    setState(() {
+      if (_pausedAt == null) {
+        _pausedAt = DateTime.now();
+      } else {
+        final gap = DateTime.now().difference(_pausedAt!);
+        _pausedTotal += gap;
+        _holdEnds = _holdEnds?.add(gap);
+        _restEnds = _restEnds?.add(gap);
+        _pausedAt = null;
+      }
+    });
+    if (_pausedAt != null) _tts.stop();
   }
 
   bool get _readAloud =>
@@ -98,7 +161,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   }
 
   void _tick() {
-    if (!mounted) return;
+    if (!mounted || _pausedAt != null) return;
     final now = DateTime.now();
     if (_holdEnds != null && now.isAfter(_holdEnds!)) {
       _holdEnds = null;
@@ -148,6 +211,8 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       if (e != null) _effort[_current.exercise.id] = e;
     }
     _done.add(_current.exercise.id);
+    final amount = _current.reps ?? _current.exercise.reps ?? _current.seconds ?? _current.exercise.seconds;
+    if (amount != null) _amounts[_current.exercise.id] = amount;
     _nextExercise();
   }
 
@@ -159,6 +224,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
         _index++;
         _set = 1;
       });
+      _saveProgress();
       _speakCurrent();
     } else {
       _finish();
@@ -267,10 +333,16 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
   Future<void> _finish() async {
     _ticker?.cancel();
-    final minutes = DateTime.now().difference(_started).inMinutes;
+    await ref.read(storageProvider).delete(_progressKey);
+    final minutes = (DateTime.now().difference(_started) - _pausedTotal).inMinutes;
     final rpe = _done.isEmpty ? null : await _askRpe();
     if (!mounted) return;
+    var bests = const <String>[];
     if (_done.isNotEmpty) {
+      bests = newBestsIn(
+        WorkoutLog(id: '', date: DateTime.now(), exerciseIds: _done, amounts: _amounts),
+        ref.read(workoutLogProvider),
+      );
       await ref.read(workoutLogProvider.notifier).add(
         WorkoutLog(
           id: uuid.v4(),
@@ -281,6 +353,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
           effort: _effort,
           lighter: _lighter,
           rpe: rpe,
+          amounts: _amounts,
         ),
       );
       final hcId = ref.read(settingsProvider).healthProfileId;
@@ -317,6 +390,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
               ? 'Nothing was logged this time. That\'s OK: try a 1-minute exercise snack later.'
               : 'You did ${_done.length} of ${_items.length} exercises in $minutes min.'
                     '${avgForm == null ? '' : '\nForm: $avgForm%'}'
+                    '${bests.isEmpty ? '' : '\nNew personal best: ${bests.map((id) => _items.firstWhere((p) => p.exercise.id == id).exercise.name).join(', ')}!'}'
                     '${kid ? '\nYou earned a star. Great moving!' : '\nWell done for showing up.'}',
         ),
         actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))],
@@ -357,10 +431,34 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
               if (reported && context.mounted) context.pop();
             },
           ),
+          IconButton(
+            tooltip: _pausedAt == null ? 'Pause' : 'Resume',
+            icon: Icon(_pausedAt == null ? Icons.pause_circle_outline : Icons.play_circle_outline),
+            onPressed: _togglePause,
+          ),
           TextButton(onPressed: _finish, child: const Text('End')),
         ],
       ),
-      body: SafeArea(
+      body: _pausedAt != null
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.pause_circle_outline, size: 96, color: scheme.primary),
+                  const SizedBox(height: 16),
+                  Text('Paused', style: text.headlineMedium),
+                  const SizedBox(height: 8),
+                  const Text('Take your time. Timers are stopped.'),
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Resume'),
+                    onPressed: _togglePause,
+                  ),
+                ],
+              ),
+            )
+          : SafeArea(
         child: Column(
           children: [
             LinearProgressIndicator(value: (_index + 1) / _items.length),
@@ -481,4 +579,14 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       ),
     );
   }
+}
+
+/// Today's unfinished session for the active person, if any.
+Map<dynamic, dynamic>? savedSession(WidgetRef ref) {
+  final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>('session:${ref.read(activeProfileProvider)?.id}');
+  if (raw == null) return null;
+  final d = DateTime.tryParse(raw['date'] as String? ?? '');
+  final now = DateTime.now();
+  if (d == null || d.year != now.year || d.month != now.month || d.day != now.day) return null;
+  return raw;
 }

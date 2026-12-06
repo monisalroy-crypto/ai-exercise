@@ -35,6 +35,16 @@ class ProgressTab extends ConsumerWidget {
           ],
         ),
         if (profile != null) _GuidelineCard(age: profile.age, all: all),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
+            leading: const Icon(Icons.emoji_events_outlined),
+            title: const Text('History and personal bests'),
+            subtitle: const Text('Every exercise you\'ve done and your best results'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/history'),
+          ),
+        ),
         if ((profile?.age ?? 0) >= 18 && !(profile?.noNumbers ?? false))
           Card(
             child: ListTile(
