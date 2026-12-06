@@ -131,6 +131,18 @@ class ProgressTab extends ConsumerWidget {
         Card(
           margin: const EdgeInsets.only(top: 12),
           child: ListTile(
+            leading: const Icon(Icons.diversity_3_outlined),
+            title: const Text('Family team challenge'),
+            subtitle: Text(
+              ref.watch(familyChallengeProvider)?.title ?? 'Add up everyone\'s minutes toward one goal. No rankings.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/family'),
+          ),
+        ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
             leading: const Icon(Icons.healing_outlined),
             title: const Text('Physio mode'),
             subtitle: Text(

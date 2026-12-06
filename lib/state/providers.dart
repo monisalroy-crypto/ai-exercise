@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/health_service.dart';
 import '../core/storage.dart';
+import '../domain/family.dart';
 import '../domain/models.dart';
 import '../domain/nutrition.dart';
 import '../domain/plan_builder.dart';
@@ -516,3 +517,46 @@ class DayModeNotifier extends Notifier<DayMode> {
 }
 
 final dayModeProvider = NotifierProvider<DayModeNotifier, DayMode>(DayModeNotifier.new);
+
+/// The family team challenge on this phone (shared by every profile here).
+class FamilyChallengeNotifier extends Notifier<FamilyChallenge?> {
+  static const _key = 'familyChallenge';
+
+  @override
+  FamilyChallenge? build() {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key);
+    return raw == null ? null : FamilyChallenge.fromJson(raw);
+  }
+
+  Future<void> set(FamilyChallenge? c) async {
+    state = c;
+    final s = ref.read(storageProvider);
+    c == null ? await s.delete(_key) : await s.write(_key, c.toJson());
+  }
+}
+
+final familyChallengeProvider = NotifierProvider<FamilyChallengeNotifier, FamilyChallenge?>(
+  FamilyChallengeNotifier.new,
+);
+
+/// Active minutes from every profile on this phone during the challenge.
+/// Re-reads when the active person's logs change.
+final phoneTeamMinutesProvider = Provider<int>((ref) {
+  final c = ref.watch(familyChallengeProvider);
+  if (c == null) return 0;
+  ref.watch(workoutLogProvider);
+  ref.watch(otherActivityProvider);
+  final s = ref.read(storageProvider);
+  final sessions = <(DateTime, int)>[];
+  for (final p in ref.watch(profilesProvider)) {
+    for (final j in s.read<List<dynamic>>('workouts:${p.id}') ?? const []) {
+      final w = WorkoutLog.fromJson(j as Map);
+      sessions.add((w.date, w.minutes));
+    }
+    for (final j in s.read<List<dynamic>>('other:${p.id}') ?? const []) {
+      final o = OtherActivity.fromJson(j as Map);
+      sessions.add((o.date, o.minutes));
+    }
+  }
+  return minutesIn(c, sessions);
+});
