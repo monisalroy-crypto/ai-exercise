@@ -3,6 +3,16 @@ import 'package:ai_exercise/domain/meal_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadWorldFoods);
+
+  test('world foods load from the app assets', () {
+    expect(worldFoodsLoaded, isTrue);
+    expect(foodLibrary.length, greaterThan(5000));
+    expect(searchFoods('pasta').isNotEmpty, isTrue);
+    expect(searchFoods('chicken breast').isNotEmpty, isTrue);
+  });
+
   test('every food a plan uses is in the food list', () {
     final names = {for (final f in foodLibrary) f.name};
     for (final n in mealPlanFoodNames) {
@@ -28,7 +38,10 @@ void main() {
         for (final m in d.meals)
           for (final i in m.items) i.food.name.toLowerCase(),
     ];
-    expect(names.any((n) => n.contains('chicken') || n.contains('egg')), isFalse);
+    expect(
+      names.any((n) => n.contains('chicken') || n.contains('egg') || n.contains('fish') || n.contains('beef')),
+      isFalse,
+    );
     final b = weekPlan(start: DateTime(2026, 12, 7), calories: 2000, proteinG: 70, diet: Diet.vegetarian);
     expect([for (final d in b) d.kcal], [for (final d in a) d.kcal]);
   });
@@ -38,5 +51,34 @@ void main() {
     final list = groceryList(plan);
     expect(list.containsKey('Atta (wheat flour)'), isTrue); // dinner always has rotis
     expect(list['Atta (wheat flour)'], contains('Roti'));
+  });
+
+  test('plans stick to the chosen cuisines', () {
+    for (final c in Cuisine.values) {
+      final plan = weekPlan(
+        start: DateTime(2026, 12, 7),
+        calories: 2000,
+        proteinG: 70,
+        diet: Diet.nonVeg,
+        cuisines: {c},
+      );
+      expect(plan.length, 7);
+      for (final d in plan) {
+        expect(d.kcal, greaterThan(1400), reason: '$c ${d.date}');
+      }
+    }
+    final it = weekPlan(
+      start: DateTime(2026, 12, 7),
+      calories: 2000,
+      proteinG: 70,
+      diet: Diet.vegetarian,
+      cuisines: {Cuisine.italian},
+    );
+    final names = [
+      for (final d in it)
+        for (final m in d.meals)
+          for (final i in m.items) i.food.name,
+    ];
+    expect(names.any((n) => n == 'Roti'), isFalse);
   });
 }

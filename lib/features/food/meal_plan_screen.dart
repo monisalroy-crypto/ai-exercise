@@ -3,12 +3,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../domain/food_library.dart';
 import '../../domain/meal_plan.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 
-/// A week of simple home-style Indian meals near your targets, with a
-/// shopping list. Suggestions only: swap anything you like.
+/// A week of simple home-style meals from the cuisines you like, near your
+/// targets, with a shopping list. Suggestions only: swap anything you like.
 class MealPlanScreen extends ConsumerStatefulWidget {
   const MealPlanScreen({super.key});
 
@@ -18,6 +19,12 @@ class MealPlanScreen extends ConsumerStatefulWidget {
 
 class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   int _day = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!worldFoodsLoaded) loadWorldFoods().then((_) => mounted ? setState(() {}) : null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,9 +56,22 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       );
     }
 
+    if (!worldFoodsLoaded) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Meal plan')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final cuisines = ref.watch(cuisinesProvider);
     final now = DateTime.now();
     final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
-    final plan = weekPlan(start: monday, calories: targets.calories ?? 2000, proteinG: targets.proteinG, diet: diet);
+    final plan = weekPlan(
+      start: monday,
+      calories: targets.calories ?? 2000,
+      proteinG: targets.proteinG,
+      diet: diet,
+      cuisines: cuisines,
+    );
     final day = plan[_day];
 
     return Scaffold(
@@ -81,6 +101,19 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                   ),
               ],
             ),
+          ),
+          const SizedBox(height: 8),
+          Text('Cuisines you like', style: text.labelLarge),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final c in Cuisine.values)
+                FilterChip(
+                  label: Text(cuisineLabel(c)),
+                  selected: cuisines.isEmpty || cuisines.contains(c),
+                  onSelected: (_) => ref.read(cuisinesProvider.notifier).toggle(c),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           if (showNumbers)

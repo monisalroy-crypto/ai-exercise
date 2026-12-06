@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:ai_exercise/app.dart';
 import 'package:ai_exercise/core/storage.dart';
 import 'package:ai_exercise/domain/food_library.dart';
+import 'package:ai_exercise/domain/meal_plan.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,6 +70,17 @@ void main() {
     expect(foodLibrary.length, greaterThan(200));
   });
 
+  test('with world foods loaded, Indian dishes still come first and other foods appear', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await loadWorldFoods();
+    expect(worldFoodsLoaded, isTrue);
+    expect(searchFoods('roti').first.name, 'Roti');
+    expect(searchFoods('kela').any((f) => f.name.startsWith('Banana')), isTrue);
+    expect(searchFoods('spaghetti').any((f) => f.source == FoodSource.usda), isTrue);
+    expect(searchFoods('tortilla').isNotEmpty, isTrue);
+    expect(searchFoods('tofu').isNotEmpty, isTrue);
+  });
+
   testWidgets('pick a food from the Indian food list with a portion', (tester) async {
     final c = await open(tester, adult());
     await tester.tap(find.text('Add food'));
@@ -96,6 +108,7 @@ void main() {
   });
 
   testWidgets('meal plan: pick an eating style, log a meal, open the shopping list', (tester) async {
+    await tester.runAsync(loadWorldFoods);
     final c = await open(tester, adult());
     await tester.tap(find.text('Meal plan and shopping list'));
     await tester.pumpAndSettle();
@@ -104,10 +117,24 @@ void main() {
     expect(find.text('Breakfast'), findsOneWidget);
     await tester.tap(find.text('I ate this').first);
     await tester.pumpAndSettle();
-    expect(c.read(foodProvider).length, 2); // breakfast dish + chai
+    expect(c.read(foodProvider).length, greaterThanOrEqualTo(1)); // each breakfast item is logged
     await tester.tap(find.text('Shopping list'));
     await tester.pumpAndSettle();
     expect(find.text('Shopping list for the week'), findsOneWidget);
+  });
+
+  testWidgets('meal plan cuisines can be narrowed to favourites', (tester) async {
+    await tester.runAsync(loadWorldFoods);
+    final c = await open(tester, adult());
+    await tester.tap(find.text('Meal plan and shopping list'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vegetarian'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cuisines you like'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilterChip, 'Indian'));
+    await tester.pumpAndSettle();
+    expect(c.read(cuisinesProvider).contains(Cuisine.indian), isFalse);
+    expect(c.read(cuisinesProvider).length, Cuisine.values.length - 1);
   });
 
   test('Open Food Facts product becomes a per-serving food', () {

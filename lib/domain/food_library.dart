@@ -1,10 +1,13 @@
+import 'package:flutter/services.dart' show rootBundle;
+
 import 'indian_foods.g.dart';
 
-enum FoodSource { katori, ifct, openFoodFacts }
+enum FoodSource { katori, ifct, usda, openFoodFacts }
 
 String sourceLabel(FoodSource s) => switch (s) {
   FoodSource.katori => 'Katori Indian food nutrition dataset, getkatori.com/data (CC BY 4.0), recipe estimate',
   FoodSource.ifct => 'Indian Food Composition Tables 2017, ICMR-NIN',
+  FoodSource.usda => 'USDA FoodData Central (SR Legacy). Food nutrition data from TempoLife (tempolife.app), CC-BY-4.0',
   FoodSource.openFoodFacts => 'Open Food Facts (ODbL), from the product label. Check it against the pack',
 };
 
@@ -38,37 +41,84 @@ class LibraryFood {
   final FoodSource source;
 }
 
-List<LibraryFood> get foodLibrary => indianFoods;
+List<LibraryFood> _world = const [];
 
-/// Case-insensitive search on the name and Hindi name. Names that start with
-/// the query come first; an empty query lists home-cooked dishes first.
-List<LibraryFood> searchFoods(String query) {
+/// Indian dishes and foods first, then about 6,000 foods from around the world.
+List<LibraryFood> get foodLibrary => [...indianFoods, ..._world];
+
+bool get worldFoodsLoaded => _world.isNotEmpty;
+
+Map<String, LibraryFood>? _index;
+
+/// Looks a food up by its exact name (the first one wins when names repeat).
+LibraryFood? foodNamed(String name) {
+  final idx = _index ??= {for (final f in foodLibrary.reversed) f.name: f};
+  return idx[name];
+}
+
+/// Loads the world food list (USDA values per 100 g) from the app's assets.
+Future<void> loadWorldFoods() async {
+  if (_world.isNotEmpty) return;
+  try {
+    _world = parseWorldFoods(await rootBundle.loadString('assets/food/world_foods.tsv'));
+    _index = null;
+  } catch (_) {
+    // Search still works with the Indian list if this fails.
+  }
+}
+
+List<LibraryFood> parseWorldFoods(String tsv) {
+  double? d(String s) => s.isEmpty ? null : double.tryParse(s);
+  return [
+    for (final line in tsv.split('\n'))
+      if (line.split('\t') case [final name, final kcal, final p, final c, final f, final fib, final sug])
+        LibraryFood(
+          name,
+          '',
+          '100 g',
+          100,
+          double.parse(kcal).round(),
+          d(p) ?? 0,
+          d(c) ?? 0,
+          d(f) ?? 0,
+          d(fib),
+          d(sug),
+          FoodSource.usda,
+        ),
+  ];
+}
+
+/// Case-insensitive search on the name and Hindi name. Every typed word must
+/// match. Names that start with the query come first, then shorter names.
+/// An empty query lists home-cooked Indian dishes first.
+List<LibraryFood> searchFoods(String query, {int limit = 150}) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) {
     return [
-      ...foodLibrary.where((f) => f.source == FoodSource.katori && !f.name.contains('(')),
-      ...foodLibrary.where((f) => f.source == FoodSource.ifct),
+      ...indianFoods.where((f) => f.source == FoodSource.katori && !f.name.contains('(')),
+      ...indianFoods.where((f) => f.source == FoodSource.ifct),
     ];
   }
   final words = q.split(RegExp(r'\s+'));
-  bool matches(LibraryFood f) {
-    final hay = '${f.name} ${f.altName}'.toLowerCase();
-    return words.every(hay.contains);
+  final hits = <(int, LibraryFood)>[];
+  for (final f in foodLibrary) {
+    final name = f.name.toLowerCase();
+    final hay = '$name ${f.altName.toLowerCase()}';
+    if (!words.every(hay.contains)) continue;
+    final alt = f.altName.toLowerCase();
+    final rank = name.startsWith(q) || alt.startsWith(q)
+        ? 0
+        : RegExp('(^|[ ,(])${RegExp.escape(words.first)}').hasMatch(name)
+        ? 1
+        : 2;
+    // Dishes people log most often (the Indian list) win ties over raw ingredients.
+    hits.add((rank * 2 + (f.source == FoodSource.usda ? 1 : 0), f));
   }
-
-  final hits = foodLibrary.where(matches).toList();
-  int rank(LibraryFood f) => f.name.toLowerCase().startsWith(q)
-      ? 0
-      : f.altName.toLowerCase().startsWith(q)
-      ? 1
-      : 2;
   hits.sort((a, b) {
-    final r = rank(a).compareTo(rank(b));
-    if (r != 0) return r;
-    final s = a.source.index.compareTo(b.source.index);
-    return s != 0 ? s : a.name.length.compareTo(b.name.length);
+    final r = a.$1.compareTo(b.$1);
+    return r != 0 ? r : a.$2.name.length.compareTo(b.$2.name.length);
   });
-  return hits;
+  return [for (final h in hits.take(limit)) h.$2];
 }
 
 /// Reads an Open Food Facts product response into a food, per serving when the

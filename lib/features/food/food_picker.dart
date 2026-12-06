@@ -15,7 +15,7 @@ String _meal(DateTime now) => now.hour < 11
     ? 'Dinner'
     : 'Snack';
 
-/// Search the built-in Indian food list. Returns true if the person chose to
+/// Search the built-in food list (Indian dishes plus ~6,000 everyday foods). Returns true if the person chose to
 /// type a food in themselves instead.
 Future<bool> pickLibraryFood(BuildContext context, WidgetRef ref) async {
   final typeOwn = await showModalBottomSheet<bool>(
@@ -38,6 +38,12 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
   String _q = '';
 
   @override
+  void initState() {
+    super.initState();
+    if (!worldFoodsLoaded) loadWorldFoods().then((_) => mounted ? setState(() {}) : null);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final results = searchFoods(_q);
     final full = ref.watch(settingsProvider).fullMacros;
@@ -52,7 +58,7 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
               autofocus: true,
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Search: roti, dal, idli, banana...',
+                hintText: 'Search: roti, pasta, chicken, banana...',
               ),
               onChanged: (v) => setState(() => _q = v),
             ),
@@ -111,10 +117,13 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
 }
 
 Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) async {
-  const amounts = [0.5, 1.0, 1.5, 2.0, 3.0];
+  final perGram = f.serving == '100 g';
+  final amounts = perGram ? const [0.25, 0.5, 1.0, 1.5, 2.0, 3.0] : const [0.5, 1.0, 1.5, 2.0, 3.0];
   var times = 1.0;
   var meal = _meal(DateTime.now());
-  String label(double t) => t == 0.5
+  String label(double t) => perGram
+      ? '${(t * 100).round()} g'
+      : t == 0.5
       ? '½'
       : t == 1.5
       ? '1½'
@@ -132,7 +141,7 @@ Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) as
             spacing: 12,
             children: [
               Text(f.name, style: Theme.of(ctx).textTheme.titleLarge),
-              Text('How much? One serving is ${f.serving}.'),
+              Text(perGram ? 'How much? Values are per 100 g.' : 'How much? One serving is ${f.serving}.'),
               Wrap(
                 spacing: 8,
                 children: [
@@ -180,7 +189,7 @@ Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) as
         FoodEntry(
           id: uuid.v4(),
           date: DateTime.now(),
-          name: times == 1 ? f.name : '${f.name} × ${label(times)}',
+          name: perGram ? '${f.name}, ${label(times)}' : (times == 1 ? f.name : '${f.name} × ${label(times)}'),
           calories: (f.kcal * times).round(),
           proteinG: r(f.proteinG),
           carbsG: r(f.carbsG),

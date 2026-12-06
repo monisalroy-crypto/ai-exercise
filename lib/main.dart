@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'domain/food_library.dart';
 import 'core/storage.dart';
 import 'state/providers.dart';
 
@@ -37,6 +38,7 @@ Future<void> _start(Future<Storage> Function() open) async {
     return;
   }
   runApp(ProviderScope(overrides: [storageProvider.overrideWithValue(storage)], child: const AiExerciseApp()));
+  unawaited(loadWorldFoods());
 }
 
 /// Explains a storage problem and lets the person choose: try again, or (for

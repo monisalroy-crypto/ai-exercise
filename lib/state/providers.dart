@@ -579,3 +579,29 @@ class DietNotifier extends Notifier<Diet?> {
 }
 
 final dietProvider = NotifierProvider<DietNotifier, Diet?>(DietNotifier.new);
+
+/// Favourite cuisines for meal plans, per profile. Empty set means "all".
+class CuisinesNotifier extends Notifier<Set<Cuisine>> {
+  String get _key => 'cuisines:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  Set<Cuisine> build() {
+    final raw = ref.read(storageProvider).read<String>(_key);
+    if (raw == null || raw.isEmpty) return {};
+    return {
+      for (final n in raw.split(','))
+        if (Cuisine.values.any((c) => c.name == n)) Cuisine.values.byName(n),
+    };
+  }
+
+  Future<void> toggle(Cuisine c) async {
+    final next = state.isEmpty ? {...Cuisine.values} : {...state};
+    if (!next.remove(c)) next.add(c);
+    if (next.isEmpty) return; // keep at least one
+    if (next.length == Cuisine.values.length) next.clear();
+    state = next;
+    await ref.read(storageProvider).write(_key, next.map((c) => c.name).join(','));
+  }
+}
+
+final cuisinesProvider = NotifierProvider<CuisinesNotifier, Set<Cuisine>>(CuisinesNotifier.new);
