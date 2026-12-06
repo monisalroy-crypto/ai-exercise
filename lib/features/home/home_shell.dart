@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../state/providers.dart';
 import '../../state/reminder_sync.dart';
 import '../food/food_tab.dart';
+import '../food/kid_food_tab.dart';
 import '../safety/safety_widgets.dart';
 import '../progress/progress_tab.dart';
 import 'plan_tab.dart';
@@ -59,7 +60,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ),
       body: IndexedStack(
         index: _index,
-        children: const [TodayTab(), PlanTab(), FoodTab(), ProgressTab()],
+        children: [
+          const TodayTab(),
+          const PlanTab(),
+          if ((ref.watch(activeProfileProvider)?.age ?? 18) < 13) const KidFoodTab() else const FoodTab(),
+          const ProgressTab(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

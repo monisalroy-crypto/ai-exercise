@@ -126,11 +126,16 @@ Future<bool?> showMoodCheck(BuildContext context, WidgetRef ref) async {
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.favorite_outline),
         title: const Text('Look after yourself'),
-        content: const Text(
-          'Feeling down for a while is hard. Gentle movement can help, but it isn\'t enough on its own. '
-          'Talk to someone you trust or your doctor.\n\n'
-          'If you are thinking about harming yourself, call your local emergency number now, '
-          'or find a free helpline in your country at findahelpline.com.',
+        content: Text(
+          (ref.read(activeProfileProvider)?.age ?? 18) < 13
+              ? 'Feeling sad for a while is hard, and it is not your fault. '
+                    'Please tell a grown-up you trust, like a parent, carer or teacher.\n\n'
+                    'If you feel like hurting yourself, tell a grown-up right now. '
+                    'There are free helplines for children at findahelpline.com.'
+              : 'Feeling down for a while is hard. Gentle movement can help, but it isn\'t enough on its own. '
+                    'Talk to someone you trust or your doctor.\n\n'
+                    'If you are thinking about harming yourself, call your local emergency number now, '
+                    'or find a free helpline in your country at findahelpline.com.',
         ),
         actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
       ),

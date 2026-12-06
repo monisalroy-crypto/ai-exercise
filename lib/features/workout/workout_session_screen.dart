@@ -201,18 +201,19 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       if (p != null) await ref.read(profilesProvider.notifier).upsert(p.copyWith(safeMode: true));
     }
     if (!mounted) return;
+    final kid = (ref.read(activeProfileProvider)?.age ?? 18) < 13;
     final avgForm = _scores.isEmpty ? null : _scores.values.reduce((a, b) => a + b) ~/ _scores.length;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.check_circle_outline, size: 44),
-        title: Text(_done.isEmpty ? 'Session ended' : 'Saved'),
+        icon: Icon(kid && _done.isNotEmpty ? Icons.star_rounded : Icons.check_circle_outline, size: 44),
+        title: Text(_done.isEmpty ? 'Session ended' : (kid ? 'Mission complete!' : 'Saved')),
         content: Text(
           _done.isEmpty
               ? 'Nothing was logged this time. That\'s OK: try a 1-minute exercise snack later.'
               : 'You did ${_done.length} of ${_items.length} exercises in $minutes min.'
                     '${avgForm == null ? '' : '\nForm: $avgForm%'}'
-                    '\nWell done for showing up.',
+                    '${kid ? '\nYou earned a star. Great moving!' : '\nWell done for showing up.'}',
         ),
         actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))],
       ),

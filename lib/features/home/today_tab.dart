@@ -216,7 +216,7 @@ class TodayTab extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("Today's session", style: text.labelLarge?.copyWith(color: scheme.onSecondaryContainer)),
+                Text(profile.age < 13 ? "Today's mission" : "Today's session", style: text.labelLarge?.copyWith(color: scheme.onSecondaryContainer)),
                 const SizedBox(height: 4),
                 Text(today.title, style: text.headlineSmall?.copyWith(color: scheme.onSecondaryContainer)),
                 const SizedBox(height: 4),
@@ -232,7 +232,7 @@ class TodayTab extends ConsumerWidget {
                     width: double.infinity,
                     child: FilledButton.icon(
                       icon: Icon(doneToday ? Icons.replay : Icons.play_arrow_rounded),
-                      label: Text(doneToday ? 'Do it again' : 'Start'),
+                      label: Text(doneToday ? 'Do it again' : (profile.age < 13 ? 'Let\'s go!' : 'Start')),
                       onPressed: () => context.push('/workout'),
                     ),
                   ),

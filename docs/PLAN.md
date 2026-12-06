@@ -99,7 +99,7 @@ Camera and logging:
 All ages and accessibility:
 - **Chair and bed versions** of exercises, with a "seated only" option. **(chair versions and seated-only done)**
 - **Full simple mode:** big buttons, large text, voice guidance for every step, fewer screens.
-- **Kid-friendly mode:** game-style challenges, no calories, weight or photos; no tracking for ages 5-8.
+- **Kid-friendly mode:** game-style challenges, no calories, weight or photos; no tracking for ages 5-8. **(done for under-13s: "mission" wording, stars, rainbow food game that keeps only today, no calories or body scan)**
 - **Body scan** (from Phase 1, item 4): adults only, opt-in, neutral wording.
 
 ### Phase 2: smarter coaching and family health
