@@ -11,7 +11,7 @@ import '../../domain/report.dart';
 import '../../domain/safety.dart';
 
 /// One-page summary to show a doctor or physiotherapist. Built on the phone.
-Future<Uint8List> buildPdfReport(Profile p, PeriodReport r) async {
+Future<Uint8List> buildPdfReport(Profile p, PeriodReport r, {List<Measurement> measurements = const []}) async {
   final fmt = DateFormat('d MMM yyyy');
   final doc = pw.Document(title: 'Activity summary for ${p.name}', author: 'AI Exercise');
   final conditions = [
@@ -38,59 +38,13 @@ Future<Uint8List> buildPdfReport(Profile p, PeriodReport r) async {
   );
 
   doc.addPage(
-    pw.Page(
+    // Usually one page; flows onto a second if there's a lot to show.
+    pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(36),
-      build: (_) => pw.Column(
+      footer: (_) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text('Activity summary', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
-          pw.Text(
-            '${p.name}, age ${p.age}   |   ${fmt.format(r.from)} to ${fmt.format(DateTime(r.to.year, r.to.month, r.to.day - 1))}',
-          ),
-          heading('Activity'),
-          row('Workout days', '${r.sessions} of ${r.planned} planned (${r.adherence}%)'),
-          row('Active minutes', '${r.activeMinutes}'),
-          row('Strength days', '${r.strengthDays}'),
-          if (r.avgRpe != null) row('Average effort (1-5)', r.avgRpe!.toStringAsFixed(1)),
-          heading('Physiotherapy exercises completed'),
-          if (r.physioDone.isEmpty)
-            pw.Text('None in this period.')
-          else
-            for (final e in r.physioDone.entries.take(8))
-              row(exercisesById[e.key]?.name ?? e.key, '${e.value} ${e.value == 1 ? 'session' : 'sessions'}'),
-          heading('Pain check-ins (0-10)'),
-          if (pains.isEmpty)
-            pw.Text('No pain reported.')
-          else ...[
-            row('Average', r.avgPain!.toStringAsFixed(1)),
-            if (r.painTrend != null) row('Trend', r.painTrend!),
-            for (final pc in pains.take(10))
-              row(
-                fmt.format(pc.date),
-                '${pc.level}/10${pc.kind == PainKind.sharp ? ' (sharp)' : ''}'
-                '${pc.worseNextMorning ? ', worse next morning' : ''}',
-              ),
-          ],
-          if (r.wins.isNotEmpty) ...[
-            heading('Real-life wins noted by the user'),
-            for (final w in r.wins.take(5)) row(fmt.format(w.date), w.text),
-          ],
-          if (p.pausedExercises.isNotEmpty) ...[
-            heading('Exercises paused after sharp pain'),
-            pw.Text(p.pausedExercises.map((id) => exercisesById[id]?.name ?? id).join(', ')),
-          ],
-          if (r.moods.isNotEmpty) ...[
-            heading('Mood before sessions'),
-            pw.Text(
-              [
-                for (final m in Mood.values)
-                  if (r.moods[m] case final n?) '${_moodLabel(m)}: $n',
-              ].join('   '),
-            ),
-          ],
-          if (conditions.isNotEmpty) ...[heading('Conditions entered by the user'), pw.Text(conditions.join(', '))],
-          pw.Spacer(),
           pw.Divider(color: PdfColors.grey400),
           pw.Text(
             'Self-reported data from a wellness app. Not a medical record or diagnosis. '
@@ -99,6 +53,75 @@ Future<Uint8List> buildPdfReport(Profile p, PeriodReport r) async {
           ),
         ],
       ),
+      build: (_) => [
+        pw.Text('Activity summary', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+        pw.Text(
+          '${p.name}, age ${p.age}   |   ${fmt.format(r.from)} to ${fmt.format(DateTime(r.to.year, r.to.month, r.to.day - 1))}',
+        ),
+        heading('Activity'),
+        row('Workout days', '${r.sessions} of ${r.planned} planned (${r.adherence}%)'),
+        row('Active minutes', '${r.activeMinutes}'),
+        row('Strength days', '${r.strengthDays}'),
+        if (r.avgRpe != null) row('Average effort (1-5)', r.avgRpe!.toStringAsFixed(1)),
+        if (p.rehabGoal.isNotEmpty) ...[heading('Rehab goal'), pw.Text(p.rehabGoal)],
+        if (p.physioProgramme.isNotEmpty) ...[
+          heading('Physio programme (as entered by the user)'),
+          for (final x in p.physioProgramme)
+            row(
+              exercisesById[x.exerciseId]?.name ?? x.exerciseId,
+              '${x.sets} x ${x.reps != null ? '${x.reps} reps' : '${x.seconds}s'}'
+              '${x.note.isEmpty ? '' : ' - ${x.note}'}',
+            ),
+        ],
+        if (measurements.isNotEmpty) ...[
+          heading('Measurements (first to latest)'),
+          for (final e in _byName(measurements).entries)
+            row(
+              e.key,
+              e.value.length == 1
+                  ? '${_n(e.value.first.value)} ${e.value.first.unit} (${fmt.format(e.value.first.date)})'
+                  : '${_n(e.value.first.value)} to ${_n(e.value.last.value)} ${e.value.last.unit} '
+                        '(${fmt.format(e.value.first.date)} to ${fmt.format(e.value.last.date)})',
+            ),
+        ],
+        heading('Physiotherapy exercises completed'),
+        if (r.physioDone.isEmpty)
+          pw.Text('None in this period.')
+        else
+          for (final e in r.physioDone.entries.take(8))
+            row(exercisesById[e.key]?.name ?? e.key, '${e.value} ${e.value == 1 ? 'session' : 'sessions'}'),
+        heading('Pain check-ins (0-10)'),
+        if (pains.isEmpty)
+          pw.Text('No pain reported.')
+        else ...[
+          row('Average', r.avgPain!.toStringAsFixed(1)),
+          if (r.painTrend != null) row('Trend', r.painTrend!),
+          for (final pc in pains.take(10))
+            row(
+              fmt.format(pc.date),
+              '${pc.level}/10${pc.kind == PainKind.sharp ? ' (sharp)' : ''}'
+              '${pc.worseNextMorning ? ', worse next morning' : ''}',
+            ),
+        ],
+        if (r.wins.isNotEmpty) ...[
+          heading('Real-life wins noted by the user'),
+          for (final w in r.wins.take(5)) row(fmt.format(w.date), w.text),
+        ],
+        if (p.pausedExercises.isNotEmpty) ...[
+          heading('Exercises paused after sharp pain'),
+          pw.Text(p.pausedExercises.map((id) => exercisesById[id]?.name ?? id).join(', ')),
+        ],
+        if (r.moods.isNotEmpty) ...[
+          heading('Mood before sessions'),
+          pw.Text(
+            [
+              for (final m in Mood.values)
+                if (r.moods[m] case final n?) '${_moodLabel(m)}: $n',
+            ].join('   '),
+          ),
+        ],
+        if (conditions.isNotEmpty) ...[heading('Conditions entered by the user'), pw.Text(conditions.join(', '))],
+      ],
     ),
   );
   return doc.save();
@@ -110,3 +133,13 @@ String _moodLabel(Mood m) => switch (m) {
   Mood.low => 'Low energy',
   Mood.veryLow => 'Really down',
 };
+
+String _n(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+Map<String, List<Measurement>> _byName(List<Measurement> all) {
+  final out = <String, List<Measurement>>{};
+  for (final m in [...all]..sort((a, b) => a.date.compareTo(b.date))) {
+    out.putIfAbsent(m.name, () => []).add(m);
+  }
+  return out;
+}

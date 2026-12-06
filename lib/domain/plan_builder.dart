@@ -102,7 +102,15 @@ class PlanBuilder {
 
     final physioAreas = <BodyArea>{...p.physioAreas, for (final c in picked) ...c.suggestPhysio};
     final physio = <PlannedExercise>[];
-    for (final area in BodyArea.values.where(physioAreas.contains)) {
+    // The person's own physio programme replaces the general moves. Their
+    // physio chose these, so only sharp-pain pauses remove one.
+    final ownProgramme = p.physioProgramme.where(
+      (x) => exercisesById[x.exerciseId] != null && !p.pausedExercises.contains(x.exerciseId),
+    );
+    for (final x in ownProgramme) {
+      physio.add(PlannedExercise(exercisesById[x.exerciseId]!, sets: x.sets, reps: x.reps, seconds: x.seconds));
+    }
+    for (final area in BodyArea.values.where((a) => p.physioProgramme.isEmpty && physioAreas.contains(a))) {
       final options = library
           .where((e) => e.category == ExerciseCategory.physio && e.areas.contains(area))
           .where(allowed)
@@ -195,7 +203,7 @@ class PlanBuilder {
           x,
     ];
     final mainFinal = swapped(main, allowedAtLevel);
-    final physioFinal = swapped(physio, allowed);
+    final physioFinal = p.physioProgramme.isEmpty ? swapped(physio, allowed) : [...physio];
     main
       ..clear()
       ..addAll(mainFinal);
@@ -220,7 +228,10 @@ class PlanBuilder {
         'Your plan is gentle because of a condition you chose. Get medical advice before doing more.',
       for (final c in picked)
         if (c.note != null) c.note!,
-      if (physio.isNotEmpty) 'Physio moves are general. If you have a physiotherapist, follow their programme first.',
+      if (p.physioProgramme.isNotEmpty)
+        'Physio moves are from your physio\'s programme. Follow their advice on pain and progress.'
+      else if (physio.isNotEmpty)
+        'Physio moves are general. If you have a physiotherapist, add their programme in Physio mode.',
       if (group == AgeGroup.child) 'Keep it fun and short. An adult should supervise.',
       if (group == AgeGroup.senior) 'Keep a sturdy chair or wall close by for balance.',
       'Stop any exercise that causes sharp pain, dizziness or chest pain.',

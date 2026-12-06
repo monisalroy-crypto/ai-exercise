@@ -365,6 +365,19 @@ class WinsNotifier extends ProfileListNotifier<RealWin> {
 
 final winsProvider = NotifierProvider<WinsNotifier, List<RealWin>>(WinsNotifier.new);
 
+class MeasurementsNotifier extends ProfileListNotifier<Measurement> {
+  @override
+  String get prefix => 'measures';
+  @override
+  Measurement fromJson(Map<dynamic, dynamic> j) => Measurement.fromJson(j);
+  @override
+  Map<String, dynamic> toJson(Measurement item) => item.toJson();
+  @override
+  String idOf(Measurement item) => item.id;
+}
+
+final measurementsProvider = NotifierProvider<MeasurementsNotifier, List<Measurement>>(MeasurementsNotifier.new);
+
 /// Recent mood check-ins (most recent last), per profile.
 class MoodNotifier extends Notifier<List<Mood>> {
   String? get _pid => ref.watch(activeProfileProvider)?.id;

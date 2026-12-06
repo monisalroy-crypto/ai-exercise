@@ -1,0 +1,302 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/exercise_library.dart';
+import '../../domain/models.dart';
+import '../../state/providers.dart';
+
+/// Physio mode: the person's own physio programme, a rehab goal and movement
+/// measurements over time.
+class PhysioScreen extends ConsumerWidget {
+  const PhysioScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(activeProfileProvider);
+    if (p == null) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme;
+    final measures = ref.watch(measurementsProvider);
+    final byName = <String, List<Measurement>>{};
+    for (final m in [...measures]..sort((a, b) => a.date.compareTo(b.date))) {
+      byName.putIfAbsent(m.name, () => []).add(m);
+    }
+    Future<void> save(Profile next) => ref.read(profilesProvider.notifier).upsert(next);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Physio mode')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            'Have a physiotherapist? Add the exercises they gave you. They replace the app\'s general physio '
+            'moves and show up every day in your plan.',
+            style: text.bodyMedium,
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: const Text('Rehab goal'),
+              subtitle: Text(p.rehabGoal.isEmpty ? 'For example: walk to the shops without knee pain' : p.rehabGoal),
+              trailing: const Icon(Icons.edit_outlined),
+              onTap: () async {
+                final g = await _askText(context, 'Rehab goal', p.rehabGoal);
+                if (g != null) await save(p.copyWith(rehabGoal: g.trim()));
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('My physio\'s exercises', style: text.titleMedium),
+          if (p.physioProgramme.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('None yet. Your plan uses general physio moves for the areas you chose.'),
+            ),
+          for (final (i, x) in p.physioProgramme.indexed)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(exercisesById[x.exerciseId]?.name ?? x.exerciseId),
+              subtitle: Text(
+                [
+                  _dose(x),
+                  if (x.note.isNotEmpty) x.note,
+                  if (p.pausedExercises.contains(x.exerciseId)) 'Paused after sharp pain',
+                ].join(' · '),
+              ),
+              onTap: () async {
+                final edited = await _editPrescribed(context, x.exerciseId, x);
+                if (edited != null) {
+                  await save(p.copyWith(physioProgramme: [...p.physioProgramme]..[i] = edited));
+                }
+              },
+              trailing: IconButton(
+                tooltip: 'Remove',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => save(p.copyWith(physioProgramme: [...p.physioProgramme]..removeAt(i))),
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.add),
+              label: const Text('Add an exercise'),
+              onPressed: () async {
+                final id = await _pickExercise(context, p.physioProgramme.map((x) => x.exerciseId).toSet());
+                if (id == null || !context.mounted) return;
+                final x = await _editPrescribed(context, id, null);
+                if (x != null) await save(p.copyWith(physioProgramme: [...p.physioProgramme, x]));
+              },
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text('Measurements', style: text.titleMedium),
+          const Text('Track how far a joint moves or how long you can hold, so you and your physio can see change.'),
+          for (final e in byName.entries)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(e.key),
+              subtitle: Text(_trend(e.value)),
+              trailing: Text('${_num(e.value.last.value)} ${e.value.last.unit}', style: text.titleMedium),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.straighten),
+              label: const Text('Add a measurement'),
+              onPressed: () => _addMeasurement(context, ref),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Stop any exercise that causes sharp pain and tell your physio. Measurements are self-reported.',
+            style: text.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _num(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+String _dose(Prescribed x) => x.reps != null ? '${x.sets} × ${x.reps} reps' : '${x.sets} × ${x.seconds ?? 0} seconds';
+
+String _trend(List<Measurement> m) {
+  final fmt = DateFormat.MMMd();
+  if (m.length == 1) return 'Measured ${fmt.format(m.first.date)}';
+  final d = m.last.value - m.first.value;
+  final sign = d > 0 ? '+' : '';
+  return '$sign${_num(d)} ${m.last.unit} since ${fmt.format(m.first.date)} (${m.length} times)';
+}
+
+Future<String?> _askText(BuildContext context, String title, String initial) {
+  final c = TextEditingController(text: initial);
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: TextField(controller: c, autofocus: true, textCapitalization: TextCapitalization.sentences),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Save')),
+      ],
+    ),
+  );
+}
+
+Future<String?> _pickExercise(BuildContext context, Set<String> already) {
+  const order = [
+    ExerciseCategory.physio,
+    ExerciseCategory.mobility,
+    ExerciseCategory.strength,
+    ExerciseCategory.balance,
+    ExerciseCategory.cardio,
+  ];
+  final list = [for (final c in order) ...exerciseLibrary.where((e) => e.category == c && !already.contains(e.id))];
+  return showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.8,
+      builder: (ctx, scroll) => ListView(
+        controller: scroll,
+        children: [
+          const ListTile(title: Text('Which exercise did your physio give you?')),
+          for (final e in list)
+            ListTile(
+              title: Text(e.name),
+              subtitle: Text(e.category.name[0].toUpperCase() + e.category.name.substring(1)),
+              onTap: () => Navigator.pop(ctx, e.id),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Sets and reps (or hold seconds, for hold exercises), plus a note from the physio.
+Future<Prescribed?> _editPrescribed(BuildContext context, String id, Prescribed? old) {
+  final e = exercisesById[id]!;
+  final hold = e.reps == null;
+  var sets = (old?.sets ?? e.sets).toDouble();
+  var amount = (hold ? old?.seconds ?? e.seconds! : old?.reps ?? e.reps!).toDouble();
+  final note = TextEditingController(text: old?.note ?? '');
+  return showModalBottomSheet<Prescribed>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(e.name, style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Text('${sets.round()} sets'),
+              Slider(value: sets, min: 1, max: 6, divisions: 5, onChanged: (v) => setState(() => sets = v)),
+              Text(hold ? 'Hold ${amount.round()} seconds' : '${amount.round()} reps'),
+              Slider(
+                value: amount,
+                min: hold ? 5 : 1,
+                max: hold ? 120 : 30,
+                divisions: hold ? 23 : 29,
+                onChanged: (v) => setState(() => amount = v),
+              ),
+              TextField(
+                controller: note,
+                decoration: const InputDecoration(labelText: 'Physio\'s note (optional)'),
+                textCapitalization: TextCapitalization.sentences,
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(
+                    ctx,
+                    Prescribed(
+                      exerciseId: id,
+                      sets: sets.round(),
+                      reps: hold ? null : amount.round(),
+                      seconds: hold ? amount.round() : null,
+                      note: note.text.trim(),
+                    ),
+                  ),
+                  child: const Text('Save'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _addMeasurement(BuildContext context, WidgetRef ref) async {
+  var (name, unit) = measurementIdeas.first;
+  final value = TextEditingController();
+  final custom = TextEditingController();
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Text('Add a measurement', style: Theme.of(ctx).textTheme.titleLarge),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (n, u) in measurementIdeas)
+                    ChoiceChip(
+                      label: Text(n),
+                      selected: name == n,
+                      onSelected: (_) => setState(() => (name, unit) = (n, u)),
+                    ),
+                  ChoiceChip(
+                    label: const Text('Other'),
+                    selected: !measurementIdeas.any((m) => m.$1 == name),
+                    onSelected: (_) => setState(() => (name, unit) = ('', 'units')),
+                  ),
+                ],
+              ),
+              if (!measurementIdeas.any((m) => m.$1 == name))
+                TextField(
+                  controller: custom,
+                  decoration: const InputDecoration(labelText: 'What did you measure?'),
+                ),
+              TextField(
+                controller: value,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(labelText: 'Value', suffixText: unit),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  final v = double.tryParse(value.text.replaceAll(',', '.'));
+  final n = name.isEmpty ? custom.text.trim() : name;
+  if (ok != true || v == null || n.isEmpty) return;
+  await ref
+      .read(measurementsProvider.notifier)
+      .add(Measurement(id: uuid.v4(), date: DateTime.now(), name: n, value: v, unit: unit));
+}

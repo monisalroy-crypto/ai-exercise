@@ -56,6 +56,8 @@ class Profile {
     this.actionPlan = const ActionPlan(),
     this.safeMode = false,
     this.fallAnswers = const {},
+    this.physioProgramme = const [],
+    this.rehabGoal = '',
   });
 
   final String id;
@@ -92,6 +94,11 @@ class Profile {
 
   /// Exercises paused after sharp pain, until the person says it was reviewed.
   final Set<String> pausedExercises;
+
+  /// Exercises prescribed by the person's own physio. When set, they replace
+  /// the app's general physio moves.
+  final List<Prescribed> physioProgramme;
+  final String rehabGoal;
   final bool parentManaged;
 
   /// The person's own reason for exercising, shown back to them.
@@ -132,6 +139,8 @@ class Profile {
     ActionPlan? actionPlan,
     bool? safeMode,
     Map<String, bool>? fallAnswers,
+    List<Prescribed>? physioProgramme,
+    String? rehabGoal,
   }) {
     return Profile(
       id: id,
@@ -158,6 +167,8 @@ class Profile {
       why: why ?? this.why,
       actionPlan: actionPlan ?? this.actionPlan,
       safeMode: safeMode ?? this.safeMode,
+      physioProgramme: physioProgramme ?? this.physioProgramme,
+      rehabGoal: rehabGoal ?? this.rehabGoal,
       fallAnswers: fallAnswers ?? this.fallAnswers,
     );
   }
@@ -188,6 +199,8 @@ class Profile {
     'actionPlan': actionPlan.toJson(),
     'safeMode': safeMode,
     'fallAnswers': fallAnswers,
+    'physioProgramme': physioProgramme.map((x) => x.toJson()).toList(),
+    'rehabGoal': rehabGoal,
   };
 
   factory Profile.fromJson(Map<dynamic, dynamic> j) => Profile(
@@ -216,6 +229,8 @@ class Profile {
     actionPlan: j['actionPlan'] == null ? const ActionPlan() : ActionPlan.fromJson(j['actionPlan'] as Map),
     safeMode: j['safeMode'] as bool? ?? false,
     fallAnswers: Map<String, bool>.from((j['fallAnswers'] as Map?) ?? const {}),
+    physioProgramme: [for (final x in (j['physioProgramme'] as List?) ?? const []) Prescribed.fromJson(x as Map)],
+    rehabGoal: j['rehabGoal'] as String? ?? '',
   );
 }
 
@@ -558,4 +573,64 @@ const realWinIdeas = [
   'Slept better',
   'Less stiff in the morning',
   'Tied my shoes without pain',
+];
+
+/// One exercise from the person's physio programme, with the physio's dose.
+class Prescribed {
+  const Prescribed({required this.exerciseId, required this.sets, this.reps, this.seconds, this.note = ''});
+  final String exerciseId;
+  final int sets;
+  final int? reps;
+  final int? seconds;
+  final String note;
+
+  Map<String, dynamic> toJson() => {
+    'exerciseId': exerciseId,
+    'sets': sets,
+    'reps': reps,
+    'seconds': seconds,
+    'note': note,
+  };
+  factory Prescribed.fromJson(Map<dynamic, dynamic> j) => Prescribed(
+    exerciseId: j['exerciseId'] as String,
+    sets: (j['sets'] as num).toInt(),
+    reps: (j['reps'] as num?)?.toInt(),
+    seconds: (j['seconds'] as num?)?.toInt(),
+    note: j['note'] as String? ?? '',
+  );
+}
+
+/// A movement measurement the person or their physio records, such as knee bend in degrees.
+class Measurement {
+  Measurement({required this.id, required this.date, required this.name, required this.value, required this.unit});
+  final String id;
+  final DateTime date;
+  final String name;
+  final double value;
+  final String unit;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'date': date.toIso8601String(),
+    'name': name,
+    'value': value,
+    'unit': unit,
+  };
+  factory Measurement.fromJson(Map<dynamic, dynamic> j) => Measurement(
+    id: j['id'] as String,
+    date: DateTime.parse(j['date'] as String),
+    name: j['name'] as String,
+    value: (j['value'] as num).toDouble(),
+    unit: j['unit'] as String,
+  );
+}
+
+/// Common measurements a physio might ask for.
+const measurementIdeas = [
+  ('Knee bend', 'degrees'),
+  ('Knee straightening', 'degrees'),
+  ('Shoulder lift', 'degrees'),
+  ('Toe touch reach', 'cm'),
+  ('Single-leg stand', 'seconds'),
+  ('Walk without pain', 'minutes'),
 ];

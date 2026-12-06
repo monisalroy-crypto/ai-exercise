@@ -144,7 +144,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             icon: const Icon(Icons.picture_as_pdf_outlined),
             label: const Text('Make a PDF for my doctor or physio'),
             onPressed: () async {
-              final bytes = await buildPdfReport(p, r);
+              final bytes = await buildPdfReport(p, r, measurements: ref.read(measurementsProvider));
               await Printing.sharePdf(
                 bytes: bytes,
                 filename: 'activity-summary-${DateFormat('yyyy-MM-dd').format(from)}.pdf',

@@ -128,6 +128,20 @@ class ProgressTab extends ConsumerWidget {
             onTap: () => context.push('/reports'),
           ),
         ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
+            leading: const Icon(Icons.healing_outlined),
+            title: const Text('Physio mode'),
+            subtitle: Text(
+              (profile?.physioProgramme.isEmpty ?? true)
+                  ? 'Add your physio\'s exercises, a rehab goal and measurements'
+                  : '${profile!.physioProgramme.length} exercises from your physio',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/physio'),
+          ),
+        ),
         if ((profile?.age ?? 0) >= 18 && !(profile?.noNumbers ?? false))
           Card(
             child: ListTile(
