@@ -20,7 +20,140 @@ DemoPose _with(DemoPose base, Map<String, Offset> changes) => {...base, ...chang
 final _standArmsForward = _with(_stand, const {'el': Offset(0.64, 0.27), 'wr': Offset(0.77, 0.27)});
 final _standArmsCrossed = _with(_stand, const {'el': Offset(0.58, 0.35), 'wr': Offset(0.52, 0.30)});
 
+/// Sitting on a chair (see the 'chair' prop), hands resting on the thighs.
+const _seated = <String, Offset>{
+  'head': Offset(0.44, 0.30),
+  'sh': Offset(0.42, 0.42),
+  'el': Offset(0.47, 0.55),
+  'wr': Offset(0.57, 0.62),
+  'hip': Offset(0.44, 0.66),
+  'kn': Offset(0.62, 0.66),
+  'an': Offset(0.62, 0.90),
+};
+
+/// Lying on the back, legs straight.
+const _lying = <String, Offset>{
+  'head': Offset(0.15, 0.85),
+  'sh': Offset(0.27, 0.86),
+  'el': Offset(0.37, 0.89),
+  'wr': Offset(0.47, 0.89),
+  'hip': Offset(0.52, 0.87),
+  'kn': Offset(0.70, 0.87),
+  'an': Offset(0.88, 0.88),
+};
+
+/// Lying on the back, knees bent, feet flat.
+final _lyingKneesBent = _with(_lying, const {'kn': Offset(0.64, 0.72), 'an': Offset(0.74, 0.90)});
+
+/// On hands and knees.
+const _allFours = <String, Offset>{
+  'head': Offset(0.75, 0.57),
+  'sh': Offset(0.65, 0.62),
+  'el': Offset(0.65, 0.76),
+  'wr': Offset(0.65, 0.90),
+  'hip': Offset(0.35, 0.62),
+  'kn': Offset(0.35, 0.90),
+  'an': Offset(0.15, 0.90),
+};
+
 final Map<String, List<DemoPose>> _demos = {
+  // ---------- Seated ----------
+  'seated_march': [
+    _with(_seated, const {
+      'kn': Offset(0.61, 0.57),
+      'an': Offset(0.63, 0.81),
+      'kn2': Offset(0.62, 0.66),
+      'an2': Offset(0.62, 0.90),
+    }),
+    _with(_seated, const {'kn2': Offset(0.61, 0.57), 'an2': Offset(0.63, 0.81)}),
+  ],
+  'seated_knee_extension': [
+    _seated,
+    _with(_seated, const {'an': Offset(0.86, 0.64)}),
+  ],
+  'seated_heel_toe_raise': [
+    _seated,
+    _with(_seated, const {'kn': Offset(0.62, 0.62), 'an': Offset(0.62, 0.86)}),
+  ],
+  'seated_arm_press': [
+    _with(_seated, const {'el': Offset(0.50, 0.46), 'wr': Offset(0.50, 0.34)}),
+    _with(_seated, const {'el': Offset(0.43, 0.29), 'wr': Offset(0.44, 0.16)}),
+  ],
+  'seated_row_squeeze': [
+    _with(_seated, const {'el': Offset(0.55, 0.43), 'wr': Offset(0.68, 0.43)}),
+    _with(_seated, const {'el': Offset(0.32, 0.48), 'wr': Offset(0.44, 0.45)}),
+  ],
+  'seated_punches': [
+    _with(_seated, const {
+      'el': Offset(0.56, 0.42),
+      'wr': Offset(0.69, 0.41),
+      'el2': Offset(0.40, 0.52),
+      'wr2': Offset(0.50, 0.44),
+    }),
+    _with(_seated, const {
+      'el': Offset(0.40, 0.52),
+      'wr': Offset(0.50, 0.44),
+      'el2': Offset(0.56, 0.42),
+      'wr2': Offset(0.69, 0.41),
+    }),
+  ],
+  // ---------- Physio ----------
+  'quad_set': [
+    _with(_lying, const {'kn': Offset(0.70, 0.85)}),
+    _lying,
+  ],
+  'straight_leg_raise': [
+    _with(_lying, const {'kn2': Offset(0.64, 0.72), 'an2': Offset(0.74, 0.90)}),
+    _with(_lying, const {
+      'kn': Offset(0.675, 0.78),
+      'an': Offset(0.83, 0.69),
+      'kn2': Offset(0.64, 0.72),
+      'an2': Offset(0.74, 0.90),
+    }),
+  ],
+  'heel_slide': [
+    _lying,
+    _with(_lying, const {'kn': Offset(0.60, 0.71), 'an': Offset(0.68, 0.88)}),
+  ],
+  'pelvic_tilt': [
+    _lyingKneesBent,
+    _with(_lyingKneesBent, const {'hip': Offset(0.52, 0.85)}),
+  ],
+  'knee_to_chest': [
+    _with(_lying, const {'kn2': Offset(0.70, 0.87), 'an2': Offset(0.88, 0.88)}),
+    _with(_lying, const {
+      'kn': Offset(0.45, 0.70),
+      'an': Offset(0.60, 0.74),
+      'el': Offset(0.36, 0.77),
+      'wr': Offset(0.46, 0.70),
+      'kn2': Offset(0.70, 0.87),
+      'an2': Offset(0.88, 0.88),
+    }),
+  ],
+  'cat_cow': [
+    _with(_allFours, const {'head': Offset(0.78, 0.52), 'hip': Offset(0.35, 0.64)}),
+    _with(_allFours, const {'head': Offset(0.71, 0.66), 'sh': Offset(0.65, 0.60), 'hip': Offset(0.35, 0.60)}),
+  ],
+  'childs_pose': [
+    _allFours,
+    const {
+      'head': Offset(0.50, 0.87),
+      'sh': Offset(0.40, 0.85),
+      'el': Offset(0.60, 0.89),
+      'wr': Offset(0.75, 0.90),
+      'hip': Offset(0.13, 0.78),
+      'kn': Offset(0.35, 0.90),
+      'an': Offset(0.15, 0.90),
+    },
+  ],
+  'scap_squeeze': [
+    _with(_stand, const {'el': Offset(0.52, 0.40), 'wr': Offset(0.63, 0.37)}),
+    _with(_stand, const {'el': Offset(0.40, 0.40), 'wr': Offset(0.51, 0.37)}),
+  ],
+  'chin_tuck': [
+    _stand,
+    _with(_stand, const {'head': Offset(0.465, 0.12)}),
+  ],
   'squat': [
     _standArmsForward,
     const {
@@ -244,7 +377,16 @@ final Map<String, List<DemoPose>> _demos = {
 const _aliases = {'goblet_squat': 'squat', 'step_up': 'march', 'heel_toe_walk': 'march'};
 
 /// Props drawn behind the figure, such as a wall or chair.
-const _props = {'wall_pushup': 'wall', 'sit_to_stand': 'chair'};
+const _props = {
+  'wall_pushup': 'wall',
+  'sit_to_stand': 'chair',
+  'seated_march': 'chair',
+  'seated_knee_extension': 'chair',
+  'seated_heel_toe_raise': 'chair',
+  'seated_arm_press': 'chair',
+  'seated_row_squeeze': 'chair',
+  'seated_punches': 'chair',
+};
 
 bool hasDemo(String exerciseId) => _demos.containsKey(_aliases[exerciseId] ?? exerciseId);
 
