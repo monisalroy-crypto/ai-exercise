@@ -48,7 +48,7 @@ watches exercises through the camera to check form, tracks food, and keeps peopl
 1. Profiles: name, age, height, weight, goal, parent-managed child profiles. **(done)**
 2. Safety screen: short questionnaire (based on PAR-Q+ style questions) that flags when to see a doctor first. **(done)**
 3. Conditions: pick or type injuries and health issues; they filter out unsafe exercises. **(done)**
-4. Body scan: front and side photo, rough proportions and posture estimate (approximate). *(next)*
+4. Body scan: front and side photo, rough proportions and posture estimate (approximate). Adults only, opt-in. *(moved to 1b)*
 5. Exercise library with age-appropriate options: strength, cardio, low impact, balance and
    fall prevention for seniors, and physiotherapy exercises for knee, hip, back, shoulder,
    neck, ankle and wrist. **(done)**
@@ -57,48 +57,94 @@ watches exercises through the camera to check form, tracks food, and keeps peopl
 7. Live form check with voice cues for a first set of moves: squat, push-up, lunge, plank,
    sit-to-stand, glute bridge, shoulder raise. Rep counting and form score. **(done, needs testing on your phone)**
 8. Food log: typed entries, daily calorie and protein targets. **(done)**
-9. Motivation: streaks and badges **(done)**, daily reminders *(next)*.
+9. Motivation: streaks and badges **(done)**, reminders *(1b)*.
 10. Home equipment checklist: dumbbells, kettlebell, water bottles or a loaded backpack, resistance band,
     pull-up bar, stairs or a step, skipping rope, chair, mat. The plan picks exercises for what you have,
     and conditions always win over equipment. **(done)**
 
-### Phase 1b: motivation and all ages (next up)
-Motivation, based on habit and behaviour-change research:
-- **Personal "why":** ask each person their reason at setup and remind them of it on the Today screen and in reminders.
-- **Small wins:** a "starter" 2 to 5 minute session for new or low-energy users, growing week by week.
-- **Habit anchors:** reminders tied to a routine ("after I brush my teeth, I'll do 5 squats").
-- **Choice and control:** swap any exercise for a safe alternative the plan allows.
-- **Positive feedback:** praise effort and consistency, not only results.
+### Phase 1b: safety rails and staying power (next up)
+Research (see `research/Fitness app feature ideas.md` in project files) shows most people stop using
+fitness apps within two weeks, so safety and staying power come before new extras.
+
+Safety rails:
+- **"Stop and get help" card + safe mode:** always-visible warning signs (chest pain or pressure, fainting,
+  unusual breathlessness, palpitations, sudden severe headache, new numbness or weakness, calf pain or swelling).
+  Reporting one stops the session and keeps the profile in gentle mode until the person confirms they saw a clinician.
+- **Traffic-light pain rule** after each session: 0-3 fine; 4-5 OK if it settles in 24 hours; above 5 or worse next
+  morning makes it easier; sharp, locking or nerve pain means stop and get checked.
+- **Fall-risk check for 65+** at setup ("have you fallen in the past year?", fear of falling, steadiness).
+- **Mood check-in** before sessions: lighter session on low-energy days; shows crisis resources if answers suggest
+  persistent low mood or self-harm.
+- **Healthy body image rules:** no shaming words; behaviour-first dashboard (minutes, sessions, strength days).
+  Weight, body estimate and photos are opt-in and hidden, and switched off for children.
+
+Staying power:
+- **Personal "why"**, shown on Today and in reminders, especially after week 4 when badges lose their effect.
+- **If-then action plans:** day, time, place, anchor ("after coffee") and a backup ("if it rains, 10-minute chair routine").
+- **Goals from each person's own baseline**, growing 10-20% at a time, plus a **starter 2-5 minute session**.
+- **Exercise snacks:** 1-3 minute bursts (stairs, brisk walk, sit-to-stands) that count toward goals.
+- **"Could you do 2 more?" effort check** after each set, plus talk-test labels; adjusts next session.
 - **Forgiving streaks:** one missed day a week does not reset the streak.
-- **Mood check-in:** ask how you feel before a session and offer a lighter version on low-energy days.
+- **Smarter reminders:** at most one a day, timed to when the person usually exercises; "welcome back" lighter plan
+  after 3+ missed sessions, never shaming.
+- **Choice and control:** swap any exercise for a safe alternative. **"Why this?"** line on every suggestion.
+- **Positive feedback** that praises effort and consistency.
+
+Camera and logging:
+- **No-camera mode** (permanent choice), a visible **camera on / paused** indicator, plain "processed on your phone,
+  never uploaded" wording, and a **setup helper** ("step back", "more light"). Live cues shown as suggestions.
+- **Fast logging:** "same as last time", a rest timer with +30s/-30s that keeps running in the background,
+  "log other activity" (walk, gardening, sport, physio visit), and a clear "Saved" summary after each session.
 
 All ages and accessibility:
-- **Age-based safety limits:** already in the plan builder (no heavy weights or high intensity for children, low impact for seniors); add a **fall-risk check** for seniors at setup.
-- **Chair and bed versions** of exercises for limited mobility, with a "seated only" option.
+- **Chair and bed versions** of exercises, with a "seated only" option.
 - **Full simple mode:** big buttons, large text, voice guidance for every step, fewer screens.
-- **Kid-friendly mode:** game-style challenges and badges, no calorie counting and no body-weight focus.
-- **Healthy body image:** language rules across the app: no shaming words, focus on strength, energy and mood, not looks. Weight is optional to show.
+- **Kid-friendly mode:** game-style challenges, no calories, weight or photos; no tracking for ages 5-8.
+- **Body scan** (from Phase 1, item 4): adults only, opt-in, neutral wording.
 
-### Phase 2: smarter coaching
-10. Pain check after each workout; eases or swaps exercises that hurt.
-11. Adaptive difficulty from reps, form scores and missed days.
-12. Rep replay: skeleton-only replay of bad reps.
-13. Progress photos and measurements with monthly side-by-side.
-14. Health Connect: steps, sleep, water.
-15. Weekly summary: wins and one focus for next week.
-16. Backup and export (local file).
-17. **Multiple languages**, starting with the app text and voice cues; captions for any exercise videos we add.
+### Phase 2: smarter coaching and family health
+- Adaptive difficulty from effort ratings, reps, form scores, pain and missed days; automatic warm-up/cool-down
+  and gradual volume increases; exercise rotation every 2-4 weeks; benchmark tests at start and end of each block.
+- **Weekly guideline meter by age** (WHO): adults 150-300 active minutes + 2 strength days; 65+ add balance on 3 days;
+  children about 60 minutes a day. Replaces a plain weekly summary.
+- **12-week balance programme for 65+** with optional camera-timed tests (chair stand, Timed Up and Go, one-leg stand)
+  shown as estimated trends, not clinical scores.
+- **Condition pathways:** staged programmes with warning signs for knee/hip osteoarthritis, low back pain,
+  type 2 diabetes and COPD, with "graduate or maintain" mode. Heart disease stays "see your clinician first".
+- **Pelvic-floor module** and a **pregnancy/postpartum flag** with guideline stop signs and a staged return.
+- **Blood-pressure-friendly wall-sit programme**, only when blood pressure is controlled, with "keep breathing" cues.
+- **Estimated range of motion** (e.g. knee bend) as a weekly trend with a target band; adjustable depth thresholds
+  for seniors and physio.
+- **"Reschedule my week"** button (busy, sore, sick, travelling) and equipment/location profiles (home, gym, hotel, chair).
+- Rep replay (skeleton only). Progress photos and measurements (adults, opt-in).
+- Health Connect: steps, sleep, water; graded step goals from baseline.
+- Backup with visible "last backed up" date; export to CSV/JSON; import from other workout apps.
+- Printable report for a physio or doctor (pain trend, range of motion, adherence).
+- **Multiple languages** for app text and voice cues; captions for any exercise videos.
 
 ### Phase 3: extras
-18. Meal suggestions matching calorie and protein targets.
-19. Food logging by photo or barcode.
-20. More exercises with form checks.
-20b. Camera equipment scan: point the phone at your room and the app suggests what equipment it sees (you confirm).
-21. Optional family sharing between phones (each person keeps their own data).
-22. **Family encouragement:** send cheers and join optional friendly challenges with family members.
+- **Food guardrails first:** "no-numbers" mode (plate model), calorie floor, "life happened" option, and an
+  onboarding question that hides calories, weight and photos for anyone with eating-disorder history.
+- Meal suggestions matching targets; offline food database (USDA subset) and barcode lookup.
+- Photo food logging that shows a **range** and asks you to confirm the portion (photo estimates miss about a third).
+- **Kids' camera mini-games** ("pop the bubbles", "freeze dance", "mirror me") with a parent-and-child two-person mode.
+- More exercises with form checks; camera equipment scan of your room (you confirm what it finds).
+- Optional family sharing between phones; **family team challenges** ("together we walk to Grandma's town")
+  and cheers, plus "you vs your last week". No rankings between family members.
+- Later, once the tools mature: on-device AI to phrase summaries and parse food text, home-screen widget,
+  lock-screen workout progress, watch app, voice commands.
+
+### Not building (evidence argues against)
+- Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
+- Ranked leaderboards between family members.
+- Photo calorie numbers presented as accurate.
+- Plans that depend on heart-rate variability.
+- Cloud AI with a key inside the app (health data would leave the phone).
 
 ## Honest limits
 
 - Body type from photos is an estimate; it cannot measure body fat accurately.
 - Form checking needs the whole body in frame, good light and the phone propped up 2 to 3 metres away.
 - Physiotherapy content is general; it does not replace a physiotherapist's programme.
+- Camera range-of-motion and fall-test timing have no published validation on phones; they are shown as estimates.
+- The app uses wellness wording, not diagnoses.
