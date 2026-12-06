@@ -13,7 +13,9 @@ Profile profile({
   Set<BodyArea> physio = const {},
   int days = 3,
   Sex sex = Sex.male,
+  Set<Equipment> equipment = const {Equipment.none},
 }) => Profile(
+  equipment: equipment,
   id: 'p',
   name: 'Test',
   age: age,
@@ -91,6 +93,24 @@ void main() {
     final plan = builder.build(profile(conditions: {'pregnancy'}, sex: Sex.female));
     expect(traits(plan).intersection({Trait.lyingOnBack, Trait.lyingOnFront}), isEmpty);
     expect(plan.gentleOnly, isTrue);
+  });
+
+  test('equipment at home changes the exercises', () {
+    final bodyweight = ids(builder.build(profile()));
+    expect(bodyweight.intersection({'goblet_squat', 'db_row', 'step_up', 'jump_rope'}), isEmpty);
+
+    final kit = ids(builder.build(profile(equipment: {Equipment.kettlebell, Equipment.stairs})));
+    expect(kit, containsAll(['goblet_squat', 'db_row']));
+
+    final bottles = ids(builder.build(profile(equipment: {Equipment.waterBottles})));
+    expect(bottles, contains('goblet_squat'));
+  });
+
+  test('equipment never overrides a condition', () {
+    final plan = builder.build(
+      profile(equipment: {Equipment.dumbbells}, conditions: {'low_back_pain', 'knee_pain'}),
+    );
+    expect(ids(plan).intersection({'db_rdl', 'goblet_squat'}), isEmpty);
   });
 
   test('safety evaluation', () {

@@ -234,7 +234,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           onChanged: (v) => setState(() => _days = v.round()),
         ),
         const SizedBox(height: 16),
-        Text('Equipment you have', style: Theme.of(context).textTheme.titleMedium),
+        Text('What do you have at home?', style: Theme.of(context).textTheme.titleMedium),
+        const Text('Pick everything you have. No equipment is fine too: the plan works with your body weight.'),
         Wrap(
           spacing: 8,
           children: [

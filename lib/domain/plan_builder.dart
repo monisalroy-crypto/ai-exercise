@@ -41,9 +41,7 @@ class PlanBuilder {
     bool allowed(Exercise e) =>
         e.minAge <= p.age &&
         e.traits.intersection(avoid).isEmpty &&
-        (e.equipment == Equipment.none ||
-            e.equipment == Equipment.chair ||
-            p.equipment.contains(e.equipment));
+        equipmentSatisfies(p.equipment, e.equipment);
 
     bool allowedAtLevel(Exercise e) => allowed(e) && e.level <= maxLevel;
 
@@ -98,15 +96,16 @@ class PlanBuilder {
       add(pickBest(['bird_dog']));
       add(pickBest(['wall_pushup']));
     } else {
-      add(pickBest(['squat', 'sit_to_stand']));
+      add(pickBest(['goblet_squat', 'squat', 'sit_to_stand']));
       add(pickBest(['pushup', 'knee_pushup', 'wall_pushup']));
       add(pickBest(['glute_bridge']));
       add(pickBest(['plank', 'bird_dog']));
-      add(pickBest(['band_row']));
+      add(pickBest(['db_rdl']));
+      add(pickBest(['db_row', 'band_row', 'dead_hang']));
       add(pickBest(['db_shoulder_press']));
-      add(pickBest(['lunge', 'calf_raise']));
+      add(pickBest(['lunge', 'step_up', 'calf_raise']));
       if (p.goal == Goal.loseWeight || p.goal == Goal.generalFitness) {
-        add(pickBest(['high_knees', 'jumping_jacks', 'step_touch']));
+        add(pickBest(['jump_rope', 'high_knees', 'jumping_jacks', 'step_touch']));
       }
     }
     if (group == AgeGroup.senior ||

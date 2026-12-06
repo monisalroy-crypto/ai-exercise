@@ -58,6 +58,9 @@ watches exercises through the camera to check form, tracks food, and keeps peopl
    sit-to-stand, glute bridge, shoulder raise. Rep counting and form score. **(done, needs testing on your phone)**
 8. Food log: typed entries, daily calorie and protein targets. **(done)**
 9. Motivation: streaks and badges **(done)**, daily reminders *(next)*.
+10. Home equipment checklist: dumbbells, kettlebell, water bottles or a loaded backpack, resistance band,
+    pull-up bar, stairs or a step, skipping rope, chair, mat. The plan picks exercises for what you have,
+    and conditions always win over equipment. **(done)**
 
 ### Phase 1b: motivation and all ages (next up)
 Motivation, based on habit and behaviour-change research:
@@ -90,6 +93,7 @@ All ages and accessibility:
 18. Meal suggestions matching calorie and protein targets.
 19. Food logging by photo or barcode.
 20. More exercises with form checks.
+20b. Camera equipment scan: point the phone at your room and the app suggests what equipment it sees (you confirm).
 21. Optional family sharing between phones (each person keeps their own data).
 22. **Family encouragement:** send cheers and join optional friendly challenges with family members.
 

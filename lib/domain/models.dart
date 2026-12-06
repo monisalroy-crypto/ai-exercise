@@ -5,7 +5,30 @@ enum Sex { female, male, other }
 
 enum Goal { generalFitness, loseWeight, buildStrength, mobilityAndPain, stayActiveSenior }
 
-enum Equipment { none, dumbbells, resistanceBand, chair, mat }
+enum Equipment {
+  none,
+  dumbbells,
+  kettlebell,
+  waterBottles,
+  resistanceBand,
+  pullUpBar,
+  stairs,
+  jumpRope,
+  chair,
+  mat,
+}
+
+/// Whether someone with [have] can do an exercise that needs [need].
+/// Kettlebells and household weights (water bottles, a backpack) stand in for
+/// dumbbells. Almost every home has a chair, so we assume one.
+bool equipmentSatisfies(Set<Equipment> have, Equipment need) => switch (need) {
+  Equipment.none || Equipment.chair => true,
+  Equipment.dumbbells =>
+    have.contains(Equipment.dumbbells) ||
+        have.contains(Equipment.kettlebell) ||
+        have.contains(Equipment.waterBottles),
+  _ => have.contains(need),
+};
 
 enum AgeGroup { child, teen, adult, senior }
 
