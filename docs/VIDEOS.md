@@ -136,3 +136,16 @@ Exercises without a video keep their animation.
 | `figure4_stretch.mp4` | Seated figure-4 hip stretch |
 | `butterfly_stretch.mp4` | Butterfly stretch |
 | `triceps_stretch.mp4` | Overhead arm stretch |
+| `ankle_pumps.mp4` | Ankle pumps |
+| `short_arc_quad.mp4` | Short arc knee straightening |
+| `band_knee_extension.mp4` | Band knee lock-out |
+| `standing_hip_abduction.mp4` | Standing side leg lift |
+| `standing_hip_extension.mp4` | Standing back leg lift |
+| `seated_hamstring_curl.mp4` | Seated band knee bend |
+| `towel_scrunch.mp4` | Towel toe scrunches |
+| `grip_squeeze.mp4` | Grip squeeze |
+| `wrist_curl.mp4` | Wrist curl with light weight |
+| `shoulder_shrug.mp4` | Shoulder shrugs and rolls |
+| `stick_shoulder_raise.mp4` | Stick-assisted arm raise |
+| `wall_plus.mp4` | Wall push-up plus |
+| `neck_isometric.mp4` | Neck press holds |

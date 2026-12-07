@@ -121,10 +121,22 @@ const musclesFor = <String, Set<MuscleGroup>>{
   'figure4_stretch': {_g},
   'butterfly_stretch': {_g, _l},
   'triceps_stretch': {_a, _s},
+  'ankle_pumps': {_l},
+  'short_arc_quad': {_l},
+  'band_knee_extension': {_l},
+  'standing_hip_abduction': {_g},
+  'standing_hip_extension': {_g},
+  'seated_hamstring_curl': {_l},
+  'towel_scrunch': {_l},
+  'grip_squeeze': {_a},
+  'wrist_curl': {_a},
+  'shoulder_shrug': {_s, _b},
+  'stick_shoulder_raise': {_s},
+  'wall_plus': {_s, _c},
 };
 
 /// Exercises deliberately left out of the map.
-const unmappedExercises = {'chin_tuck', 'neck_rotation'};
+const unmappedExercises = {'chin_tuck', 'neck_rotation', 'neck_isometric'};
 
 /// Sets per muscle group from workouts between [from] and [to].
 Map<MuscleGroup, int> muscleSets(List<WorkoutLog> logs, DateTime from, DateTime to) {

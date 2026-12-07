@@ -654,6 +654,28 @@ final Map<String, List<DemoPose>> _demos = {
     },
     _with(_standArmsForward, const {'el': Offset(0.63, 0.32), 'wr': Offset(0.76, 0.34)}),
   ],
+  'ankle_pumps': [
+    _seated,
+    _with(_seated, const {'an': Offset(0.65, 0.88)}),
+  ],
+  'short_arc_quad': [
+    _with(_lying, const {'kn': Offset(0.68, 0.80), 'an': Offset(0.84, 0.89)}),
+    _with(_lying, const {'kn': Offset(0.68, 0.80), 'an': Offset(0.86, 0.78)}),
+  ],
+  'standing_hip_extension': [
+    _with(_stand, const {
+      'kn2': Offset(0.50, 0.71),
+      'an2': Offset(0.50, 0.90),
+      'el': Offset(0.60, 0.36),
+      'wr': Offset(0.72, 0.40),
+    }),
+    _with(_stand, const {
+      'kn2': Offset(0.45, 0.70),
+      'an2': Offset(0.40, 0.88),
+      'el': Offset(0.60, 0.36),
+      'wr': Offset(0.72, 0.40),
+    }),
+  ],
   'standing_quad_stretch': [
     _with(_stand, const {
       'kn2': Offset(0.50, 0.71),
@@ -683,6 +705,9 @@ const _aliases = {
   'reverse_lunge': 'lunge',
   'split_squat': 'lunge',
   'sumo_squat': 'squat',
+  'band_knee_extension': 'mini_squat',
+  'seated_hamstring_curl': 'seated_knee_extension',
+  'wall_plus': 'wall_pushup',
 };
 
 /// Props drawn behind the figure, such as a wall or chair.
@@ -695,6 +720,8 @@ const _props = {
   'dead_hang': 'bar',
   'wall_slide': 'wall',
   'sciatic_glide': 'chair',
+  'ankle_pumps': 'chair',
+  'wall_plus': 'wall',
   'sit_to_stand': 'chair',
   'seated_march': 'chair',
   'seated_knee_extension': 'chair',
