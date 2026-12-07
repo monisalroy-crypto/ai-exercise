@@ -98,13 +98,13 @@ void main() {
     expect(find.text('Floor chest press'), findsOneWidget);
 
     // A dead end explains itself and offers a way out.
-    await tester.ensureVisible(find.textContaining('Hard ('));
-    await tester.tap(find.textContaining('Hard ('));
+    await tester.ensureVisible(find.textContaining('Skipping rope ('));
+    await tester.tap(find.textContaining('Skipping rope ('));
     await tester.pumpAndSettle();
     expect(find.text('No exercises match all of these choices together.'), findsOneWidget);
-    await tester.tap(find.textContaining('Any difficulty (').last);
+    await tester.tap(find.textContaining('Any equipment (').last);
     await tester.pumpAndSettle();
-    expect(find.text('Floor chest press'), findsOneWidget);
+    expect(find.text('Push-up'), findsOneWidget);
   });
 
   test('every muscle has exercises with default filters, for adults, children and seated plans', () {

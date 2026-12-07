@@ -9,7 +9,7 @@ const grid = <GearFilter, List<MuscleGroup>>{
   GearFilter.band: MuscleGroup.values,
   GearFilter.kettlebell: MuscleGroup.values,
   GearFilter.pullUpBar: [MuscleGroup.back, MuscleGroup.arms, MuscleGroup.shoulders, MuscleGroup.core],
-  GearFilter.step: [MuscleGroup.legs, MuscleGroup.glutes, MuscleGroup.chest],
+  GearFilter.step: [MuscleGroup.legs, MuscleGroup.glutes, MuscleGroup.chest, MuscleGroup.core],
   GearFilter.rope: [MuscleGroup.legs, MuscleGroup.shoulders, MuscleGroup.core],
 };
 
@@ -19,6 +19,20 @@ void main() {
       for (final m in muscles) {
         final n = filterLibrary(muscle: m, gear: gear).length;
         expect(n, greaterThanOrEqualTo(3), reason: '${gear.name} x ${m.name}: $n');
+      }
+    }
+  });
+
+  test('easy, moderate and hard options in every pairing', () {
+    for (final MapEntry(key: gear, value: muscles) in grid.entries) {
+      for (final m in muscles) {
+        for (final level in [1, 2, 3]) {
+          expect(
+            filterLibrary(muscle: m, gear: gear, level: level),
+            isNotEmpty,
+            reason: '${gear.name} x ${m.name} has no ${levelLabel(level)} move',
+          );
+        }
       }
     }
   });

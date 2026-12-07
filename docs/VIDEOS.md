@@ -200,3 +200,28 @@ Exercises without a video keep their animation.
 | `rope_alt_step.mp4` | Skipping, alternate feet |
 | `rope_side_swing.mp4` | Rope side swings |
 | `rope_high_knee.mp4` | Skipping with high knees |
+| `prone_swimmers.mp4` | Lying swimmers |
+| `single_leg_bridge.mp4` | Single-leg bridge |
+| `seated_db_chest_press.mp4` | Seated chest press with light weights |
+| `db_renegade_row.mp4` | Plank row |
+| `seated_db_row.mp4` | Seated row with light weights |
+| `seated_db_press.mp4` | Seated shoulder press with light weights |
+| `db_push_press.mp4` | Push press |
+| `db_curl_press.mp4` | Curl to press |
+| `db_sit_to_stand.mp4` | Sit to stand holding a weight |
+| `band_single_arm_press.mp4` | Band single-arm press |
+| `band_deadlift.mp4` | Band deadlift |
+| `band_triceps_pushdown.mp4` | Band triceps press-down |
+| `band_seated_pallof.mp4` | Seated band anti-twist hold |
+| `band_squat.mp4` | Band squat |
+| `bar_assisted_hang.mp4` | Supported hang |
+| `band_assisted_pull_up.mp4` | Band-assisted pull-up |
+| `bar_supported_knee_lift.mp4` | Supported knee lift |
+| `bar_single_knee_lift.mp4` | Hanging single knee lift |
+| `step_tap.mp4` | Step taps |
+| `low_step_up.mp4` | Low step-up |
+| `incline_plank.mp4` | Hands-up plank |
+| `step_mountain_climber.mp4` | Hands-up mountain climbers |
+| `decline_plank.mp4` | Feet-up plank |
+| `rope_step_over.mp4` | Rope step-overs |
+| `rope_side_swing_step.mp4` | Rope swing and step |
