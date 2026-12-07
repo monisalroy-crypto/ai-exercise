@@ -60,6 +60,42 @@ List<Exercise> filterLibrary({
       e,
 ];
 
+const _keep = Object();
+
+class _EmptyHelp extends StatelessWidget {
+  const _EmptyHelp({required this.hiddenBySafety, required this.fixes, required this.showAll});
+  final int hiddenBySafety;
+  final List<(String, VoidCallback)> fixes;
+  final VoidCallback showAll;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        const Text('No exercises match all of these choices together.'),
+        if (hiddenBySafety > 0)
+          Text(
+            '$hiddenBySafety ${hiddenBySafety == 1 ? 'move matches' : 'moves match'} but ${hiddenBySafety == 1 ? 'is' : 'are'} '
+            'hidden because ${hiddenBySafety == 1 ? 'it may' : 'they may'} not suit you (your age, conditions, '
+            'equipment or safety answers).',
+          ),
+        if (fixes.isNotEmpty) const Text('Try widening one choice:'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (label, onTap) in fixes) ActionChip(label: Text(label), onPressed: onTap),
+            if (hiddenBySafety > 0) ActionChip(label: const Text('Show all moves'), onPressed: showAll),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
 
@@ -89,18 +125,44 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
     final anyFilter = _muscle != null || _category != null || _gear != GearFilter.any || _level != null;
 
-    Widget chips<T>(List<T> values, T selected, String Function(T) label, void Function(T) pick) =>
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            spacing: 8,
-            children: [
-              for (final v in values)
-                ChoiceChip(label: Text(label(v)), selected: v == selected, onSelected: (_) => pick(v)),
-            ],
-          ),
-        );
+    // Each chip shows how many moves it would give with the other filters
+    // kept, so dead ends are visible before tapping.
+    int countWith({Object? muscle = _keep, Object? category = _keep, Object? gear = _keep, Object? level = _keep}) =>
+        filterLibrary(
+          muscle: muscle == _keep ? _muscle : muscle as MuscleGroup?,
+          category: category == _keep ? _category : category as ExerciseCategory?,
+          gear: gear == _keep ? _gear : gear as GearFilter,
+          level: level == _keep ? _level : level as int?,
+          suits: _onlySafe ? suits : null,
+        ).length;
+
+    Widget chips<T>(
+      List<T> values,
+      T selected,
+      String Function(T) label,
+      void Function(T) pick,
+      int Function(T) count,
+    ) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final v in values)
+            Builder(
+              builder: (context) {
+                final n = count(v);
+                return ChoiceChip(
+                  label: Text('${label(v)} ($n)'),
+                  selected: v == selected,
+                  onSelected: (_) => pick(v),
+                  labelStyle: n == 0 && v != selected ? TextStyle(color: Theme.of(context).disabledColor) : null,
+                );
+              },
+            ),
+        ],
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -145,6 +207,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             _muscle,
             (m) => m == null ? 'All muscles' : muscleLabel(m),
             (m) => setState(() => _muscle = m),
+            (m) => countWith(muscle: m),
           ),
           const SizedBox(height: 8),
           chips<ExerciseCategory?>(
@@ -152,15 +215,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             _category,
             (c) => c == null ? 'All types' : categoryLabel(c),
             (c) => setState(() => _category = c),
+            (c) => countWith(category: c),
           ),
           const SizedBox(height: 8),
-          chips<GearFilter>(GearFilter.values, _gear, gearLabel, (g) => setState(() => _gear = g)),
+          chips<GearFilter>(
+            GearFilter.values,
+            _gear,
+            gearLabel,
+            (g) => setState(() => _gear = g),
+            (g) => countWith(gear: g),
+          ),
           const SizedBox(height: 8),
           chips<int?>(
             [null, 1, 2, 3],
             _level,
             (l) => l == null ? 'Any difficulty' : levelLabel(l),
             (l) => setState(() => _level = l),
+            (l) => countWith(level: l),
           ),
           if (profile != null)
             SwitchListTile(
@@ -174,7 +245,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             child: Text('${results.length} ${results.length == 1 ? 'exercise' : 'exercises'}', style: text.labelLarge),
           ),
           if (results.isEmpty)
-            const Padding(padding: EdgeInsets.all(16), child: Text('Nothing matches these filters. Try clearing one.')),
+            _EmptyHelp(
+              hiddenBySafety: _onlySafe
+                  ? filterLibrary(muscle: _muscle, category: _category, gear: _gear, level: _level).length
+                  : 0,
+              fixes: [
+                if (_level != null) ('Any difficulty (${countWith(level: null)})', () => setState(() => _level = null)),
+                if (_gear != GearFilter.any)
+                  ('Any equipment (${countWith(gear: GearFilter.any)})', () => setState(() => _gear = GearFilter.any)),
+                if (_category != null)
+                  ('All types (${countWith(category: null)})', () => setState(() => _category = null)),
+                if (_muscle != null) ('All muscles (${countWith(muscle: null)})', () => setState(() => _muscle = null)),
+              ],
+              showAll: () => setState(() => _onlySafe = false),
+            ),
           for (final e in results)
             ListTile(
               title: Text(e.name),

@@ -144,6 +144,8 @@ const musclesFor = <String, Set<MuscleGroup>>{
   'bent_knee_calf_raise': {_l},
   'finger_lifts': {_a},
   'forearm_turns': {_a},
+  'seated_palm_press': {_c, _a},
+  'seated_knee_pushout': {_g},
 };
 
 /// Exercises deliberately left out of the map.

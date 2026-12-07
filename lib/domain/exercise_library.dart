@@ -1633,6 +1633,31 @@ const exerciseLibrary = <Exercise>[
     areas: {BodyArea.wrist},
     seated: true,
   ),
+  Exercise(
+    id: 'seated_palm_press',
+    name: 'Seated palm press',
+    category: ExerciseCategory.strength,
+    steps: [
+      'Sit tall. Hold your hands together in front of your chest, elbows out, as if praying.',
+      'Press your palms together hard for 5 seconds, feeling your chest work. Keep breathing.',
+      'Relax and repeat.',
+    ],
+    reps: 8,
+    seated: true,
+  ),
+  Exercise(
+    id: 'seated_knee_pushout',
+    name: 'Seated knee push-outs',
+    category: ExerciseCategory.strength,
+    steps: [
+      'Sit tall with knees bent and hip-width apart. Place your hands on the outside of your knees.',
+      'Push your knees outward into your hands for 5 seconds without letting them move. Keep breathing.',
+      'Relax. A band around the knees works too: push out against it.',
+    ],
+    reps: 8,
+    areas: {BodyArea.hip},
+    seated: true,
+  ),
 ];
 
 final Map<String, Exercise> exercisesById = {for (final e in exerciseLibrary) e.id: e};

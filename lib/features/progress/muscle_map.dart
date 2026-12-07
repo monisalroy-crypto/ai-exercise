@@ -165,7 +165,7 @@ class _BodyPainter extends CustomPainter {
         if (d < bestDist) (bestDist, best) = (d, m);
       }
     }
-    return bestDist < 12 ? best : null;
+    return bestDist < 18 || _outline.contains(o) ? best : null;
   }
 
   /// Closed smooth curve through the points (Catmull-Rom spline).

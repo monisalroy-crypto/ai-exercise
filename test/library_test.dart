@@ -90,11 +90,51 @@ void main() {
     expect(find.text('Push-up'), findsOneWidget);
     expect(find.text('Bodyweight squat'), findsNothing);
 
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Dumbbells'));
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Dumbbells (1)'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Dumbbells'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Dumbbells (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Push-up'), findsNothing);
     expect(find.text('Floor chest press'), findsOneWidget);
+
+    // A dead end explains itself and offers a way out.
+    await tester.ensureVisible(find.textContaining('Hard ('));
+    await tester.tap(find.textContaining('Hard ('));
+    await tester.pumpAndSettle();
+    expect(find.text('No exercises match all of these choices together.'), findsOneWidget);
+    await tester.tap(find.textContaining('Any difficulty (').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Floor chest press'), findsOneWidget);
+  });
+
+  test('every muscle has exercises with default filters, for adults, children and seated plans', () {
+    final people = [
+      person(),
+      person(age: 9),
+      person(age: 75),
+      Profile(
+        id: 's',
+        name: 'Chair',
+        age: 70,
+        sex: Sex.female,
+        heightCm: 160,
+        weightKg: 60,
+        goal: Goal.stayActiveSenior,
+        seatedOnly: true,
+      ),
+    ];
+    for (final p in people) {
+      final ok = suitsPerson(p);
+      for (final m in MuscleGroup.values) {
+        expect(
+          filterLibrary(muscle: m, suits: ok),
+          isNotEmpty,
+          reason: '${p.name} ${p.age} ${m.name}',
+        );
+      }
+    }
+    for (final m in MuscleGroup.values) {
+      expect(filterLibrary(muscle: m).length, greaterThanOrEqualTo(5), reason: m.name);
+    }
   });
 }

@@ -160,3 +160,5 @@ Exercises without a video keep their animation.
 | `bent_knee_calf_raise.mp4` | Bent-knee calf raise |
 | `finger_lifts.mp4` | Finger lifts |
 | `forearm_turns.mp4` | Forearm turns |
+| `seated_palm_press.mp4` | Seated palm press |
+| `seated_knee_pushout.mp4` | Seated knee push-outs |
