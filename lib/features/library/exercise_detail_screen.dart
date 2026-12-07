@@ -7,8 +7,8 @@ import '../../domain/models.dart';
 import '../../domain/plan_builder.dart';
 import '../../state/providers.dart';
 import '../onboarding/labels.dart';
-import 'exercise_demo.dart';
 import 'why_this.dart';
+import 'exercise_media.dart';
 
 class ExerciseDetailScreen extends ConsumerWidget {
   const ExerciseDetailScreen({super.key, required this.exercise});
@@ -29,8 +29,8 @@ class ExerciseDetailScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (hasDemo(e.id)) ...[
-            ExerciseDemo(exerciseId: e.id),
+          if (hasMedia(e.id)) ...[
+            ExerciseMedia(exerciseId: e.id),
             const SizedBox(height: 4),
             Text('Tap the demo to pause', style: text.bodySmall, textAlign: TextAlign.center),
             const SizedBox(height: 12),

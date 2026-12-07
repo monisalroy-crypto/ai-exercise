@@ -15,8 +15,8 @@ import '../../domain/progression.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../state/providers.dart';
-import '../library/exercise_demo.dart';
 import '../safety/safety_widgets.dart';
+import '../library/exercise_media.dart';
 
 /// Lighter version of a day for low-energy days: one set each, and only the
 /// first half of the main block.
@@ -576,8 +576,8 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                               ),
                             ),
                           )
-                        else if (hasDemo(e.id))
-                          ExerciseDemo(key: ValueKey(e.id), exerciseId: e.id, height: 200),
+                        else if (hasMedia(e.id))
+                          ExerciseMedia(key: ValueKey(e.id), exerciseId: e.id, height: 200),
                         const SizedBox(height: 12),
                         for (final s in e.steps)
                           Padding(

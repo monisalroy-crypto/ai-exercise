@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/exercise_library.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
-import '../library/exercise_demo.dart';
+import '../library/exercise_media.dart';
 
 /// 1 to 3 minute "exercise snacks" that count toward your goals.
 class Snack {
@@ -106,7 +106,7 @@ class _SnackScreenState extends ConsumerState<SnackScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          if (s.exerciseId != null && hasDemo(s.exerciseId!)) ExerciseDemo(exerciseId: s.exerciseId!),
+          if (s.exerciseId != null && hasMedia(s.exerciseId!)) ExerciseMedia(exerciseId: s.exerciseId!),
           const SizedBox(height: 16),
           Text(s.how, style: text.bodyLarge),
           const SizedBox(height: 24),

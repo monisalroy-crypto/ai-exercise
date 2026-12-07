@@ -8,6 +8,7 @@ import 'app.dart';
 import 'domain/food_library.dart';
 import 'core/storage.dart';
 import 'state/providers.dart';
+import 'features/library/exercise_media.dart';
 
 void main() {
   runZonedGuarded(
@@ -39,6 +40,7 @@ Future<void> _start(Future<Storage> Function() open) async {
   }
   runApp(ProviderScope(overrides: [storageProvider.overrideWithValue(storage)], child: const AiExerciseApp()));
   unawaited(loadWorldFoods());
+  unawaited(loadExerciseVideos());
 }
 
 /// Explains a storage problem and lets the person choose: try again, or (for
