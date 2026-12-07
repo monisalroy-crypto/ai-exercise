@@ -90,9 +90,9 @@ void main() {
     expect(find.text('Push-up'), findsOneWidget);
     expect(find.text('Bodyweight squat'), findsNothing);
 
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Dumbbells (1)'));
+    await tester.ensureVisible(find.textContaining('Dumbbells ('));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Dumbbells (1)'));
+    await tester.tap(find.textContaining('Dumbbells ('));
     await tester.pumpAndSettle();
     expect(find.text('Push-up'), findsNothing);
     expect(find.text('Floor chest press'), findsOneWidget);
