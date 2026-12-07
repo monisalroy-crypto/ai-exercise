@@ -241,6 +241,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'step_up',
+    formCheck: 'march',
     name: 'Step-up',
     category: ExerciseCategory.strength,
     steps: [
@@ -634,6 +635,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'seated_punches',
+    formCheck: 'elbow',
     name: 'Seated punches',
     category: ExerciseCategory.cardio,
     steps: [
@@ -1274,6 +1276,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_face_pull',
+    formCheck: 'row',
     name: 'Band face pull',
     category: ExerciseCategory.strength,
     steps: [

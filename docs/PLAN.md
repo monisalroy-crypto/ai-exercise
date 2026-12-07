@@ -179,7 +179,7 @@ hands-free voice commands, barcode, meal planning and grocery lists, tempo and r
 - About 6,000 everyday foods (USDA SR Legacy via TempoLife, CC-BY-4.0) and meal plans across six cuisines.
 - 44 more exercises (physio, home strength, stretches) with outline demos; 100 exercises in total.
 - Library: tap a muscle on the body, filter by type, equipment and difficulty, "only moves that suit me".
-- Camera form check on 120 of 189 exercises (was 30). Not checked: hand, wrist, ankle and neck moves, holds with no visible movement, twists and spine curls, arm moves toward or away from the camera, small face-down lifts, some floor stretches, and rope skipping. New checks' thresholds are untested on real people.
+- Camera form check on 123 of 189 exercises (was 30). Not checked: hand, wrist, ankle and neck moves, holds with no visible movement, twists and spine curls, arm moves toward or away from the camera, small face-down lifts, some floor stretches, and rope skipping. New checks' thresholds are untested on real people.
 - Real-video slots: `assets/videos/<exercise_id>.mp4` replaces the animation (docs/VIDEOS.md).
 - Muscle pairing: 4 days = upper/lower, 5-6 days = three-way split; 1-3 days full body.
 - Skill paths (11 ladders) and 8 ready-made programs; both go through the plan's safety checks.

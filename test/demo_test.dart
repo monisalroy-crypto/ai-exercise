@@ -69,6 +69,7 @@ void main() {
   test('form-check exercises have a demo, apart from known gaps', () {
     // Camera checks were added for these before their animations exist.
     const noDemoYet = {
+      'band_face_pull',
       'dead_hang',
       'band_pull_apart',
       'side_leg_raise',
