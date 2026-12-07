@@ -36,7 +36,8 @@ bool gearMatches(GearFilter g, Equipment e) => switch (g) {
   GearFilter.none => e == Equipment.none || e == Equipment.chair || e == Equipment.mat,
   GearFilter.dumbbells => e == Equipment.dumbbells,
   GearFilter.band => e == Equipment.resistanceBand,
-  GearFilter.kettlebell => e == Equipment.kettlebell,
+  // A kettlebell works for dumbbell moves too (see equipmentSatisfies).
+  GearFilter.kettlebell => e == Equipment.kettlebell || e == Equipment.dumbbells,
   GearFilter.pullUpBar => e == Equipment.pullUpBar,
   GearFilter.step => e == Equipment.stairs,
   GearFilter.rope => e == Equipment.jumpRope,

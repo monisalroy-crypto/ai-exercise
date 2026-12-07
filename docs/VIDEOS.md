@@ -162,3 +162,41 @@ Exercises without a video keep their animation.
 | `forearm_turns.mp4` | Forearm turns |
 | `seated_palm_press.mp4` | Seated palm press |
 | `seated_knee_pushout.mp4` | Seated knee push-outs |
+| `db_fly.mp4` | Floor chest fly |
+| `db_pullover.mp4` | Floor pullover |
+| `db_squeeze_press.mp4` | Squeeze press |
+| `band_chest_press.mp4` | Band chest press |
+| `band_chest_fly.mp4` | Band chest hug |
+| `band_pushup.mp4` | Band push-up |
+| `db_reverse_fly.mp4` | Bent-over reverse fly |
+| `db_front_raise.mp4` | Front arm raise |
+| `band_curl.mp4` | Band biceps curl |
+| `band_triceps_extension.mp4` | Band overhead triceps stretch-press |
+| `db_side_bend.mp4` | Side bend with weight |
+| `db_suitcase_carry.mp4` | One-sided carry |
+| `db_dead_bug.mp4` | Weighted dead bug |
+| `band_pallof_press.mp4` | Band anti-twist press |
+| `band_woodchop.mp4` | Band woodchop |
+| `band_dead_bug.mp4` | Band dead bug |
+| `db_hip_bridge.mp4` | Weighted glute bridge |
+| `db_split_squat.mp4` | Split squat with weights |
+| `db_calf_raise.mp4` | Calf raise with weights |
+| `db_sumo_squat.mp4` | Wide squat with weight |
+| `band_glute_bridge.mp4` | Band glute bridge |
+| `band_clamshell.mp4` | Band clamshell |
+| `band_kickback.mp4` | Band leg kickback |
+| `chin_up.mp4` | Chin-up |
+| `scap_pull_up.mp4` | Shoulder-blade pull |
+| `negative_pull_up.mp4` | Slow lowering pull-up |
+| `hanging_knee_raise.mp4` | Hanging knee raise |
+| `hanging_leg_raise.mp4` | Hanging straight-leg raise |
+| `hanging_side_knee_raise.mp4` | Hanging side knee raise |
+| `incline_pushup.mp4` | Step push-up (hands up) |
+| `decline_pushup.mp4` | Feet-up push-up |
+| `step_dip.mp4` | Step dip |
+| `step_down.mp4` | Slow step-down |
+| `bulgarian_split_squat.mp4` | Back-foot-up split squat |
+| `elevated_bridge.mp4` | Feet-up glute bridge |
+| `rope_alt_step.mp4` | Skipping, alternate feet |
+| `rope_side_swing.mp4` | Rope side swings |
+| `rope_high_knee.mp4` | Skipping with high knees |
