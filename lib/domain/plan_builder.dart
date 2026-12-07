@@ -1,6 +1,7 @@
 import 'conditions.dart';
 import 'exercise_library.dart';
 import 'models.dart';
+import 'programs.dart';
 import 'progression.dart';
 import 'readiness.dart';
 import 'safety.dart';
@@ -32,6 +33,8 @@ class PlanBuilder {
     DayMode dayMode = DayMode.normal,
     Progress progress = Progress.same,
     Readiness readiness = Readiness.ready,
+    Program? program,
+    int programWeek = 1,
   }) {
     if (dayMode == DayMode.travel) p = p.copyWith(equipment: const {Equipment.none});
     final flare = dayMode == DayMode.flareUp;
@@ -265,7 +268,39 @@ class PlanBuilder {
     // Only split if every day has enough to do with this person's equipment.
     final useSplit = splitSessions.isNotEmpty && splitSessions.every((x) => x.$2.length >= 4);
 
-    final workoutDays = _workoutDayPatterns[days]!;
+    // A ready-made program replaces the automatic sessions. Each chain still
+    // goes through the same safety checks; reps rise a little every two weeks
+    // unless today is meant to be easier.
+    final steady = !gentle && !easier && !tired && group != AgeGroup.child && !p.seatedOnly;
+    final bump = steady && program != null ? ((programWeek - 1) ~/ 2).clamp(0, 3) : 0;
+    PlannedExercise progDose(Exercise e) {
+      final base = dose(e);
+      if (bump == 0) return base;
+      return PlannedExercise(
+        e,
+        sets: base.sets,
+        reps: (base.reps ?? e.reps) == null ? null : (base.reps ?? e.reps)! + 2 * bump,
+        seconds: (base.seconds ?? e.seconds) == null ? null : (base.seconds ?? e.seconds)! + 5 * bump,
+      );
+    }
+
+    final programSessions = <(String, List<PlannedExercise>)>[
+      if (program != null)
+        for (final ps in program.sessions)
+          (
+            ps.title,
+            [
+              for (final e in {for (final chain in ps.chains) ?pickBest(chain), ...balanceExtras}) progDose(e),
+            ],
+          ),
+    ];
+    final useProgram =
+        programSessions.isNotEmpty &&
+        program!.level <= maxLevel.clamp(baseLevel, 3) &&
+        programSessions.every((x) => x.$2.length >= 3);
+    final sessions = useProgram ? programSessions : (useSplit ? splitSessions : null);
+
+    final workoutDays = _workoutDayPatterns[useProgram ? program.daysPerWeek : days]!;
     // Apply the person's own exercise swaps, if still safe.
     // A swap must pass the same checks as the exercise it replaces,
     // including the difficulty level for main exercises.
@@ -282,14 +317,14 @@ class PlanBuilder {
           PlanDay(
             weekday: wd,
             type: DayType.workout,
-            title: useSplit
-                ? splitSessions[workoutDays.indexOf(wd) % splitSessions.length].$1
+            title: sessions != null
+                ? sessions[workoutDays.indexOf(wd) % sessions.length].$1
                 : gentle
                 ? 'Gentle workout'
                 : 'Workout',
             warmUp: warmUp,
-            main: useSplit
-                ? swapped(splitSessions[workoutDays.indexOf(wd) % splitSessions.length].$2, allowedAtLevel)
+            main: sessions != null
+                ? swapped(sessions[workoutDays.indexOf(wd) % sessions.length].$2, allowedAtLevel)
                 : main,
             physio: physio,
             coolDown: coolDown,
@@ -323,9 +358,12 @@ class PlanBuilder {
       if (dayMode == DayMode.travel) 'Travel day: no equipment needed for 24 hours.',
       if (recovery && !flare) 'Recovery day from your morning check: gentle moves only. Rest is fine too.',
       if (tired) 'A bit easier today because your morning check shows you\'re run down.',
-      if (useSplit && days == 4)
+      if (useProgram) 'Program: ${program.title}, week ${programWeek.clamp(1, program.weeks)} of ${program.weeks}.',
+      if (program != null && !useProgram)
+        'Your program "${program.title}" doesn\'t suit you today, so this is your usual plan.',
+      if (useSplit && !useProgram && days == 4)
         'Upper and lower body on alternate workout days, so each part of the body gets rest in between.',
-      if (useSplit && days > 4)
+      if (useSplit && !useProgram && days > 4)
         'Each workout day trains different muscles (chest and shoulders, legs, back and arms), '
             'so each group rests at least two days before working again.',
       if (up) 'Stepping up a little: your recent sessions felt easy. Rate each session so the app can keep adjusting.',
@@ -405,3 +443,7 @@ bool Function(Exercise) suitsPerson(Profile p) {
       equipmentSatisfies(p.equipment, e.equipment) &&
       (!p.seatedOnly || e.seated);
 }
+
+/// Whether a ready-made program suits this person on a normal day.
+bool programFits(Profile p, Program program) =>
+    PlanBuilder().build(p, program: program).notes.any((n) => n.startsWith('Program: '));

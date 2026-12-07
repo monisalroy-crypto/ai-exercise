@@ -14,6 +14,7 @@ import 'features/home/home_shell.dart';
 import 'features/library/exercise_detail_screen.dart';
 import 'features/library/library_screen.dart';
 import 'features/skills/skill_paths_screen.dart';
+import 'features/programs/programs_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/scan/body_progress_screen.dart';
 import 'features/scan/body_scan_screen.dart';
@@ -47,6 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
       GoRoute(path: '/skills', builder: (_, _) => const SkillPathsScreen()),
+      GoRoute(path: '/programs', builder: (_, _) => const ProgramsScreen()),
       GoRoute(
         path: '/exercise/:id',
         builder: (_, s) => ExerciseDetailScreen(exercise: exercisesById[s.pathParameters['id']]!),

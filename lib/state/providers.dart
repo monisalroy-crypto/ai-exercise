@@ -11,6 +11,7 @@ import '../domain/meal_plan.dart';
 import '../domain/models.dart';
 import '../domain/nutrition.dart';
 import '../domain/plan_builder.dart';
+import '../domain/programs.dart';
 import '../domain/progression.dart';
 import '../domain/readiness.dart';
 import '../domain/safety.dart';
@@ -114,7 +115,47 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
     dayMode: ref.watch(dayModeProvider),
     progress: progressFor(ref.watch(workoutLogProvider)),
     readiness: ref.watch(readinessProvider),
+    program: ref.watch(activeProgramProvider)?.$1,
+    programWeek: ref.watch(activeProgramProvider)?.$2 ?? 1,
   );
+});
+
+/// The person's chosen ready-made program and when they started it.
+class ProgramChoiceNotifier extends Notifier<({String id, DateTime start})?> {
+  String get _key => 'program:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  ({String id, DateTime start})? build() {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key);
+    if (raw == null || raw['id'] == null) return null;
+    return (id: raw['id'] as String, start: DateTime.parse(raw['start'] as String));
+  }
+
+  Future<void> start(String id) async {
+    final now = DateTime.now();
+    state = (id: id, start: DateTime(now.year, now.month, now.day));
+    await ref.read(storageProvider).write(_key, {'id': id, 'start': state!.start.toIso8601String()});
+  }
+
+  Future<void> stop() async {
+    state = null;
+    await ref.read(storageProvider).write(_key, <String, dynamic>{});
+  }
+}
+
+final programChoiceProvider = NotifierProvider<ProgramChoiceNotifier, ({String id, DateTime start})?>(
+  ProgramChoiceNotifier.new,
+);
+
+/// The active program and its current week, or null when none is running or
+/// it has finished.
+final activeProgramProvider = Provider<(Program, int)?>((ref) {
+  final c = ref.watch(programChoiceProvider);
+  if (c == null) return null;
+  final prog = programById(c.id);
+  if (prog == null) return null;
+  final week = programWeek(c.start, DateTime.now());
+  return week > prog.weeks ? null : (prog, week);
 });
 
 /// Today's morning check for the active person, or null if not done today.
