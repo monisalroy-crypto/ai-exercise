@@ -106,6 +106,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       appBar: AppBar(
         title: const Text('Exercise library'),
         actions: [
+          IconButton(
+            tooltip: 'Skill paths',
+            icon: const Icon(Icons.stairs_outlined),
+            onPressed: () => context.push('/skills'),
+          ),
           if (anyFilter)
             TextButton(
               onPressed: () => setState(() {

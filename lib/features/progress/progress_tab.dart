@@ -58,6 +58,16 @@ class ProgressTab extends ConsumerWidget {
         ),
         if (profile != null) _GuidelineCard(age: profile.age, all: all),
         const MuscleMapCard(),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
+            leading: const Icon(Icons.stairs_outlined),
+            title: const Text('Skill paths'),
+            subtitle: const Text('Master a move, then unlock the next one.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/skills'),
+          ),
+        ),
         if (insights.isNotEmpty)
           Card(
             margin: const EdgeInsets.only(top: 12),
