@@ -25,4 +25,12 @@ void main() {
       expect(hasDemo(e.id), isTrue, reason: e.id);
     }
   });
+
+  test('seated exercises are shown on a chair', () {
+    // These say "sit or lie" / "sit or stand", so another position is fine.
+    const either = {'quad_set', 'scap_squeeze'};
+    for (final e in exerciseLibrary.where((e) => e.seated && hasDemo(e.id) && !either.contains(e.id))) {
+      expect(demoPropFor(e.id), 'chair', reason: e.id);
+    }
+  });
 }

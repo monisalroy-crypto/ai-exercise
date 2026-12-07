@@ -130,24 +130,24 @@ final Map<String, List<DemoPose>> _demos = {
     },
   ],
   'hamstring_stretch': [
-    const {
-      'head': Offset(0.27, 0.56),
-      'sh': Offset(0.28, 0.69),
-      'el': Offset(0.36, 0.78),
-      'wr': Offset(0.46, 0.83),
-      'hip': Offset(0.30, 0.87),
-      'kn': Offset(0.50, 0.87),
-      'an': Offset(0.70, 0.87),
-    },
-    const {
-      'head': Offset(0.47, 0.70),
-      'sh': Offset(0.39, 0.74),
-      'el': Offset(0.52, 0.80),
-      'wr': Offset(0.64, 0.84),
-      'hip': Offset(0.30, 0.87),
-      'kn': Offset(0.50, 0.87),
-      'an': Offset(0.70, 0.87),
-    },
+    _with(_seated, const {
+      'kn': Offset(0.61, 0.70),
+      'an': Offset(0.76, 0.88),
+      'kn2': Offset(0.62, 0.66),
+      'an2': Offset(0.62, 0.90),
+      'el': Offset(0.48, 0.55),
+      'wr': Offset(0.57, 0.64),
+    }),
+    _with(_seated, const {
+      'head': Offset(0.65, 0.39),
+      'sh': Offset(0.56, 0.47),
+      'el': Offset(0.62, 0.59),
+      'wr': Offset(0.69, 0.70),
+      'kn': Offset(0.61, 0.70),
+      'an': Offset(0.76, 0.88),
+      'kn2': Offset(0.62, 0.66),
+      'an2': Offset(0.62, 0.90),
+    }),
   ],
   'calf_stretch': [
     const {
@@ -267,8 +267,8 @@ final Map<String, List<DemoPose>> _demos = {
     _with(_stand, const {'el': Offset(0.40, 0.40), 'wr': Offset(0.51, 0.37)}),
   ],
   'chin_tuck': [
-    _stand,
-    _with(_stand, const {'head': Offset(0.465, 0.12)}),
+    _seated,
+    _with(_seated, const {'head': Offset(0.405, 0.30)}),
   ],
   'squat': [
     _standArmsForward,
@@ -654,6 +654,10 @@ final Map<String, List<DemoPose>> _demos = {
     },
     _with(_standArmsForward, const {'el': Offset(0.63, 0.32), 'wr': Offset(0.76, 0.34)}),
   ],
+  'seated_hamstring_curl': [
+    _with(_seated, const {'an': Offset(0.74, 0.86)}),
+    _with(_seated, const {'an': Offset(0.52, 0.85)}),
+  ],
   'ankle_pumps': [
     _seated,
     _with(_seated, const {'an': Offset(0.65, 0.88)}),
@@ -724,7 +728,6 @@ const _aliases = {
   'bridge_march': 'glute_bridge',
   'bent_knee_calf_raise': 'calf_raise',
   'band_knee_extension': 'mini_squat',
-  'seated_hamstring_curl': 'seated_knee_extension',
   'wall_plus': 'wall_pushup',
 };
 
@@ -738,7 +741,10 @@ const _props = {
   'dead_hang': 'bar',
   'wall_slide': 'wall',
   'sciatic_glide': 'chair',
+  'hamstring_stretch': 'chair',
+  'chin_tuck': 'chair',
   'ankle_pumps': 'chair',
+  'seated_hamstring_curl': 'chair',
   'wall_plus': 'wall',
   'sit_to_stand': 'chair',
   'seated_march': 'chair',
@@ -748,6 +754,9 @@ const _props = {
   'seated_row_squeeze': 'chair',
   'seated_punches': 'chair',
 };
+
+/// The prop drawn behind an exercise's demo ('chair', 'wall', ...), if any.
+String? demoPropFor(String exerciseId) => _props[_aliases[exerciseId] ?? exerciseId];
 
 bool hasDemo(String exerciseId) => _demos.containsKey(_aliases[exerciseId] ?? exerciseId);
 
