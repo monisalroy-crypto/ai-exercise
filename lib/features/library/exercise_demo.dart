@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/exercise_library.dart';
+import '../../domain/models.dart';
+
 /// Free, built-in animated demos: a stick figure drawn by the app from
 /// keyframes, so there are no video files, licences or downloads.
 /// Side view, facing right. Coordinates run 0..1, y downwards, floor at 0.9.
@@ -468,24 +471,15 @@ final Map<String, List<DemoPose>> _demos = {
     _with(_stand, const {'kn2': Offset(0.60, 0.64), 'an2': Offset(0.56, 0.80)}),
   ],
   'bird_dog': [
-    const {
-      'head': Offset(0.75, 0.57),
-      'sh': Offset(0.65, 0.62),
-      'el': Offset(0.65, 0.76),
-      'wr': Offset(0.65, 0.90),
-      'hip': Offset(0.35, 0.62),
-      'kn': Offset(0.35, 0.90),
-      'an': Offset(0.15, 0.90),
-    },
-    const {
-      'head': Offset(0.75, 0.57),
-      'sh': Offset(0.65, 0.62),
+    _allFours,
+    _with(_allFours, const {
       'el': Offset(0.79, 0.60),
       'wr': Offset(0.92, 0.58),
-      'hip': Offset(0.35, 0.62),
-      'kn': Offset(0.17, 0.61),
-      'an': Offset(0.02, 0.60),
-    },
+      'el2': Offset(0.65, 0.76),
+      'wr2': Offset(0.65, 0.90),
+      'kn2': Offset(0.17, 0.61),
+      'an2': Offset(0.02, 0.60),
+    }),
   ],
   // ---------- Added physio and strength moves ----------
   'mini_squat': [
@@ -542,11 +536,15 @@ final Map<String, List<DemoPose>> _demos = {
       for (final e in _stand.entries) e.key: e.value.translate(0.15, 0),
       'el': const Offset(0.72, 0.38),
       'wr': const Offset(0.81, 0.47),
+      'el2': const Offset(0.65, 0.40),
+      'wr2': const Offset(0.65, 0.53),
     },
     {
       for (final e in _stand.entries) e.key: e.value.translate(0.15, 0),
       'el': const Offset(0.72, 0.12),
       'wr': const Offset(0.80, 0.02),
+      'el2': const Offset(0.65, 0.40),
+      'wr2': const Offset(0.65, 0.53),
     },
   ],
   'db_curl': [
@@ -655,16 +653,26 @@ final Map<String, List<DemoPose>> _demos = {
     _with(_standArmsForward, const {'el': Offset(0.63, 0.32), 'wr': Offset(0.76, 0.34)}),
   ],
   'seated_hamstring_curl': [
-    _with(_seated, const {'an': Offset(0.74, 0.86)}),
-    _with(_seated, const {'an': Offset(0.52, 0.85)}),
+    _with(_seated, const {'an': Offset(0.74, 0.86), 'kn2': Offset(0.62, 0.66), 'an2': Offset(0.62, 0.90)}),
+    _with(_seated, const {'an': Offset(0.52, 0.85), 'kn2': Offset(0.62, 0.66), 'an2': Offset(0.62, 0.90)}),
   ],
   'ankle_pumps': [
     _seated,
     _with(_seated, const {'an': Offset(0.65, 0.88)}),
   ],
   'short_arc_quad': [
-    _with(_lying, const {'kn': Offset(0.68, 0.80), 'an': Offset(0.84, 0.89)}),
-    _with(_lying, const {'kn': Offset(0.68, 0.80), 'an': Offset(0.86, 0.78)}),
+    _with(_lying, const {
+      'kn': Offset(0.68, 0.80),
+      'an': Offset(0.84, 0.89),
+      'kn2': Offset(0.70, 0.87),
+      'an2': Offset(0.88, 0.88),
+    }),
+    _with(_lying, const {
+      'kn': Offset(0.68, 0.80),
+      'an': Offset(0.86, 0.78),
+      'kn2': Offset(0.70, 0.87),
+      'an2': Offset(0.88, 0.88),
+    }),
   ],
   'standing_hip_extension': [
     _with(_stand, const {
@@ -814,6 +822,9 @@ const _aliases = {
   'reverse_lunge': 'lunge',
   'split_squat': 'lunge',
   'sumo_squat': 'squat',
+  'jump_rope': 'calf_raise',
+  'rope_alt_step': 'march',
+  'rope_step_over': 'march',
   'prone_swimmers': 'superman',
   'single_leg_bridge': 'bridge_march',
   'seated_db_chest_press': 'seated_punches',
@@ -892,12 +903,227 @@ const _props = {
 /// The prop drawn behind an exercise's demo ('chair', 'wall', ...), if any.
 String? demoPropFor(String exerciseId) => _props[_aliases[exerciseId] ?? exerciseId];
 
-bool hasDemo(String exerciseId) => _demos.containsKey(_aliases[exerciseId] ?? exerciseId);
+bool hasDemo(String exerciseId) =>
+    _demos.containsKey(_aliases[exerciseId] ?? exerciseId) ||
+    _frontDemos.containsKey(exerciseId) ||
+    _frontDemos.containsKey(_aliases[exerciseId] ?? exerciseId);
+
+/// Moves done with one arm or leg at a time: the other limb stays where it
+/// was in the first frame (on the floor, on the chair, by the side).
+const _oneSided = {
+  'seated_knee_extension',
+  'heel_slide',
+  'prone_quad_stretch',
+  'glute_kickback',
+  'sciatic_glide',
+  'quad_set',
+  'standing_quad_stretch',
+};
+
+const _limbPairs = [('el2', 'el'), ('wr2', 'wr'), ('kn2', 'kn'), ('an2', 'an')];
+
+/// Joints every resolved frame has, so the figure always has two arms and two legs.
+const demoJoints = ['head', 'sh', 'el', 'wr', 'hip', 'kn', 'an', 'el2', 'wr2', 'kn2', 'an2'];
+
+/// Frames with the far arm and leg filled in. For two-sided moves the far
+/// limb moves with the near one (hidden behind it in side view); for
+/// one-sided moves it stays in its starting place.
+List<DemoPose> demoFramesFor(String exerciseId) {
+  final id = _aliases[exerciseId] ?? exerciseId;
+  final raw = _demos[id] ?? const <DemoPose>[];
+  if (raw.isEmpty) return const [];
+  final rest = raw.first;
+  final oneSided = _oneSided.contains(id);
+  return [
+    for (final f in raw)
+      {
+        ...f,
+        for (final (far, near) in _limbPairs)
+          if (!f.containsKey(far)) far: (oneSided ? (rest[far] ?? rest[near]) : f[near])!,
+      },
+  ];
+}
+
+/// How a band is drawn for each band exercise.
+enum BandStyle { anchorFront, anchorHigh, standOn, knees, hands, foot, footToHand }
+
+const _bandStyles = {
+  'band_curl': BandStyle.standOn,
+  'band_triceps_extension': BandStyle.standOn,
+  'band_squat': BandStyle.standOn,
+  'band_deadlift': BandStyle.standOn,
+  'band_side_step': BandStyle.knees,
+  'band_glute_bridge': BandStyle.knees,
+  'band_clamshell': BandStyle.knees,
+  'band_chest_press': BandStyle.hands,
+  'band_chest_fly': BandStyle.hands,
+  'band_pull_apart': BandStyle.hands,
+  'band_pushup': BandStyle.hands,
+  'band_face_pull': BandStyle.anchorHigh,
+  'band_triceps_pushdown': BandStyle.anchorHigh,
+  'band_woodchop': BandStyle.anchorHigh,
+  'band_eversion': BandStyle.foot,
+  'seated_hamstring_curl': BandStyle.foot,
+  'band_knee_extension': BandStyle.foot,
+  'band_kickback': BandStyle.footToHand,
+};
+
+/// What equipment the demo draws for an exercise, or null for none.
+String? demoEquipmentFor(String exerciseId) {
+  final e = exercisesById[exerciseId];
+  if (e == null) return null;
+  return switch (e.equipment) {
+    Equipment.dumbbells || Equipment.waterBottles => 'dumbbell',
+    Equipment.kettlebell => 'kettlebell',
+    Equipment.resistanceBand => 'band',
+    Equipment.pullUpBar => 'bar',
+    Equipment.stairs => 'step',
+    Equipment.jumpRope => 'rope',
+    Equipment.chair => 'chair',
+    Equipment.none || Equipment.mat => null,
+  };
+}
+
+BandStyle bandStyleFor(String exerciseId) => _bandStyles[exerciseId] ?? BandStyle.anchorFront;
+
+// ---------- Front view ----------
+
+/// Hand-made front views where the side view can't show the move.
+final Map<String, List<DemoPose>> _frontDemos = {
+  'jumping_jacks': [
+    _front(),
+    _front(
+      elR: const Offset(0.33, 0.17),
+      wrR: const Offset(0.36, 0.04),
+      elL: const Offset(0.67, 0.17),
+      wrL: const Offset(0.64, 0.04),
+      knR: const Offset(0.38, 0.71),
+      anR: const Offset(0.33, 0.90),
+      knL: const Offset(0.62, 0.71),
+      anL: const Offset(0.67, 0.90),
+    ),
+  ],
+  'db_lateral_raise': [
+    _front(),
+    _front(
+      elR: const Offset(0.29, 0.25),
+      wrR: const Offset(0.17, 0.26),
+      elL: const Offset(0.71, 0.25),
+      wrL: const Offset(0.83, 0.26),
+    ),
+  ],
+  'standing_hip_abduction': [_front(), _front(knL: const Offset(0.62, 0.70), anL: const Offset(0.69, 0.87))],
+  'band_side_step': [
+    _front(
+      knR: const Offset(0.43, 0.70),
+      anR: const Offset(0.42, 0.90),
+      knL: const Offset(0.57, 0.70),
+      anL: const Offset(0.58, 0.90),
+    ),
+    _front(
+      knR: const Offset(0.40, 0.70),
+      anR: const Offset(0.36, 0.90),
+      knL: const Offset(0.60, 0.70),
+      anL: const Offset(0.64, 0.90),
+    ),
+  ],
+  'sumo_squat': [
+    _front(
+      anR: const Offset(0.38, 0.90),
+      anL: const Offset(0.62, 0.90),
+      knR: const Offset(0.40, 0.71),
+      knL: const Offset(0.60, 0.71),
+    ),
+    _front(
+      head: const Offset(0.50, 0.30),
+      shR: const Offset(0.415, 0.43),
+      shL: const Offset(0.585, 0.43),
+      elR: const Offset(0.42, 0.55),
+      wrR: const Offset(0.47, 0.62),
+      elL: const Offset(0.58, 0.55),
+      wrL: const Offset(0.53, 0.62),
+      hipR: const Offset(0.45, 0.68),
+      hipL: const Offset(0.55, 0.68),
+      knR: const Offset(0.33, 0.73),
+      anR: const Offset(0.38, 0.90),
+      knL: const Offset(0.67, 0.73),
+      anL: const Offset(0.62, 0.90),
+    ),
+  ],
+};
+
+DemoPose _front({
+  Offset head = const Offset(0.50, 0.12),
+  Offset shR = const Offset(0.415, 0.25),
+  Offset shL = const Offset(0.585, 0.25),
+  Offset elR = const Offset(0.40, 0.39),
+  Offset wrR = const Offset(0.395, 0.52),
+  Offset elL = const Offset(0.60, 0.39),
+  Offset wrL = const Offset(0.605, 0.52),
+  Offset hipR = const Offset(0.45, 0.52),
+  Offset hipL = const Offset(0.55, 0.52),
+  Offset knR = const Offset(0.445, 0.71),
+  Offset anR = const Offset(0.44, 0.90),
+  Offset knL = const Offset(0.555, 0.71),
+  Offset anL = const Offset(0.56, 0.90),
+}) => {
+  'head': head,
+  'shR': shR,
+  'shL': shL,
+  'elR': elR,
+  'wrR': wrR,
+  'elL': elL,
+  'wrL': wrL,
+  'hipR': hipR,
+  'hipL': hipL,
+  'knR': knR,
+  'anR': anR,
+  'knL': knL,
+  'anL': anL,
+};
+
+/// Front view made from a side-view frame: heights stay the same, limbs sit
+/// either side of the body. Works for standing and seated moves.
+DemoPose _frontFromSide(DemoPose s) {
+  double y(String k) => s[k]!.dy;
+  return _front(
+    head: Offset(0.50, y('head')),
+    shR: Offset(0.415, y('sh')),
+    shL: Offset(0.585, y('sh')),
+    elR: Offset(0.40, y('el')),
+    wrR: Offset(0.395, y('wr')),
+    elL: Offset(0.60, y('el2')),
+    wrL: Offset(0.605, y('wr2')),
+    hipR: Offset(0.45, y('hip')),
+    hipL: Offset(0.55, y('hip')),
+    knR: Offset(0.445, y('kn')),
+    anR: Offset(0.44, y('an')),
+    knL: Offset(0.555, y('kn2')),
+    anL: Offset(0.56, y('an2')),
+  );
+}
+
+bool _upright(List<DemoPose> frames) => frames.every((f) => f['head']!.dy < f['hip']!.dy - 0.12);
+
+/// Front-view frames, or empty when the move can only be shown from the side
+/// (lying down, on hands and knees).
+List<DemoPose> frontFramesFor(String exerciseId) {
+  final own = _frontDemos[exerciseId] ?? _frontDemos[_aliases[exerciseId] ?? exerciseId];
+  if (own != null) return own;
+  final side = demoFramesFor(exerciseId);
+  if (side.isEmpty || !_upright(side)) return const [];
+  return [for (final f in side) _frontFromSide(f)];
+}
+
+bool hasFrontView(String exerciseId) => frontFramesFor(exerciseId).isNotEmpty;
 
 class ExerciseDemo extends StatefulWidget {
-  const ExerciseDemo({super.key, required this.exerciseId, this.height = 220});
+  const ExerciseDemo({super.key, required this.exerciseId, this.height = 220, this.initialFront = false});
   final String exerciseId;
   final double height;
+
+  /// Start on the front view when there is one.
+  final bool initialFront;
 
   @override
   State<ExerciseDemo> createState() => _ExerciseDemoState();
@@ -905,10 +1131,15 @@ class ExerciseDemo extends StatefulWidget {
 
 class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderStateMixin {
   late final String _id = _aliases[widget.exerciseId] ?? widget.exerciseId;
-  late final List<DemoPose> _frames = _demos[_id] ?? const [];
+  late final List<DemoPose> _sideFrames = demoFramesFor(widget.exerciseId);
+  late final List<DemoPose> _frontFrames = frontFramesFor(widget.exerciseId);
+  late final String? _equipment = demoEquipmentFor(widget.exerciseId);
+  late final BandStyle _band = bandStyleFor(widget.exerciseId);
+  late bool _front = _sideFrames.isEmpty || (widget.initialFront && _frontFrames.isNotEmpty);
+  List<DemoPose> get _frames => _front ? _frontFrames : _sideFrames;
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: Duration(milliseconds: 1300 * _frames.length),
+    duration: Duration(milliseconds: 1300 * (_sideFrames.isEmpty ? _frontFrames : _sideFrames).length.clamp(1, 99)),
   );
   bool _playing = true;
 
@@ -930,14 +1161,15 @@ class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderSt
   }
 
   DemoPose _poseAt(double t) {
-    final n = _frames.length;
-    if (n == 1) return _frames.first;
+    final frames = _frames;
+    final n = frames.length;
+    if (n == 1) return frames.first;
     // Go through frames and back to the start, easing at each frame.
     final pos = t * n;
     final i = pos.floor() % n;
     final local = Curves.easeInOut.transform(pos - pos.floor());
-    final a = _frames[i];
-    final b = _frames[(i + 1) % n];
+    final a = frames[i];
+    final b = frames[(i + 1) % n];
     return {
       for (final k in {...a.keys, ...b.keys}) k: Offset.lerp(a[k] ?? b[k], b[k] ?? a[k], local)!,
     };
@@ -947,97 +1179,269 @@ class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     if (_frames.isEmpty) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      label: 'Animated demonstration',
-      child: GestureDetector(
-        onTap: () => setState(() {
-          _playing = !_playing;
-          _playing ? _c.repeat() : _c.stop();
-        }),
-        child: Container(
-          height: widget.height,
-          decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(20)),
-          child: Semantics(
-            label: 'Animated demonstration. Tap to pause or play. The steps are written below.',
-            image: true,
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (context, _) => CustomPaint(
-                size: Size.infinite,
-                painter: _FigurePainter(
-                  _poseAt(_c.value),
-                  prop: _props[_id],
-                  bodyFill: scheme.primaryContainer,
-                  farFill: Color.alphaBlend(
-                    scheme.primaryContainer.withValues(alpha: 0.45),
-                    scheme.surfaceContainerHighest,
-                  ),
-                  outlineColor: scheme.primary,
-                  floor: scheme.outlineVariant,
+    final colors = _DemoColors(
+      bodyFill: scheme.primaryContainer,
+      farFill: Color.alphaBlend(scheme.primaryContainer.withValues(alpha: 0.45), scheme.surfaceContainerHighest),
+      outline: scheme.primary,
+      floor: scheme.outlineVariant,
+      kit: scheme.onSurfaceVariant,
+      band: scheme.tertiary,
+    );
+    final prop = _props[_id] ?? (_equipment == 'chair' ? 'chair' : (_equipment == 'bar' ? 'bar' : null));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          label:
+              'Animated demonstration, ${_front ? 'front' : 'side'} view. Tap to pause or play. '
+              'The steps are written below.',
+          image: true,
+          child: GestureDetector(
+            onTap: () => setState(() {
+              _playing = !_playing;
+              _playing ? _c.repeat() : _c.stop();
+            }),
+            child: Container(
+              height: widget.height,
+              decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(20)),
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (context, _) => CustomPaint(
+                  size: Size.infinite,
+                  painter: _front
+                      ? _FrontPainter(_poseAt(_c.value), prop: prop, equipment: _equipment, band: _band, colors: colors)
+                      : _FigurePainter(
+                          _poseAt(_c.value),
+                          prop: prop,
+                          equipment: _equipment,
+                          band: _band,
+                          colors: colors,
+                        ),
                 ),
               ),
             ),
           ),
         ),
-      ),
+        if (_frontFrames.isNotEmpty && _sideFrames.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Side')),
+                ButtonSegment(value: true, label: Text('Front')),
+              ],
+              selected: {_front},
+              onSelectionChanged: (v) => setState(() => _front = v.first),
+            ),
+          ),
+      ],
     );
   }
 }
 
-class _FigurePainter extends CustomPainter {
-  _FigurePainter(
-    this.pose, {
-    this.prop,
+class _DemoColors {
+  const _DemoColors({
     required this.bodyFill,
     required this.farFill,
-    required this.outlineColor,
+    required this.outline,
     required this.floor,
+    required this.kit,
+    required this.band,
   });
-  final DemoPose pose;
-  final String? prop;
   final Color bodyFill;
   final Color farFill;
-  final Color outlineColor;
+  final Color outline;
   final Color floor;
+  final Color kit;
+  final Color band;
+}
+
+Paint _cap(Color c, double width) => Paint()
+  ..color = c
+  ..strokeWidth = width
+  ..strokeCap = StrokeCap.round
+  ..strokeJoin = StrokeJoin.round
+  ..style = PaintingStyle.stroke;
+
+/// Shared drawing of floor, props and equipment for both views.
+abstract class _DemoPainterBase extends CustomPainter {
+  _DemoPainterBase(this.pose, {this.prop, this.equipment, required this.band, required this.colors});
+  final DemoPose pose;
+  final String? prop;
+  final String? equipment;
+  final BandStyle band;
+  final _DemoColors colors;
+
+  late double side;
+  late double dx;
+  Offset p(Offset o) => Offset(dx + o.dx * side, o.dy * side);
+
+  /// Raises the figure when it stands on a step.
+  double get lift => equipment == 'step' ? 0.05 : 0;
+  Offset? at(String k) => pose[k] == null ? null : p(pose[k]!.translate(0, -lift));
+
+  void setUp(Size size) {
+    side = size.height;
+    dx = (size.width - side) / 2;
+  }
+
+  void drawFloorAndProps(Canvas canvas, Size size, {required bool front}) {
+    final w = side * 0.035;
+    final floorPaint = Paint()
+      ..color = colors.floor
+      ..strokeWidth = 3;
+    canvas.drawLine(Offset(0, 0.9 * side + w / 2), Offset(size.width, 0.9 * side + w / 2), floorPaint);
+    final heavy = Paint()
+      ..color = colors.floor
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round;
+    if (prop == 'bar') {
+      canvas.drawLine(p(const Offset(0.25, 0.05)), p(const Offset(0.80, 0.05)), heavy);
+    } else if (!front && prop == 'wall') {
+      canvas.drawLine(p(const Offset(0.83, 0.05)), p(const Offset(0.83, 0.9)), heavy);
+    } else if (!front && prop == 'wallLeft') {
+      canvas.drawLine(p(const Offset(0.32, 0.05)), p(const Offset(0.32, 0.9)), heavy);
+    } else if (prop == 'chair') {
+      final chair = Paint()
+        ..color = colors.floor
+        ..strokeWidth = 5
+        ..style = PaintingStyle.stroke;
+      if (front) {
+        canvas.drawRect(Rect.fromPoints(p(const Offset(0.36, 0.40)), p(const Offset(0.64, 0.69))), chair);
+        canvas.drawLine(p(const Offset(0.37, 0.69)), p(const Offset(0.37, 0.9)), chair);
+        canvas.drawLine(p(const Offset(0.63, 0.69)), p(const Offset(0.63, 0.9)), chair);
+      } else {
+        canvas.drawLine(p(const Offset(0.33, 0.69)), p(const Offset(0.55, 0.69)), chair);
+        canvas.drawLine(p(const Offset(0.35, 0.69)), p(const Offset(0.35, 0.9)), chair);
+        canvas.drawLine(p(const Offset(0.53, 0.69)), p(const Offset(0.53, 0.9)), chair);
+        canvas.drawLine(p(const Offset(0.35, 0.69)), p(const Offset(0.33, 0.40)), chair);
+      }
+    }
+    if (equipment == 'step') {
+      final r = RRect.fromRectAndRadius(
+        Rect.fromPoints(p(const Offset(0.18, 0.85)), p(Offset(0.82, 0.9 + w / side / 2))),
+        Radius.circular(side * 0.01),
+      );
+      canvas.drawRRect(r, Paint()..color = colors.floor);
+    }
+  }
+
+  void drawDumbbell(Canvas canvas, Offset c, {bool faint = false}) {
+    final color = faint ? colors.kit.withValues(alpha: 0.45) : colors.kit;
+    final half = side * 0.045;
+    canvas.drawLine(c.translate(-half, 0), c.translate(half, 0), _cap(color, side * 0.018));
+    for (final sx in [-half, half]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: c.translate(sx, 0), width: side * 0.03, height: side * 0.075),
+          Radius.circular(side * 0.01),
+        ),
+        Paint()..color = color,
+      );
+    }
+  }
+
+  void drawKettlebell(Canvas canvas, Offset hand) {
+    final body = hand.translate(0, side * 0.055);
+    canvas.drawCircle(body, side * 0.042, Paint()..color = colors.kit);
+    canvas.drawArc(
+      Rect.fromCenter(center: hand.translate(0, side * 0.02), width: side * 0.05, height: side * 0.05),
+      3.14,
+      3.14,
+      false,
+      _cap(colors.kit, side * 0.012),
+    );
+  }
+
+  /// Hands that hold weights or band ends: near first.
+  List<Offset> hands();
+  List<Offset> feet();
+  List<Offset> knees();
+
+  void drawKit(Canvas canvas) {
+    final hs = hands();
+    switch (equipment) {
+      case 'dumbbell':
+        for (final (i, h) in hs.indexed) {
+          drawDumbbell(canvas, h, faint: i > 0 && this is _FigurePainter);
+        }
+      case 'kettlebell':
+        if (hs.isNotEmpty) drawKettlebell(canvas, hs.first);
+      case 'band':
+        final paint = _cap(colors.band, side * 0.014);
+        final f = feet();
+        switch (band) {
+          case BandStyle.standOn:
+            for (final (i, h) in hs.indexed) {
+              if (f.isNotEmpty) canvas.drawLine(f[i.clamp(0, f.length - 1)], h, paint);
+            }
+          case BandStyle.knees:
+            final k = knees();
+            if (k.length > 1) {
+              canvas.drawLine(k[0], k[1], paint);
+            } else if (k.isNotEmpty) {
+              canvas.drawOval(Rect.fromCenter(center: k.first, width: side * 0.09, height: side * 0.05), paint);
+            }
+          case BandStyle.hands:
+            if (hs.length > 1) canvas.drawLine(hs[0], hs[1], paint);
+            if (hs.length == 1) canvas.drawLine(hs[0], at('sh')!, paint);
+          case BandStyle.foot:
+            if (f.isNotEmpty) canvas.drawLine(f.first, Offset(f.first.dx + side * 0.25, f.first.dy), paint);
+          case BandStyle.footToHand:
+            if (f.isNotEmpty && hs.isNotEmpty) canvas.drawLine(f.first, hs.first, paint);
+          case BandStyle.anchorHigh || BandStyle.anchorFront when this is _FrontPainter:
+            // The band runs toward or away from the viewer: show the handles.
+            for (final h in hs) {
+              canvas.drawCircle(h, side * 0.022, paint);
+            }
+          case BandStyle.anchorHigh:
+            for (final h in hs) {
+              canvas.drawLine(h, p(const Offset(0.92, 0.08)), paint);
+            }
+          case BandStyle.anchorFront:
+            for (final h in hs) {
+              canvas.drawLine(h, Offset(dx + 0.97 * side, h.dy), paint);
+            }
+        }
+      case 'rope':
+        if (hs.isEmpty) return;
+        final a = hs.first;
+        final b = hs.length > 1 ? hs[1] : hs.first;
+        final floorY = p(const Offset(0, 0.93)).dy;
+        final midX = (a.dx + b.dx) / 2;
+        // A loop from one hand, down under the feet and back up to the other.
+        final spread = this is _FrontPainter ? side * 0.12 : side * 0.22;
+        final path = Path()
+          ..moveTo(a.dx, a.dy)
+          ..cubicTo(a.dx - spread, a.dy + side * 0.2, midX - spread, floorY, midX, floorY)
+          ..cubicTo(midX + spread, floorY, b.dx + spread, b.dy + side * 0.2, b.dx, b.dy);
+        canvas.drawPath(path, _cap(colors.kit, side * 0.01));
+    }
+  }
+}
+
+class _FigurePainter extends _DemoPainterBase {
+  _FigurePainter(super.pose, {super.prop, super.equipment, required super.band, required super.colors});
+
+  @override
+  List<Offset> hands() => [
+    ?at('wr'),
+    if (at('wr2') != null && (pose['wr2']! - pose['wr']!).distance > 0.02) at('wr2')!,
+  ];
+  @override
+  List<Offset> feet() => [?at('an')];
+  @override
+  List<Offset> knees() => [?at('kn')];
 
   @override
   void paint(Canvas canvas, Size size) {
-    final side = size.height;
-    final dx = (size.width - side) / 2;
-    Offset p(Offset o) => Offset(dx + o.dx * side, o.dy * side);
-    final w = side * 0.035;
-
-    final floorPaint = Paint()
-      ..color = floor
-      ..strokeWidth = 3;
-    canvas.drawLine(Offset(0, 0.9 * side + w / 2), Offset(size.width, 0.9 * side + w / 2), floorPaint);
-    if (prop == 'wall') {
-      canvas.drawLine(p(const Offset(0.83, 0.05)), p(const Offset(0.83, 0.9)), floorPaint..strokeWidth = 6);
-    } else if (prop == 'bar') {
-      canvas.drawLine(p(const Offset(0.30, 0.05)), p(const Offset(0.80, 0.05)), floorPaint..strokeWidth = 6);
-    } else if (prop == 'wallLeft') {
-      canvas.drawLine(p(const Offset(0.32, 0.05)), p(const Offset(0.32, 0.9)), floorPaint..strokeWidth = 6);
-    } else if (prop == 'chair') {
-      final chair = Paint()
-        ..color = floor
-        ..strokeWidth = 5
-        ..style = PaintingStyle.stroke;
-      canvas.drawLine(p(const Offset(0.33, 0.69)), p(const Offset(0.55, 0.69)), chair);
-      canvas.drawLine(p(const Offset(0.35, 0.69)), p(const Offset(0.35, 0.9)), chair);
-      canvas.drawLine(p(const Offset(0.53, 0.69)), p(const Offset(0.53, 0.9)), chair);
-      canvas.drawLine(p(const Offset(0.35, 0.69)), p(const Offset(0.33, 0.40)), chair);
-    }
+    setUp(size);
+    drawFloorAndProps(canvas, size, front: false);
 
     // Smooth outline figure: each body part is a rounded capsule. Parts in the
     // same layer are drawn outline-first, then filled, so they merge into one
     // smooth shape with no lines where they join.
     final edge = side * 0.012;
-    Paint cap(Color c, double width) => Paint()
-      ..color = c
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..style = PaintingStyle.stroke;
 
     // (from, to, width as a share of the box)
     final parts = <String, List<(String, String, double)>>{
@@ -1056,27 +1460,86 @@ class _FigurePainter extends CustomPainter {
     void layer(String name, Color fill, {String? ankle, bool head = false}) {
       final segs = [
         for (final (a, b, wd) in parts[name]!)
-          if (pose[a] != null && pose[b] != null) (p(pose[a]!), p(pose[b]!), wd * side),
-        if (ankle != null && toe(ankle) != null) (p(pose[ankle]!), p(toe(ankle)!), 0.04 * side),
+          if (at(a) != null && at(b) != null) (at(a)!, at(b)!, wd * side),
+        if (ankle != null && toe(ankle) != null) (at(ankle)!, p(toe(ankle)!.translate(0, -lift)), 0.04 * side),
       ];
-      final h = head ? pose['head'] : null;
-      final neck = h != null && pose['sh'] != null ? (p(h), p(pose['sh']!), 0.045 * side) : null;
+      final h = head ? at('head') : null;
+      final neck = h != null && at('sh') != null ? (h, at('sh')!, 0.045 * side) : null;
       final all = [...segs, ?neck];
       for (final pass in [true, false]) {
-        final color = pass ? outlineColor : fill;
+        final color = pass ? colors.outline : fill;
         final extra = pass ? edge * 2 : 0.0;
         for (final (a, b, wd) in all) {
-          canvas.drawLine(a, b, cap(color, wd + extra));
+          canvas.drawLine(a, b, _cap(color, wd + extra));
         }
-        if (h != null) canvas.drawCircle(p(h), side * 0.058 + extra / 2, Paint()..color = color);
+        if (h != null) canvas.drawCircle(h, side * 0.058 + extra / 2, Paint()..color = color);
       }
     }
 
-    layer('far', farFill, ankle: 'an2');
-    layer('body', bodyFill, ankle: 'an', head: true);
-    layer('arm', bodyFill);
+    layer('far', colors.farFill, ankle: 'an2');
+    layer('body', colors.bodyFill, ankle: 'an', head: true);
+    layer('arm', colors.bodyFill);
+    drawKit(canvas);
   }
 
   @override
-  bool shouldRepaint(_FigurePainter old) => old.pose != pose || old.bodyFill != bodyFill;
+  bool shouldRepaint(_FigurePainter old) => old.pose != pose || old.colors.bodyFill != colors.bodyFill;
+}
+
+/// Front view: both sides of the body drawn the same.
+class _FrontPainter extends _DemoPainterBase {
+  _FrontPainter(super.pose, {super.prop, super.equipment, required super.band, required super.colors});
+
+  @override
+  List<Offset> hands() => [?at('wrR'), ?at('wrL')];
+  @override
+  List<Offset> feet() => [?at('anR'), ?at('anL')];
+  @override
+  List<Offset> knees() => [?at('knR'), ?at('knL')];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    setUp(size);
+    drawFloorAndProps(canvas, size, front: true);
+    final edge = side * 0.012;
+    final limbs = [('hipR', 'knR', 0.075), ('knR', 'anR', 0.058), ('hipL', 'knL', 0.075), ('knL', 'anL', 0.058)];
+    final arms = [('shR', 'elR', 0.052), ('elR', 'wrR', 0.044), ('shL', 'elL', 0.052), ('elL', 'wrL', 0.044)];
+    final torso = Path();
+    final corners = [at('shR'), at('shL'), at('hipL'), at('hipR')];
+    if (corners.every((c) => c != null)) {
+      torso.addPolygon([for (final c in corners) c!], true);
+    }
+    final neckTop = at('head');
+    final neckBase = at('shR') != null && at('shL') != null ? Offset.lerp(at('shR'), at('shL'), 0.5) : null;
+
+    for (final pass in [true, false]) {
+      final color = pass ? colors.outline : colors.bodyFill;
+      final extra = pass ? edge * 2 : 0.0;
+      for (final (a, b, wd) in limbs) {
+        if (at(a) != null && at(b) != null) canvas.drawLine(at(a)!, at(b)!, _cap(color, wd * side + extra));
+      }
+      // Feet point outward slightly.
+      for (final (k, dir) in [('anR', -1.0), ('anL', 1.0)]) {
+        final a = at(k);
+        if (a != null) {
+          canvas.drawLine(a, a.translate(dir * side * 0.03, side * 0.005), _cap(color, side * 0.04 + extra));
+        }
+      }
+      canvas.drawPath(torso, _cap(color, side * 0.06 + extra));
+      canvas.drawPath(torso, Paint()..color = color);
+      if (neckTop != null && neckBase != null) canvas.drawLine(neckTop, neckBase, _cap(color, side * 0.045 + extra));
+      if (neckTop != null) canvas.drawCircle(neckTop, side * 0.058 + extra / 2, Paint()..color = color);
+    }
+    for (final pass in [true, false]) {
+      final color = pass ? colors.outline : colors.bodyFill;
+      final extra = pass ? edge * 2 : 0.0;
+      for (final (a, b, wd) in arms) {
+        if (at(a) != null && at(b) != null) canvas.drawLine(at(a)!, at(b)!, _cap(color, wd * side + extra));
+      }
+    }
+    drawKit(canvas);
+  }
+
+  @override
+  bool shouldRepaint(_FrontPainter old) => old.pose != pose || old.colors.bodyFill != colors.bodyFill;
 }
