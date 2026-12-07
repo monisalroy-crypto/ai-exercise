@@ -155,6 +155,7 @@ class PlanBuilder {
         add(pickBest(['jump_rope', 'high_knees', 'jumping_jacks', 'step_touch']));
       }
     }
+    final balanceExtras = <Exercise>[];
     if (!p.seatedOnly &&
         (group == AgeGroup.senior ||
             fallRisk ||
@@ -162,21 +163,134 @@ class PlanBuilder {
             picked.any((c) => c.id == 'balance'))) {
       for (final id in ['single_leg_stand', 'heel_toe_walk', 'side_leg_raise']) {
         final e = exercisesById[id]!;
-        if (allowed(e)) add(e);
+        if (allowed(e)) {
+          add(e);
+          balanceExtras.add(e);
+        }
       }
     }
 
+    // Splits: with 4 or more workout days, each day works some muscle groups
+    // and lets the others recover (about 48 hours or more before the same
+    // muscles are trained hard again). With 1 to 3 days, full-body sessions
+    // spaced across the week work best. Gentle, seated, pain-focused, child
+    // and senior plans stay full-body and simple.
+    final cardioIds = (p.goal == Goal.loseWeight || p.goal == Goal.generalFitness)
+        ? ['jump_rope', 'high_knees', 'jumping_jacks', 'step_touch']
+        : <String>[];
+    List<PlannedExercise> session(List<List<String>> chains) {
+      final out = <PlannedExercise>[];
+      for (final chain in [...chains, if (cardioIds.isNotEmpty) cardioIds]) {
+        final e = pickBest(chain);
+        if (e != null && !out.any((x) => x.exercise.id == e.id)) out.add(dose(e));
+      }
+      for (final e in balanceExtras) {
+        if (!out.any((x) => x.exercise.id == e.id)) out.add(dose(e));
+      }
+      return out;
+    }
+
     final days = (p.daysPerWeek.clamp(1, 6));
+    final canSplit =
+        days >= 4 &&
+        !gentle &&
+        !p.seatedOnly &&
+        p.goal != Goal.mobilityAndPain &&
+        (group == AgeGroup.adult || group == AgeGroup.teen);
+    final squat = ['goblet_squat', 'squat', 'sit_to_stand'];
+    final push = ['pushup', 'knee_pushup', 'wall_pushup'];
+    final row = ['db_row', 'band_row'];
+    final hinge = ['db_rdl', 'kb_swing'];
+    final singleLeg = ['lunge', 'reverse_lunge', 'split_squat', 'step_up'];
+    final core = ['plank', 'bird_dog'];
+    final splitSessions = <(String, List<PlannedExercise>)>[
+      if (canSplit && days == 4) ...[
+        (
+          'Upper body',
+          session([
+            push,
+            row,
+            ['db_shoulder_press'],
+            ['pull_up', 'dead_hang', 'band_face_pull', 'band_pull_apart'],
+            ['db_curl'],
+            core,
+          ]),
+        ),
+        (
+          'Lower body',
+          session([
+            squat,
+            hinge,
+            ['glute_bridge'],
+            singleLeg,
+            ['calf_raise'],
+            ['dead_bug', 'side_plank'],
+          ]),
+        ),
+      ] else if (canSplit) ...[
+        (
+          'Chest, shoulders and triceps',
+          session([
+            push,
+            ['db_floor_press'],
+            ['db_shoulder_press'],
+            ['db_lateral_raise'],
+            ['db_overhead_triceps', 'chair_dip'],
+            ['side_plank'],
+          ]),
+        ),
+        (
+          'Legs and glutes',
+          session([
+            squat,
+            hinge,
+            singleLeg,
+            ['glute_bridge'],
+            ['calf_raise'],
+          ]),
+        ),
+        (
+          'Back, core and arms',
+          session([
+            row,
+            ['pull_up', 'dead_hang'],
+            ['band_face_pull', 'band_pull_apart', 'superman'],
+            ['db_curl', 'db_hammer_curl'],
+            core,
+            ['dead_bug'],
+          ]),
+        ),
+      ],
+    ];
+    // Only split if every day has enough to do with this person's equipment.
+    final useSplit = splitSessions.isNotEmpty && splitSessions.every((x) => x.$2.length >= 4);
+
     final workoutDays = _workoutDayPatterns[days]!;
+    // Apply the person's own exercise swaps, if still safe.
+    // A swap must pass the same checks as the exercise it replaces,
+    // including the difficulty level for main exercises.
+    List<PlannedExercise> swapped(List<PlannedExercise> list, bool Function(Exercise) ok) => [
+      for (final x in list)
+        if (swaps[x.exercise.id] case final id? when exercisesById[id] != null && ok(exercisesById[id]!))
+          dose(exercisesById[id]!)
+        else
+          x,
+    ];
     final plan = <PlanDay>[
       for (var wd = 1; wd <= 7; wd++)
         if (workoutDays.contains(wd))
           PlanDay(
             weekday: wd,
             type: DayType.workout,
-            title: gentle ? 'Gentle workout' : 'Workout',
+            title: useSplit
+                ? splitSessions[workoutDays.indexOf(wd) % splitSessions.length].$1
+                : gentle
+                ? 'Gentle workout'
+                : 'Workout',
             warmUp: warmUp,
-            main: main,
+            main: useSplit
+                ? swapped(splitSessions[workoutDays.indexOf(wd) % splitSessions.length].$2, allowedAtLevel)
+                : main,
             physio: physio,
             coolDown: coolDown,
           )
@@ -192,16 +306,6 @@ class PlanBuilder {
           PlanDay(weekday: wd, type: DayType.rest, title: 'Rest and stretch', coolDown: coolDown),
     ];
 
-    // Apply the person's own exercise swaps, if still safe.
-    // A swap must pass the same checks as the exercise it replaces,
-    // including the difficulty level for main exercises.
-    List<PlannedExercise> swapped(List<PlannedExercise> list, bool Function(Exercise) ok) => [
-      for (final x in list)
-        if (swaps[x.exercise.id] case final id? when exercisesById[id] != null && ok(exercisesById[id]!))
-          dose(exercisesById[id]!)
-        else
-          x,
-    ];
     final mainFinal = swapped(main, allowedAtLevel);
     final physioFinal = p.physioProgramme.isEmpty ? swapped(physio, allowed) : [...physio];
     main
@@ -219,6 +323,11 @@ class PlanBuilder {
       if (dayMode == DayMode.travel) 'Travel day: no equipment needed for 24 hours.',
       if (recovery && !flare) 'Recovery day from your morning check: gentle moves only. Rest is fine too.',
       if (tired) 'A bit easier today because your morning check shows you\'re run down.',
+      if (useSplit && days == 4)
+        'Upper and lower body on alternate workout days, so each part of the body gets rest in between.',
+      if (useSplit && days > 4)
+        'Each workout day trains different muscles (chest and shoulders, legs, back and arms), '
+            'so each group rests at least two days before working again.',
       if (up) 'Stepping up a little: your recent sessions felt easy. Rate each session so the app can keep adjusting.',
       if (progress == Progress.easier && !easier) 'A bit easier this week: your last sessions felt too hard.',
       if (easier) 'Easier this week because of the pain you reported. It goes back up when the pain settles.',
