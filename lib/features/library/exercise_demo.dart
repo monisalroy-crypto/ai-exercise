@@ -676,6 +676,21 @@ final Map<String, List<DemoPose>> _demos = {
       'wr': Offset(0.72, 0.40),
     }),
   ],
+  'standing_back_bend': [
+    _with(_stand, const {'el': Offset(0.40, 0.38), 'wr': Offset(0.46, 0.50)}),
+    _with(_stand, const {
+      'head': Offset(0.43, 0.13),
+      'sh': Offset(0.46, 0.26),
+      'el': Offset(0.38, 0.39),
+      'wr': Offset(0.46, 0.50),
+      'hip': Offset(0.53, 0.52),
+      'kn': Offset(0.52, 0.71),
+    }),
+  ],
+  'bear_plank': [
+    _allFours,
+    _with(_allFours, const {'hip': Offset(0.35, 0.58), 'kn': Offset(0.36, 0.84), 'an': Offset(0.17, 0.90)}),
+  ],
   'standing_quad_stretch': [
     _with(_stand, const {
       'kn2': Offset(0.50, 0.71),
@@ -705,6 +720,9 @@ const _aliases = {
   'reverse_lunge': 'lunge',
   'split_squat': 'lunge',
   'sumo_squat': 'squat',
+  'standing_hip_flexion': 'single_leg_stand',
+  'bridge_march': 'glute_bridge',
+  'bent_knee_calf_raise': 'calf_raise',
   'band_knee_extension': 'mini_squat',
   'seated_hamstring_curl': 'seated_knee_extension',
   'wall_plus': 'wall_pushup',

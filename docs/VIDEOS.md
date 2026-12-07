@@ -149,3 +149,14 @@ Exercises without a video keep their animation.
 | `stick_shoulder_raise.mp4` | Stick-assisted arm raise |
 | `wall_plus.mp4` | Wall push-up plus |
 | `neck_isometric.mp4` | Neck press holds |
+| `standing_hip_flexion.mp4` | Standing knee lift |
+| `knee_rolls.mp4` | Knee rolls |
+| `standing_back_bend.mp4` | Standing back bend |
+| `bear_plank.mp4` | Bear hold |
+| `bridge_march.mp4` | Bridge with marching |
+| `knee_squeeze.mp4` | Pillow squeeze |
+| `heel_walk.mp4` | Heel walk |
+| `band_eversion.mp4` | Band ankle turn-out |
+| `bent_knee_calf_raise.mp4` | Bent-knee calf raise |
+| `finger_lifts.mp4` | Finger lifts |
+| `forearm_turns.mp4` | Forearm turns |

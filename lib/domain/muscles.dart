@@ -133,6 +133,17 @@ const musclesFor = <String, Set<MuscleGroup>>{
   'shoulder_shrug': {_s, _b},
   'stick_shoulder_raise': {_s},
   'wall_plus': {_s, _c},
+  'standing_hip_flexion': {_l, _co},
+  'knee_rolls': {_co, _b},
+  'standing_back_bend': {_b},
+  'bear_plank': {_co, _s},
+  'bridge_march': {_g, _co},
+  'knee_squeeze': {_l},
+  'heel_walk': {_l},
+  'band_eversion': {_l},
+  'bent_knee_calf_raise': {_l},
+  'finger_lifts': {_a},
+  'forearm_turns': {_a},
 };
 
 /// Exercises deliberately left out of the map.
