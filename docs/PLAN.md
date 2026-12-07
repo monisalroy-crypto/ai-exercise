@@ -179,6 +179,7 @@ hands-free voice commands, barcode, meal planning and grocery lists, tempo and r
 - About 6,000 everyday foods (USDA SR Legacy via TempoLife, CC-BY-4.0) and meal plans across six cuisines.
 - 44 more exercises (physio, home strength, stretches) with outline demos; 100 exercises in total.
 - Library: tap a muscle on the body, filter by type, equipment and difficulty, "only moves that suit me".
+- Food photo (build-66): Food > Add food > Take a photo. Google's free AIY food model (Apache 2.0, 2,023 dishes, downloaded and checksum-checked by CI, runs offline, photo not kept) guesses the dish; the person picks the closest match from the food list and sets the portion. The model lacks some common dishes (plain pizza, biryani, dosa) and leans North American; only about 1 in 4 of its dishes has a close match in the food list.
 - Camera form check on 123 of 189 exercises (was 30). Not checked: hand, wrist, ankle and neck moves, holds with no visible movement, twists and spine curls, arm moves toward or away from the camera, small face-down lifts, some floor stretches, and rope skipping. New checks' thresholds are untested on real people.
 - Real-video slots: `assets/videos/<exercise_id>.mp4` replaces the animation (docs/VIDEOS.md).
 - Muscle pairing: 4 days = upper/lower, 5-6 days = three-way split; 1-3 days full body.
