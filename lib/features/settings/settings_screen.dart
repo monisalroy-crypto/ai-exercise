@@ -7,6 +7,7 @@ import '../../core/notifications.dart';
 import '../../domain/exercise_library.dart';
 import '../../state/providers.dart';
 import 'backup_section.dart';
+import 'feedback.dart';
 import 'lock_screen.dart';
 import '../../state/reminder_sync.dart';
 
@@ -238,6 +239,14 @@ class SettingsScreen extends ConsumerWidget {
                       await ref.read(healthProvider.notifier).refresh();
                     },
             ),
+          const _Header('Testing'),
+          ListTile(
+            leading: const Icon(Icons.feedback_outlined),
+            title: const Text('Send feedback'),
+            subtitle: const Text('Report a problem or share an idea, using your own WhatsApp or email.'),
+            onTap: () => showFeedbackSheet(context),
+          ),
+          const ListTile(leading: Icon(Icons.info_outline), title: Text('App build'), subtitle: Text(appBuild)),
           const _Header('Backup and restore'),
           const BackupSection(),
           const _Header('Privacy'),

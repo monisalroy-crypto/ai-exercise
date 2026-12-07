@@ -273,3 +273,26 @@ List<Exercise> alternativesFor(Profile p, Exercise e, {List<Exercise>? library})
       )
       .toList();
 }
+
+/// Whether an exercise suits this person on a normal day: their age,
+/// conditions, safety answers, equipment and seated-only setting. The same
+/// checks the weekly plan uses, without the day-to-day difficulty level.
+bool Function(Exercise) suitsPerson(Profile p) {
+  final picked = p.conditionIds.map(conditionById).whereType<Condition>().toList();
+  final safety = evaluateSafety(p.safetyAnswers);
+  final gentle = p.safeMode || safety.gentleOnly || picked.any((c) => c.gentleOnly);
+  final avoid = <Trait>{for (final c in picked) ...c.avoid};
+  final group = p.ageGroup;
+  if (group == AgeGroup.senior) avoid.addAll({Trait.highImpact, Trait.highIntensity});
+  if (group == AgeGroup.child) avoid.addAll({Trait.highIntensity, Trait.breathHoldRisk});
+  if (gentle) avoid.addAll({Trait.highImpact, Trait.highIntensity, Trait.breathHoldRisk});
+  final blocked = safety.clearanceNeeded && !p.doctorCleared;
+  return (e) =>
+      !blocked &&
+      (!gentle || e.level == 1) &&
+      !p.pausedExercises.contains(e.id) &&
+      e.minAge <= p.age &&
+      e.traits.intersection(avoid).isEmpty &&
+      equipmentSatisfies(p.equipment, e.equipment) &&
+      (!p.seatedOnly || e.seated);
+}

@@ -43,10 +43,10 @@ class MuscleMapCard extends ConsumerWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: _Figure(sets: sets, back: false, scheme: scheme, label: 'Front'),
+                        child: _Figure(shade: _setsShade(sets, scheme), back: false, scheme: scheme, label: 'Front'),
                       ),
                       Expanded(
-                        child: _Figure(sets: sets, back: true, scheme: scheme, label: 'Back'),
+                        child: _Figure(shade: _setsShade(sets, scheme), back: true, scheme: scheme, label: 'Back'),
                       ),
                     ],
                   ),
@@ -67,20 +67,38 @@ class MuscleMapCard extends ConsumerWidget {
   }
 }
 
+Color Function(MuscleGroup) _setsShade(Map<MuscleGroup, int> sets, ColorScheme scheme) => (m) {
+  final n = sets[m] ?? 0;
+  if (n == 0) return scheme.surfaceContainerHigh;
+  final t = (n / 8).clamp(0.3, 1.0);
+  return Color.lerp(scheme.primaryContainer, scheme.primary, t)!;
+};
+
 class _Figure extends StatelessWidget {
-  const _Figure({required this.sets, required this.back, required this.scheme, required this.label});
-  final Map<MuscleGroup, int> sets;
+  const _Figure({required this.shade, required this.back, required this.scheme, required this.label, this.onTap});
+  final Color Function(MuscleGroup) shade;
   final bool back;
   final ColorScheme scheme;
   final String label;
+  final void Function(MuscleGroup)? onTap;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       Expanded(
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: _BodyPainter(sets: sets, back: back, scheme: scheme),
+        child: LayoutBuilder(
+          builder: (context, box) => GestureDetector(
+            onTapUp: onTap == null
+                ? null
+                : (d) {
+                    final m = _BodyPainter.hit(d.localPosition, box.biggest, back);
+                    if (m != null) onTap!(m);
+                  },
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: _BodyPainter(shade: shade, back: back, scheme: scheme),
+            ),
+          ),
         ),
       ),
       Text(label, style: Theme.of(context).textTheme.labelMedium),
@@ -88,17 +106,66 @@ class _Figure extends StatelessWidget {
   );
 }
 
+/// Front and back body figures; tap a muscle area to pick it. The selected
+/// group is highlighted. Buttons below the figures give the same choice
+/// for screen readers and anyone who finds small areas hard to tap.
+class MuscleBodyPicker extends StatelessWidget {
+  const MuscleBodyPicker({super.key, required this.selected, required this.onTap, this.height = 220});
+  final MuscleGroup? selected;
+  final void Function(MuscleGroup) onTap;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Color shade(MuscleGroup m) => m == selected ? scheme.primary : scheme.primaryContainer.withValues(alpha: 0.55);
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: height,
+        child: Row(
+          children: [
+            Expanded(
+              child: _Figure(shade: shade, back: false, scheme: scheme, label: 'Front', onTap: onTap),
+            ),
+            Expanded(
+              child: _Figure(shade: shade, back: true, scheme: scheme, label: 'Back', onTap: onTap),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _BodyPainter extends CustomPainter {
-  _BodyPainter({required this.sets, required this.back, required this.scheme});
-  final Map<MuscleGroup, int> sets;
+  _BodyPainter({required this.shade, required this.back, required this.scheme});
+  final Color Function(MuscleGroup) shade;
   final bool back;
   final ColorScheme scheme;
 
-  Color _shade(MuscleGroup m) {
-    final n = sets[m] ?? 0;
-    if (n == 0) return scheme.surfaceContainerHigh;
-    final t = (n / 8).clamp(0.3, 1.0);
-    return Color.lerp(scheme.primaryContainer, scheme.primary, t)!;
+  Color _shade(MuscleGroup m) => shade(m);
+
+  static double _scale(Size size) => (size.height / 200).clamp(0.1, size.width / 100);
+
+  /// Which muscle group, if any, is under [local] in a figure of [size].
+  static MuscleGroup? hit(Offset local, Size size, bool back) {
+    final scale = _scale(size);
+    final o = Offset(
+      (local.dx - (size.width - 100 * scale) / 2) / scale,
+      (local.dy - (size.height - 200 * scale) / 2) / scale,
+    );
+    MuscleGroup? best;
+    var bestDist = double.infinity;
+    for (final (m, pts, mirrored) in back ? _back : _front) {
+      for (final shape in [pts, if (mirrored) _mirror(pts)]) {
+        if (_smooth(shape).contains(o)) return m;
+        // Near misses count too, so small areas are easier to hit.
+        final c = shape.reduce((a, b) => a + b) / shape.length.toDouble();
+        final d = (c - o).distance;
+        if (d < bestDist) (bestDist, best) = (d, m);
+      }
+    }
+    return bestDist < 12 ? best : null;
   }
 
   /// Closed smooth curve through the points (Catmull-Rom spline).
@@ -251,7 +318,7 @@ class _BodyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // Figure drawn in a 100 x 200 box, scaled to fit and centred.
-    final scale = (size.height / 200).clamp(0.1, size.width / 100);
+    final scale = _scale(size);
     canvas.translate((size.width - 100 * scale) / 2, (size.height - 200 * scale) / 2);
     canvas.scale(scale);
     final line = Paint()
@@ -282,5 +349,5 @@ class _BodyPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BodyPainter old) => old.sets != sets || old.back != back || old.scheme != scheme;
+  bool shouldRepaint(_BodyPainter old) => true;
 }
