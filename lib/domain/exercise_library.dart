@@ -256,6 +256,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'dead_hang',
+    formCheck: 'hang',
     name: 'Dead hang',
     category: ExerciseCategory.strength,
     steps: [
@@ -270,6 +271,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_pull_apart',
+    formCheck: 'pull_apart',
     name: 'Band pull-apart',
     category: ExerciseCategory.strength,
     steps: [
@@ -362,6 +364,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'side_leg_raise',
+    formCheck: 'leg_spread',
     name: 'Standing side leg raise',
     category: ExerciseCategory.balance,
     steps: ['Hold a chair. Lift one leg out to the side, keeping your body upright.', 'Lower slowly. Switch sides.'],
@@ -413,6 +416,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'clamshell',
+    formCheck: 'knee_spread',
     name: 'Clamshell',
     category: ExerciseCategory.physio,
     steps: [
@@ -717,6 +721,7 @@ const exerciseLibrary = <Exercise>[
   // ---------- More physio moves (common home-programme exercises) ----------
   Exercise(
     id: 'mini_squat',
+    formCheck: 'small_knee_bend',
     name: 'Mini squat',
     category: ExerciseCategory.physio,
     steps: [
@@ -730,6 +735,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_side_step',
+    formCheck: 'leg_spread',
     name: 'Band side steps',
     category: ExerciseCategory.physio,
     steps: [
@@ -773,6 +779,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'prone_press_up',
+    formCheck: 'elbow',
     name: 'Lying back extension',
     category: ExerciseCategory.physio,
     steps: [
@@ -786,6 +793,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'prone_quad_stretch',
+    formCheck: 'quad_stretch',
     name: 'Lying thigh stretch',
     category: ExerciseCategory.mobility,
     steps: [
@@ -799,6 +807,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'supine_hamstring_stretch',
+    formCheck: 'lying_leg_stretch',
     name: 'Lying hamstring stretch',
     category: ExerciseCategory.mobility,
     steps: [
@@ -825,6 +834,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'sciatic_glide',
+    formCheck: 'knee_extension',
     name: 'Seated nerve glide',
     category: ExerciseCategory.physio,
     steps: [
@@ -838,6 +848,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'heel_drop',
+    formCheck: 'calf_raise',
     name: 'Slow heel lowering',
     category: ExerciseCategory.physio,
     steps: [
@@ -939,6 +950,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'wall_finger_walk',
+    formCheck: 'shoulder_raise',
     name: 'Wall finger walk',
     category: ExerciseCategory.physio,
     steps: [
@@ -1018,6 +1030,7 @@ const exerciseLibrary = <Exercise>[
   // ---------- More home strength moves ----------
   Exercise(
     id: 'db_curl',
+    formCheck: 'curl',
     name: 'Dumbbell biceps curl',
     category: ExerciseCategory.strength,
     steps: [
@@ -1032,6 +1045,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_hammer_curl',
+    formCheck: 'curl',
     name: 'Hammer curl',
     category: ExerciseCategory.strength,
     steps: [
@@ -1045,6 +1059,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'chair_dip',
+    formCheck: 'dip',
     name: 'Chair dip',
     category: ExerciseCategory.strength,
     steps: [
@@ -1060,6 +1075,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_overhead_triceps',
+    formCheck: 'elbow',
     name: 'Overhead triceps extension',
     category: ExerciseCategory.strength,
     steps: [
@@ -1075,6 +1091,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_lateral_raise',
+    formCheck: 'lateral_raise',
     name: 'Side arm raise',
     category: ExerciseCategory.strength,
     steps: [
@@ -1089,6 +1106,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_floor_press',
+    formCheck: 'elbow',
     name: 'Floor chest press',
     category: ExerciseCategory.strength,
     steps: [
@@ -1104,6 +1122,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'side_plank',
+    formCheck: 'plank',
     name: 'Side plank',
     category: ExerciseCategory.strength,
     steps: [
@@ -1118,6 +1137,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'dead_bug',
+    formCheck: 'knee_extension',
     name: 'Dead bug',
     category: ExerciseCategory.strength,
     steps: [
@@ -1146,6 +1166,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'reverse_lunge',
+    formCheck: 'lunge',
     name: 'Reverse lunge',
     category: ExerciseCategory.strength,
     steps: [
@@ -1161,6 +1182,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'split_squat',
+    formCheck: 'lunge',
     name: 'Split squat',
     category: ExerciseCategory.strength,
     steps: [
@@ -1176,6 +1198,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'sumo_squat',
+    formCheck: 'squat',
     name: 'Wide squat',
     category: ExerciseCategory.strength,
     steps: [
@@ -1190,6 +1213,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'glute_kickback',
+    formCheck: 'bird_dog',
     name: 'Kneeling leg kickback',
     category: ExerciseCategory.strength,
     steps: [
@@ -1202,6 +1226,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'mountain_climber',
+    formCheck: 'knee_drive',
     name: 'Mountain climbers',
     category: ExerciseCategory.cardio,
     steps: [
@@ -1216,6 +1241,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'pull_up',
+    formCheck: 'pull_up',
     name: 'Pull-up',
     category: ExerciseCategory.strength,
     steps: [
@@ -1232,6 +1258,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'kb_swing',
+    formCheck: 'hip_hinge',
     name: 'Kettlebell swing',
     category: ExerciseCategory.strength,
     steps: [
@@ -1259,6 +1286,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'farmer_carry',
+    formCheck: 'tall_hold',
     name: 'Farmer carry',
     category: ExerciseCategory.strength,
     steps: [
@@ -1273,6 +1301,7 @@ const exerciseLibrary = <Exercise>[
   // ---------- More stretches ----------
   Exercise(
     id: 'standing_quad_stretch',
+    formCheck: 'quad_stretch',
     name: 'Standing thigh stretch',
     category: ExerciseCategory.mobility,
     steps: [
@@ -1341,6 +1370,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'short_arc_quad',
+    formCheck: 'short_arc',
     name: 'Short arc knee straightening',
     category: ExerciseCategory.physio,
     steps: [
@@ -1355,6 +1385,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_knee_extension',
+    formCheck: 'short_arc',
     name: 'Band knee lock-out',
     category: ExerciseCategory.physio,
     steps: [
@@ -1368,6 +1399,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'standing_hip_abduction',
+    formCheck: 'leg_spread',
     name: 'Standing side leg lift',
     category: ExerciseCategory.physio,
     steps: [
@@ -1380,6 +1412,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'standing_hip_extension',
+    formCheck: 'leg_swing',
     name: 'Standing back leg lift',
     category: ExerciseCategory.physio,
     steps: [
@@ -1392,6 +1425,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'seated_hamstring_curl',
+    formCheck: 'knee_extension',
     name: 'Seated band knee bend',
     category: ExerciseCategory.physio,
     steps: [
@@ -1450,6 +1484,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'stick_shoulder_raise',
+    formCheck: 'shoulder_raise',
     name: 'Stick-assisted arm raise',
     category: ExerciseCategory.physio,
     steps: [
@@ -1490,6 +1525,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'standing_hip_flexion',
+    formCheck: 'march',
     name: 'Standing knee lift',
     category: ExerciseCategory.physio,
     steps: [
@@ -1542,6 +1578,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'bridge_march',
+    formCheck: 'bridge_hold',
     name: 'Bridge with marching',
     category: ExerciseCategory.physio,
     steps: [
@@ -1691,6 +1728,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_squeeze_press',
+    formCheck: 'elbow',
     name: 'Squeeze press',
     category: ExerciseCategory.strength,
     steps: [
@@ -1705,6 +1743,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_chest_press',
+    formCheck: 'elbow',
     name: 'Band chest press',
     category: ExerciseCategory.strength,
     steps: [
@@ -1718,6 +1757,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_chest_fly',
+    formCheck: 'pull_apart',
     name: 'Band chest hug',
     category: ExerciseCategory.strength,
     steps: [
@@ -1731,6 +1771,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_pushup',
+    formCheck: 'pushup',
     name: 'Band push-up',
     category: ExerciseCategory.strength,
     steps: [
@@ -1746,6 +1787,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_reverse_fly',
+    formCheck: 'pull_apart',
     name: 'Bent-over reverse fly',
     category: ExerciseCategory.strength,
     steps: [
@@ -1760,6 +1802,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_front_raise',
+    formCheck: 'shoulder_raise',
     name: 'Front arm raise',
     category: ExerciseCategory.strength,
     steps: [
@@ -1774,6 +1817,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_curl',
+    formCheck: 'curl',
     name: 'Band biceps curl',
     category: ExerciseCategory.strength,
     steps: [
@@ -1787,6 +1831,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_triceps_extension',
+    formCheck: 'elbow',
     name: 'Band overhead triceps stretch-press',
     category: ExerciseCategory.strength,
     steps: [
@@ -1801,6 +1846,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_side_bend',
+    formCheck: 'side_bend',
     name: 'Side bend with weight',
     category: ExerciseCategory.strength,
     steps: [
@@ -1814,6 +1860,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_suitcase_carry',
+    formCheck: 'tall_hold',
     name: 'One-sided carry',
     category: ExerciseCategory.strength,
     steps: [
@@ -1828,6 +1875,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_dead_bug',
+    formCheck: 'knee_extension',
     name: 'Weighted dead bug',
     category: ExerciseCategory.strength,
     steps: [
@@ -1843,6 +1891,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_pallof_press',
+    formCheck: 'elbow',
     name: 'Band anti-twist press',
     category: ExerciseCategory.strength,
     steps: [
@@ -1871,6 +1920,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_dead_bug',
+    formCheck: 'knee_extension',
     name: 'Band dead bug',
     category: ExerciseCategory.strength,
     steps: [
@@ -1885,6 +1935,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_hip_bridge',
+    formCheck: 'glute_bridge',
     name: 'Weighted glute bridge',
     category: ExerciseCategory.strength,
     steps: [
@@ -1900,6 +1951,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_split_squat',
+    formCheck: 'lunge',
     name: 'Split squat with weights',
     category: ExerciseCategory.strength,
     steps: [
@@ -1915,6 +1967,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_calf_raise',
+    formCheck: 'calf_raise',
     name: 'Calf raise with weights',
     category: ExerciseCategory.strength,
     steps: ['Hold weights at your sides (one hand on a wall if needed).', 'Rise up onto your toes, then lower slowly.'],
@@ -1924,6 +1977,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_sumo_squat',
+    formCheck: 'squat',
     name: 'Wide squat with weight',
     category: ExerciseCategory.strength,
     steps: [
@@ -1938,6 +1992,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_glute_bridge',
+    formCheck: 'glute_bridge',
     name: 'Band glute bridge',
     category: ExerciseCategory.strength,
     steps: [
@@ -1952,6 +2007,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_clamshell',
+    formCheck: 'knee_spread',
     name: 'Band clamshell',
     category: ExerciseCategory.strength,
     steps: [
@@ -1966,6 +2022,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_kickback',
+    formCheck: 'knee_extension',
     name: 'Band leg kickback',
     category: ExerciseCategory.strength,
     steps: [
@@ -1981,6 +2038,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'chin_up',
+    formCheck: 'pull_up',
     name: 'Chin-up',
     category: ExerciseCategory.strength,
     steps: [
@@ -2011,6 +2069,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'negative_pull_up',
+    formCheck: 'pull_up',
     name: 'Slow lowering pull-up',
     category: ExerciseCategory.strength,
     steps: [
@@ -2026,6 +2085,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'hanging_knee_raise',
+    formCheck: 'march',
     name: 'Hanging knee raise',
     category: ExerciseCategory.strength,
     steps: [
@@ -2041,6 +2101,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'hanging_leg_raise',
+    formCheck: 'march',
     name: 'Hanging straight-leg raise',
     category: ExerciseCategory.strength,
     steps: [
@@ -2056,6 +2117,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'hanging_side_knee_raise',
+    formCheck: 'march',
     name: 'Hanging side knee raise',
     category: ExerciseCategory.strength,
     steps: ['Hang from the bar.', 'Lift both knees up and toward one side, then lower.', 'Alternate sides.'],
@@ -2067,6 +2129,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'incline_pushup',
+    formCheck: 'wall_pushup',
     name: 'Step push-up (hands up)',
     category: ExerciseCategory.strength,
     steps: [
@@ -2081,6 +2144,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'decline_pushup',
+    formCheck: 'pushup',
     name: 'Feet-up push-up',
     category: ExerciseCategory.strength,
     steps: [
@@ -2095,6 +2159,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'step_dip',
+    formCheck: 'dip',
     name: 'Step dip',
     category: ExerciseCategory.strength,
     steps: [
@@ -2110,6 +2175,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'step_down',
+    formCheck: 'small_knee_bend',
     name: 'Slow step-down',
     category: ExerciseCategory.physio,
     steps: [
@@ -2126,6 +2192,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'bulgarian_split_squat',
+    formCheck: 'lunge',
     name: 'Back-foot-up split squat',
     category: ExerciseCategory.strength,
     steps: [
@@ -2141,6 +2208,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'elevated_bridge',
+    formCheck: 'glute_bridge',
     name: 'Feet-up glute bridge',
     category: ExerciseCategory.strength,
     steps: [
@@ -2183,6 +2251,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'rope_high_knee',
+    formCheck: 'high_knees',
     name: 'Skipping with high knees',
     category: ExerciseCategory.cardio,
     steps: ['Turn the rope and run on the spot over it, lifting your knees high.', 'Keep your trunk tall and tight.'],
@@ -2209,6 +2278,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'single_leg_bridge',
+    formCheck: 'glute_bridge',
     name: 'Single-leg bridge',
     category: ExerciseCategory.strength,
     steps: [
@@ -2223,6 +2293,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'seated_db_chest_press',
+    formCheck: 'elbow',
     name: 'Seated chest press with light weights',
     category: ExerciseCategory.strength,
     steps: [
@@ -2237,6 +2308,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_renegade_row',
+    formCheck: 'row',
     name: 'Plank row',
     category: ExerciseCategory.strength,
     steps: [
@@ -2252,6 +2324,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'seated_db_row',
+    formCheck: 'row',
     name: 'Seated row with light weights',
     category: ExerciseCategory.strength,
     steps: [
@@ -2266,6 +2339,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'seated_db_press',
+    formCheck: 'shoulder_press',
     name: 'Seated shoulder press with light weights',
     category: ExerciseCategory.strength,
     steps: [
@@ -2280,6 +2354,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_push_press',
+    formCheck: 'shoulder_press',
     name: 'Push press',
     category: ExerciseCategory.strength,
     steps: [
@@ -2295,6 +2370,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_curl_press',
+    formCheck: 'shoulder_press',
     name: 'Curl to press',
     category: ExerciseCategory.strength,
     steps: [
@@ -2310,6 +2386,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'db_sit_to_stand',
+    formCheck: 'sit_to_stand',
     name: 'Sit to stand holding a weight',
     category: ExerciseCategory.strength,
     steps: [
@@ -2322,6 +2399,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_single_arm_press',
+    formCheck: 'elbow',
     name: 'Band single-arm press',
     category: ExerciseCategory.strength,
     steps: [
@@ -2336,6 +2414,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_deadlift',
+    formCheck: 'hip_hinge',
     name: 'Band deadlift',
     category: ExerciseCategory.strength,
     steps: [
@@ -2351,6 +2430,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_triceps_pushdown',
+    formCheck: 'elbow',
     name: 'Band triceps press-down',
     category: ExerciseCategory.strength,
     steps: [
@@ -2379,6 +2459,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_squat',
+    formCheck: 'squat',
     name: 'Band squat',
     category: ExerciseCategory.strength,
     steps: [
@@ -2393,6 +2474,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'bar_assisted_hang',
+    formCheck: 'hang',
     name: 'Supported hang',
     category: ExerciseCategory.strength,
     steps: [
@@ -2407,6 +2489,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'band_assisted_pull_up',
+    formCheck: 'pull_up',
     name: 'Band-assisted pull-up',
     category: ExerciseCategory.strength,
     steps: [
@@ -2422,6 +2505,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'bar_supported_knee_lift',
+    formCheck: 'march',
     name: 'Supported knee lift',
     category: ExerciseCategory.strength,
     steps: [
@@ -2436,6 +2520,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'bar_single_knee_lift',
+    formCheck: 'march',
     name: 'Hanging single knee lift',
     category: ExerciseCategory.strength,
     steps: [
@@ -2451,6 +2536,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'step_tap',
+    formCheck: 'march',
     name: 'Step taps',
     category: ExerciseCategory.cardio,
     steps: [
@@ -2462,6 +2548,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'low_step_up',
+    formCheck: 'march',
     name: 'Low step-up',
     category: ExerciseCategory.strength,
     steps: [
@@ -2474,6 +2561,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'incline_plank',
+    formCheck: 'plank',
     name: 'Hands-up plank',
     category: ExerciseCategory.strength,
     steps: [
@@ -2487,6 +2575,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'step_mountain_climber',
+    formCheck: 'knee_drive',
     name: 'Hands-up mountain climbers',
     category: ExerciseCategory.cardio,
     steps: [
@@ -2501,6 +2590,7 @@ const exerciseLibrary = <Exercise>[
   ),
   Exercise(
     id: 'decline_plank',
+    formCheck: 'plank',
     name: 'Feet-up plank',
     category: ExerciseCategory.strength,
     steps: [
