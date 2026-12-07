@@ -1,0 +1,31 @@
+name: Fetch food model (one-off)
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/probe-model.yml']
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download
+        run: |
+          mkdir out && cd out
+          curl -fSL -o food_v1.tflite "https://tfhub.dev/google/lite-model/aiy/vision/classifier/food_V1/1?lite-format=tflite" || echo "tfhub failed"
+          curl -fSL -o kaggle.tar.gz "https://www.kaggle.com/api/v1/models/google/aiy/tfLite/vision-classifier-food-v1/1/download" || echo "kaggle failed"
+          curl -fsSL "https://www.kaggle.com/api/v1/models/google/aiy/get" -o model_info.json || echo "info failed"
+          ls -la
+          sha256sum * || true
+          if [ -f kaggle.tar.gz ]; then mkdir k && tar -xzf kaggle.tar.gz -C k && ls -la k; fi
+          for f in food_v1.tflite k/*.tflite; do [ -f "$f" ] && (unzip -l "$f" || true); done
+          unzip -o food_v1.tflite -d meta || true
+          ls -la meta || true
+          head -5 meta/* || true
+          wc -l meta/* || true
+          head -c 3000 model_info.json || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: food-model
+          path: out/
