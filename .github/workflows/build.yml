@@ -28,6 +28,15 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Download the free food photo model (Google AIY food V1, Apache 2.0)
+        run: |
+          for i in 1 2 3; do
+            curl -fsSL -o assets/models/food_v1.tflite \
+              "https://tfhub.dev/google/lite-model/aiy/vision/classifier/food_V1/1?lite-format=tflite" && break
+            sleep 10
+          done
+          echo "03dd6d9129501f97be00775d9e17b5d9ad13be730149352adb8f4ca953b7a650  assets/models/food_v1.tflite" | sha256sum -c -
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

@@ -6,6 +6,7 @@ import '../../domain/food_library.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 import 'barcode_screen.dart';
+import 'food_photo_screen.dart';
 
 String _meal(DateTime now) => now.hour < 11
     ? 'Breakfast'
@@ -36,6 +37,30 @@ class _PickerSheet extends ConsumerStatefulWidget {
 
 class _PickerSheetState extends ConsumerState<_PickerSheet> {
   String _q = '';
+  final _search = TextEditingController();
+  String? _photoNote;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _photo() async {
+    final dish = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const FoodPhotoScreen()));
+    if (dish == null || !mounted) return;
+    if (!worldFoodsLoaded) await loadWorldFoods();
+    final q = bestQueryFor(dish);
+    setState(() {
+      _q = q;
+      _search.text = q;
+      _photoNote = q.isEmpty
+          ? '"$dish" isn\'t in the food list. Search for something similar, or type it in yourself.'
+          : q.toLowerCase() == dish.toLowerCase()
+          ? null
+          : 'Photo: "$dish". Showing the closest foods in the list; pick the best match.';
+    });
+  }
 
   @override
   void initState() {
@@ -55,6 +80,7 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: TextField(
+              controller: _search,
               autofocus: true,
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search),
@@ -62,6 +88,17 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
               ),
               onChanged: (v) => setState(() => _q = v),
             ),
+          ),
+          if (_photoNote != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(_photoNote!, style: Theme.of(context).textTheme.bodySmall),
+            ),
+          ListTile(
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: const Text('Take a photo of your food'),
+            subtitle: const Text('The phone guesses the dish (no internet), you check it'),
+            onTap: _photo,
           ),
           ListTile(
             leading: const Icon(Icons.qr_code_scanner),
