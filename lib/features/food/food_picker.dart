@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/barcode_lookup.dart';
+import '../../core/online_food.dart';
 import '../../domain/food_library.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
@@ -47,8 +48,15 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
   }
 
   Future<void> _photo() async {
-    final dish = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const FoodPhotoScreen()));
-    if (dish == null || !mounted) return;
+    final picked = await Navigator.of(context).push<Object>(MaterialPageRoute(builder: (_) => const FoodPhotoScreen()));
+    if (picked == null || !mounted) return;
+    if (picked is LibraryFood) {
+      // An online estimate: go straight to the portion step.
+      final saved = await _amountSheet(context, ref, picked);
+      if (saved && mounted) Navigator.pop(context, false);
+      return;
+    }
+    final dish = picked as String;
     if (!worldFoodsLoaded) await loadWorldFoods();
     final q = bestQueryFor(dish);
     setState(() {
@@ -62,10 +70,17 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
     });
   }
 
-  @override
-  void initState() {
-    super.initState();
-    if (!worldFoodsLoaded) loadWorldFoods().then((_) => mounted ? setState(() {}) : null);
+  Future<void> _searchOnline() async {
+    final settings = ref.read(settingsProvider);
+    final food = await showModalBottomSheet<LibraryFood>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _OnlineResults(query: _q.trim(), usdaKey: settings.usdaKey),
+    );
+    if (food == null || !mounted) return;
+    final saved = await _amountSheet(context, ref, food);
+    if (saved && mounted) Navigator.pop(context, false);
   }
 
   @override
@@ -93,6 +108,13 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(_photoNote!, style: Theme.of(context).textTheme.bodySmall),
+            ),
+          if (ref.watch(settingsProvider).onlineFoodSearch && _q.trim().length > 1)
+            ListTile(
+              leading: const Icon(Icons.travel_explore),
+              title: Text('Search online for "${_q.trim()}"'),
+              subtitle: const Text('USDA FoodData Central. Only your search words are sent'),
+              onTap: _searchOnline,
             ),
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
@@ -179,6 +201,7 @@ Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) as
             children: [
               Text(f.name, style: Theme.of(ctx).textTheme.titleLarge),
               Text(perGram ? 'How much? Values are per 100 g.' : 'How much? One serving is ${f.serving}.'),
+              if (f.source == FoodSource.usdaOnline && f.altName.isNotEmpty) Text('Typical portion: ${f.altName}.'),
               Wrap(
                 spacing: 8,
                 children: [
@@ -237,6 +260,71 @@ Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) as
         ),
       );
   return true;
+}
+
+class _OnlineResults extends StatefulWidget {
+  const _OnlineResults({required this.query, required this.usdaKey});
+  final String query;
+  final String usdaKey;
+
+  @override
+  State<_OnlineResults> createState() => _OnlineResultsState();
+}
+
+class _OnlineResultsState extends State<_OnlineResults> {
+  OnlineResult? _result;
+  List<LibraryFood> _foods = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    searchUsdaOnline(widget.query, key: widget.usdaKey).then((r) {
+      if (mounted) {
+        setState(() {
+          _result = r.$1;
+          _foods = r.$2;
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => DraggableScrollableSheet(
+    expand: false,
+    initialChildSize: 0.8,
+    builder: (ctx, scroll) => _result == null
+        ? const Center(child: CircularProgressIndicator())
+        : _result != OnlineResult.found
+        ? Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              _result == OnlineResult.notFound
+                  ? 'USDA has nothing for "${widget.query}". Try a simpler word, or type it in yourself.'
+                  : onlineProblem(_result!, service: 'USDA'),
+            ),
+          )
+        : ListView(
+            controller: scroll,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  'From USDA FoodData Central (US foods). Values are per 100 g.',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
+              ),
+              for (final f in _foods)
+                ListTile(
+                  title: Text(f.name),
+                  subtitle: Text(
+                    [if (f.altName.isNotEmpty) f.altName, '${f.proteinG.round()} g protein per 100 g'].join(' · '),
+                  ),
+                  trailing: Text('${f.kcal} kcal'),
+                  onTap: () => Navigator.pop(ctx, f),
+                ),
+            ],
+          ),
+  );
 }
 
 enum _ScanOutcome { saved, typeOwn, cancelled }

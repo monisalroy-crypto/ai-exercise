@@ -2,13 +2,15 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'indian_foods.g.dart';
 
-enum FoodSource { katori, ifct, usda, openFoodFacts }
+enum FoodSource { katori, ifct, usda, openFoodFacts, usdaOnline, gemini }
 
 String sourceLabel(FoodSource s) => switch (s) {
   FoodSource.katori => 'Katori Indian food nutrition dataset, getkatori.com/data (CC BY 4.0), recipe estimate',
   FoodSource.ifct => 'Indian Food Composition Tables 2017, ICMR-NIN',
   FoodSource.usda => 'USDA FoodData Central (SR Legacy). Food nutrition data from TempoLife (tempolife.app), CC-BY-4.0',
   FoodSource.openFoodFacts => 'Open Food Facts (ODbL), from the product label. Check it against the pack',
+  FoodSource.usdaOnline => 'USDA FoodData Central (public domain), looked up online',
+  FoodSource.gemini => 'Google Gemini\'s guess from your photo. Portions are hard to judge from a picture, so check it',
 };
 
 /// A food from the built-in library, with values for one serving.

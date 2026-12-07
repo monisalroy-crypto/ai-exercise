@@ -2,23 +2,34 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/food_recognizer.dart';
+import '../../core/online_food.dart';
+import '../../domain/food_library.dart';
+import '../../state/providers.dart';
+
+/// Online photo checks need the person's own key, the switch on, and an adult profile (Google's terms are 18+).
+bool geminiAllowed(WidgetRef ref) {
+  final s = ref.read(settingsProvider);
+  final age = ref.read(activeProfileProvider)?.age ?? 0;
+  return s.onlinePhoto && s.geminiKey.trim().isNotEmpty && age >= 18;
+}
 
 /// Take a photo of a meal; the phone guesses the dish (no internet, photo not kept).
-/// Returns the dish name the person picked, or null.
-class FoodPhotoScreen extends StatefulWidget {
+/// Returns the dish name the person picked (String), an online estimate ([LibraryFood]), or null.
+class FoodPhotoScreen extends ConsumerStatefulWidget {
   const FoodPhotoScreen({super.key, this.recognizer});
 
   /// For tests.
   final Future<FoodRecognizer?> Function()? recognizer;
 
   @override
-  State<FoodPhotoScreen> createState() => _FoodPhotoScreenState();
+  ConsumerState<FoodPhotoScreen> createState() => _FoodPhotoScreenState();
 }
 
-class _FoodPhotoScreenState extends State<FoodPhotoScreen> {
+class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
   CameraController? _camera;
   FoodRecognizer? _model;
   bool _loading = true;
@@ -26,6 +37,10 @@ class _FoodPhotoScreenState extends State<FoodPhotoScreen> {
   String? _error;
   Uint8List? _photo;
   List<FoodGuess>? _guesses;
+  bool _online = false;
+  bool _asking = false;
+  String? _onlineNote;
+  List<LibraryFood>? _onlineFoods;
 
   @override
   void initState() {
@@ -38,9 +53,10 @@ class _FoodPhotoScreenState extends State<FoodPhotoScreen> {
     if (!mounted) return;
     setState(() {
       _model = model;
+      _online = geminiAllowed(ref);
       _loading = false;
     });
-    if (model != null) await _openCamera();
+    if (model != null || _online) await _openCamera();
   }
 
   Future<void> _openCamera() async {
@@ -72,7 +88,7 @@ class _FoodPhotoScreenState extends State<FoodPhotoScreen> {
 
   Future<void> _snap() async {
     final cam = _camera, model = _model;
-    if (cam == null || model == null || _working) return;
+    if (cam == null || _working) return;
     setState(() {
       _working = true;
       _error = null;
@@ -84,11 +100,13 @@ class _FoodPhotoScreenState extends State<FoodPhotoScreen> {
       try {
         await File(file.path).delete();
       } catch (_) {}
-      final guesses = await model.recognise(bytes);
+      final guesses = model == null ? const <FoodGuess>[] : await model.recognise(bytes);
       if (!mounted) return;
       setState(() {
         _photo = bytes;
         _guesses = guesses;
+        _onlineFoods = null;
+        _onlineNote = null;
       });
     } catch (e) {
       if (mounted) setState(() => _error = 'Couldn\'t take the photo. Details: $e');
@@ -105,7 +123,7 @@ class _FoodPhotoScreenState extends State<FoodPhotoScreen> {
 
   Widget _body(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_model == null) {
+    if (_model == null && !_online) {
       return const _Message(
         'Food photos aren\'t available in this build. Update to the latest build, or search for the food instead.',
       );
@@ -160,15 +178,17 @@ class _FoodPhotoScreenState extends State<FoodPhotoScreen> {
             ),
           ),
         const SizedBox(height: 16),
-        Text(guesses.isEmpty ? 'Not sure what this is' : 'Which is closest?', style: t.titleLarge),
+        if (_model != null || guesses.isNotEmpty)
+          Text(guesses.isEmpty ? 'Not sure what this is' : 'Which is closest?', style: t.titleLarge),
         const SizedBox(height: 4),
-        Text(
-          guesses.isEmpty
-              ? 'Try again closer and in better light, or search for it.'
-              : 'Guesses from a photo can be wrong. Pick the closest, then choose the portion. '
-                    'Calories come from the food list, so they\'re an estimate.',
-          style: t.bodyMedium,
-        ),
+        if (_model != null || guesses.isNotEmpty)
+          Text(
+            guesses.isEmpty
+                ? 'Try again closer and in better light, or search for it.'
+                : 'Guesses from a photo can be wrong. Pick the closest, then choose the portion. '
+                      'Calories come from the food list, so they\'re an estimate.',
+            style: t.bodyMedium,
+          ),
         const SizedBox(height: 8),
         for (final g in guesses)
           Card(
@@ -179,11 +199,14 @@ class _FoodPhotoScreenState extends State<FoodPhotoScreen> {
               onTap: () => Navigator.pop(context, g.name),
             ),
           ),
+        if (_online) ..._onlineSection(context),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: () => setState(() {
             _guesses = null;
             _photo = null;
+            _onlineFoods = null;
+            _onlineNote = null;
           }),
           icon: const Icon(Icons.refresh),
           label: const Text('Try another photo'),
@@ -191,6 +214,67 @@ class _FoodPhotoScreenState extends State<FoodPhotoScreen> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('None of these, I\'ll search')),
       ],
     );
+  }
+}
+
+extension on _FoodPhotoScreenState {
+  List<Widget> _onlineSection(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final foods = _onlineFoods;
+    return [
+      const SizedBox(height: 16),
+      Text('Ask Google Gemini online', style: t.titleMedium),
+      const SizedBox(height: 4),
+      Text(
+        'Sends this photo to Google using your own key. Google may keep it and use it to improve its products. '
+        'Don\'t include people or anything private in the photo.',
+        style: t.bodySmall,
+      ),
+      const SizedBox(height: 8),
+      if (foods == null)
+        FilledButton.tonalIcon(
+          onPressed: _asking ? null : _askOnline,
+          icon: _asking
+              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.cloud_upload_outlined),
+          label: Text(_asking ? 'Asking...' : 'Send photo to Gemini'),
+        ),
+      if (_onlineNote != null) Text(_onlineNote!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      if (foods != null && foods.isNotEmpty)
+        Text('Gemini\'s estimate. Tap a food to check the portion and save it.', style: t.bodyMedium),
+      for (final f in foods ?? const <LibraryFood>[])
+        Card(
+          child: ListTile(
+            title: Text(f.name),
+            subtitle: Text('About ${f.servingG.round()} g · ${f.proteinG.round()} g protein'),
+            trailing: Text('${f.kcal} kcal'),
+            onTap: () => Navigator.pop(context, f),
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _askOnline() async {
+    final photo = _photo;
+    if (photo == null) return;
+    // ignore: invalid_use_of_protected_member
+    setState(() {
+      _asking = true;
+      _onlineNote = null;
+    });
+    final (result, foods) = await askGeminiAboutPhoto(photo, key: ref.read(settingsProvider).geminiKey);
+    if (!mounted) return;
+    // ignore: invalid_use_of_protected_member
+    setState(() {
+      _asking = false;
+      if (result == OnlineResult.found) {
+        _onlineFoods = foods;
+      } else {
+        _onlineNote = result == OnlineResult.notFound
+            ? 'Gemini didn\'t see any food in the photo.'
+            : onlineProblem(result, service: 'Gemini');
+      }
+    });
   }
 }
 

@@ -4,7 +4,11 @@ import 'dart:typed_data';
 import 'package:ai_exercise/core/food_recognizer.dart';
 import 'package:ai_exercise/domain/food_library.dart';
 import 'package:ai_exercise/features/food/food_photo_screen.dart';
+import 'package:ai_exercise/core/storage.dart';
+import 'package:ai_exercise/state/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 
@@ -43,7 +47,14 @@ void main() {
   });
 
   testWidgets('says so when the build has no food model', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: FoodPhotoScreen(recognizer: () async => null)));
+    Hive.init(Directory.systemTemp.createTempSync().path);
+    final storage = (await tester.runAsync(Storage.memory))!;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageProvider.overrideWithValue(storage)],
+        child: MaterialApp(home: FoodPhotoScreen(recognizer: () async => null)),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('aren\'t available in this build'), findsOneWidget);
   });

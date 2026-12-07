@@ -265,8 +265,24 @@ class Settings {
     this.fullMacros = false,
     this.textScale = 1.0,
     this.highContrast = false,
+    this.onlineFoodSearch = false,
+    this.usdaKey = '',
+    this.onlinePhoto = false,
+    this.geminiKey = '',
   });
   final bool noCamera;
+
+  /// Food: search USDA FoodData Central online (only the search words are sent).
+  final bool onlineFoodSearch;
+
+  /// The person's own free FoodData Central key; empty = the shared DEMO_KEY (a few searches an hour).
+  final String usdaKey;
+
+  /// Food photo: also ask Google Gemini online (the photo leaves the phone). Adults only.
+  final bool onlinePhoto;
+
+  /// The person's own free Gemini API key, kept in the encrypted app storage on this phone.
+  final String geminiKey;
   final bool? darkMode; // null = follow the phone
   final bool largeText;
   final bool voiceCues;
@@ -303,6 +319,10 @@ class Settings {
     bool? fullMacros,
     double? textScale,
     bool? highContrast,
+    bool? onlineFoodSearch,
+    String? usdaKey,
+    bool? onlinePhoto,
+    String? geminiKey,
   }) => Settings(
     darkMode: darkMode != null ? darkMode() : this.darkMode,
     largeText: largeText ?? this.largeText,
@@ -315,6 +335,10 @@ class Settings {
     fullMacros: fullMacros ?? this.fullMacros,
     textScale: textScale ?? this.textScale,
     highContrast: highContrast ?? this.highContrast,
+    onlineFoodSearch: onlineFoodSearch ?? this.onlineFoodSearch,
+    usdaKey: usdaKey ?? this.usdaKey,
+    onlinePhoto: onlinePhoto ?? this.onlinePhoto,
+    geminiKey: geminiKey ?? this.geminiKey,
   );
 }
 
@@ -334,6 +358,10 @@ class SettingsNotifier extends Notifier<Settings> {
       fullMacros: s.read<bool>('fullMacros') ?? false,
       textScale: s.read<double>('textScale') ?? ((s.read<bool>('largeText') ?? false) ? 1.3 : 1.0),
       highContrast: s.read<bool>('highContrast') ?? false,
+      onlineFoodSearch: s.read<bool>('onlineFoodSearch') ?? false,
+      usdaKey: s.read<String>('usdaKey') ?? '',
+      onlinePhoto: s.read<bool>('onlinePhoto') ?? false,
+      geminiKey: s.read<String>('geminiKey') ?? '',
     );
   }
 
@@ -351,6 +379,10 @@ class SettingsNotifier extends Notifier<Settings> {
     await s.write('fullMacros', next.fullMacros);
     await s.write('textScale', next.textScale);
     await s.write('highContrast', next.highContrast);
+    await s.write('onlineFoodSearch', next.onlineFoodSearch);
+    await s.write('usdaKey', next.usdaKey);
+    await s.write('onlinePhoto', next.onlinePhoto);
+    await s.write('geminiKey', next.geminiKey);
   }
 }
 

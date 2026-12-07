@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import 'backup_section.dart';
 import 'feedback.dart';
 import 'lock_screen.dart';
+import 'online_food_section.dart';
 import '../../state/reminder_sync.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -239,6 +240,8 @@ class SettingsScreen extends ConsumerWidget {
                       await ref.read(healthProvider.notifier).refresh();
                     },
             ),
+          const _Header('Online food checks (optional)'),
+          const OnlineFoodSection(),
           const _Header('Testing'),
           ListTile(
             leading: const Icon(Icons.feedback_outlined),
@@ -250,12 +253,14 @@ class SettingsScreen extends ConsumerWidget {
           const _Header('Backup and restore'),
           const BackupSection(),
           const _Header('Privacy'),
-          const ListTile(
-            leading: Icon(Icons.lock_outline),
-            title: Text('Your data stays on this phone'),
+          ListTile(
+            leading: const Icon(Icons.lock_outline),
+            title: const Text('Your data stays on this phone'),
             subtitle: Text(
               'Profiles, food and workouts are stored encrypted on this phone. '
-              'Camera video is analysed live and never saved or uploaded.',
+              'Camera video is analysed live and never saved or uploaded.'
+              '${settings.onlineFoodSearch ? ' Online food search sends only your search words to USDA.' : ''}'
+              '${settings.onlinePhoto ? ' Food photos go to Google only when you tap "Send photo to Gemini".' : ''}',
             ),
           ),
           if (active != null)
