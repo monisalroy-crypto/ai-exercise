@@ -68,6 +68,16 @@ class ProgressTab extends ConsumerWidget {
             onTap: () => context.push('/skills'),
           ),
         ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
+            leading: const Icon(Icons.calculate_outlined),
+            title: const Text('Tools'),
+            subtitle: const Text('Heart rate zones, water, one-rep max and more.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/tools'),
+          ),
+        ),
         if (insights.isNotEmpty)
           Card(
             margin: const EdgeInsets.only(top: 12),
