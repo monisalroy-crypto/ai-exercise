@@ -856,15 +856,20 @@ class DayModeNotifier extends Notifier<DayMode> {
     return DayMode.values.byName(raw['mode'] as String);
   }
 
-  Future<void> set(DayMode mode) async {
+  /// The end of the current mode, or null when normal.
+  DateTime? get until {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key);
+    return raw == null ? null : DateTime.tryParse(raw['until'] as String? ?? '');
+  }
+
+  /// Turns a mode on for [length] (a day by default; a travel week is 7 days).
+  Future<void> set(DayMode mode, {Duration length = const Duration(hours: 24)}) async {
     state = mode;
     await ref
         .read(storageProvider)
         .write(
           _key,
-          mode == DayMode.normal
-              ? null
-              : {'mode': mode.name, 'until': DateTime.now().add(const Duration(hours: 24)).toIso8601String()},
+          mode == DayMode.normal ? null : {'mode': mode.name, 'until': DateTime.now().add(length).toIso8601String()},
         );
   }
 }

@@ -621,11 +621,15 @@ class _DayModeCard extends ConsumerWidget {
             color: scheme.onTertiaryContainer,
           ),
           title: Text(
-            mode == DayMode.flareUp ? 'Flare-up day is on' : 'Travel day is on',
+            mode == DayMode.flareUp ? 'Flare-up day is on' : 'Travel mode is on',
             style: TextStyle(color: scheme.onTertiaryContainer),
           ),
           subtitle: Text(
-            mode == DayMode.flareUp ? 'Gentle, low-impact moves for 24 hours.' : 'No equipment needed for 24 hours.',
+            '${mode == DayMode.flareUp ? 'Gentle, low-impact moves' : 'No equipment needed'}'
+            '${switch (notifier.until) {
+              final u? => ' until ${DateFormat.MMMEd().add_jm().format(u)}.',
+              null => '.',
+            }}',
             style: TextStyle(color: scheme.onTertiaryContainer),
           ),
           trailing: TextButton(onPressed: () => notifier.set(DayMode.normal), child: const Text('Turn off')),
@@ -653,7 +657,23 @@ class _DayModeCard extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.luggage_outlined),
                   label: const Text('Away from home'),
-                  onPressed: () => notifier.set(DayMode.travel),
+                  onPressed: () async {
+                    final week = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => SimpleDialog(
+                        title: const Text('How long are you away?'),
+                        children: [
+                          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, false), child: const Text('Today')),
+                          SimpleDialogOption(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('A week (hotel rooms, no equipment)'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (week == null) return;
+                    await notifier.set(DayMode.travel, length: Duration(days: week ? 7 : 1));
+                  },
                 ),
               ),
             ],
