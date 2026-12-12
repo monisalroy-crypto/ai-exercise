@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/sealed_file.dart';
 import '../../domain/coach.dart';
 
 String _safeName(String s) {
@@ -71,18 +72,92 @@ Future<void> showSendPlan(BuildContext context, CoachPlan plan) {
   );
 }
 
-/// Sends a progress report as a file the coach's app can open, with a short summary in the message.
-Future<void> shareProgress(ProgressReport r, String coachName) => SharePlus.instance.share(
-  ShareParams(
-    text:
-        'Progress from ${r.clientName.isEmpty ? 'your client' : r.clientName} for ${coachName.isEmpty ? 'my coach' : coachName}: '
-        '${r.sessions.length} sessions. Open the attached file in AI Exercise > Settings > Coach mode.',
-    files: [
-      XFile.fromData(
-        Uint8List.fromList(utf8.encode(jsonEncode(r.toJson()))),
-        name: 'progress-${_safeName(r.clientName)}-${DateFormat('yyyy-MM-dd').format(r.made)}.json',
-        mimeType: 'application/json',
+/// Shows exactly what a progress file will hold, lets the person leave parts out and add a password,
+/// then sends it. Returns false if they cancelled.
+Future<bool> sendProgressWithChoices(BuildContext context, ProgressReport r, String coachName) async {
+  var pain = r.pain.isNotEmpty;
+  var form = true;
+  var loads = true;
+  final pass = TextEditingController();
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, set) => AlertDialog(
+        title: const Text('What will be sent'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Always: your first name and ${r.sessions.length} sessions (date, minutes, exercises, sets, reps '
+                'and effort). Never: food, photos, body measurements, conditions or other health details.',
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Weights lifted'),
+                value: loads,
+                onChanged: (v) => set(() => loads = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Camera form scores'),
+                value: form,
+                onChanged: (v) => set(() => form = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Pain check-ins (${r.pain.length})'),
+                value: pain,
+                onChanged: r.pain.isEmpty ? null : (v) => set(() => pain = v),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: pass,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: const InputDecoration(
+                  labelText: 'Password (optional)',
+                  helperText: 'Tell your coach the password in person or by phone, not in the same message.',
+                  helperMaxLines: 3,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
+        ],
       ),
-    ],
-  ),
-);
+    ),
+  );
+  if (go != true) return false;
+  await shareProgress(r.without(pain: !pain, form: !form, loads: !loads), coachName, password: pass.text);
+  return true;
+}
+
+/// Sends a progress report as a file the coach's app can open, with a short summary in the message.
+/// With a [password], the file is locked and the message holds no numbers.
+Future<void> shareProgress(ProgressReport r, String coachName, {String password = ''}) async {
+  final plain = jsonEncode(r.toJson());
+  final locked = password.isNotEmpty;
+  final body = locked ? await sealText(plain, password) : plain;
+  final who = r.clientName.isEmpty ? 'your client' : r.clientName;
+  await SharePlus.instance.share(
+    ShareParams(
+      text:
+          'Progress from $who for ${coachName.isEmpty ? 'my coach' : coachName}'
+          '${locked ? ' (password protected)' : ': ${r.sessions.length} sessions'}. '
+          'Open the attached file in AI Exercise > Settings > Coach mode.',
+      files: [
+        XFile.fromData(
+          Uint8List.fromList(utf8.encode(body)),
+          name: 'progress-${_safeName(r.clientName)}-${DateFormat('yyyy-MM-dd').format(r.made)}.json',
+          mimeType: 'application/json',
+        ),
+      ],
+    ),
+  );
+}

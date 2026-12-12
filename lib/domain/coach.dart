@@ -55,14 +55,15 @@ class CoachPlan {
   /// Reads a plan, keeping only exercises this version of the app knows. Throws [FormatException] if it isn't one.
   factory CoachPlan.fromJson(Map<dynamic, dynamic> j) {
     if (j['format'] != coachPlanFormat) throw const FormatException('Not a coach plan');
+    if (((j['v'] as num?) ?? 1) > coachFileVersion) throw const NewerFileException();
     final days = <int, List<Prescribed>>{};
     for (final e in ((j['days'] as Map?) ?? const {}).entries) {
       final wd = int.tryParse('${e.key}');
       if (wd == null || wd < 1 || wd > 7) continue;
-      days[wd] = [
+      days[wd] = _capDay([
         for (final x in (e.value as List).whereType<Map>())
           if (_safeDose(x) case final p? when exercisesById.containsKey(p.exerciseId)) p,
-      ];
+      ]);
     }
     return CoachPlan(
       id: '${j['id'] ?? ''}',
@@ -76,6 +77,51 @@ class CoachPlan {
 }
 
 const coachPlanFormat = 'ai-exercise-coach-plan';
+
+/// The newest coach file version this app reads.
+const coachFileVersion = 1;
+
+/// A plan or progress file made by a newer version of the app.
+class NewerFileException implements FormatException {
+  const NewerFileException();
+  @override
+  String get message => 'Made by a newer version of AI Exercise';
+  @override
+  int? get offset => null;
+  @override
+  dynamic get source => null;
+}
+
+/// Most exercises and sets one day of a coach plan may hold. Anything past this is left out, so a damaged
+/// or tampered file can't load an extreme day.
+const maxExercisesPerDay = 15;
+const maxSetsPerDay = 40;
+
+List<Prescribed> _capDay(List<Prescribed> list) {
+  final out = <Prescribed>[];
+  var sets = 0;
+  for (final x in list) {
+    if (out.length >= maxExercisesPerDay || sets + x.sets > maxSetsPerDay) break;
+    out.add(x);
+    sets += x.sets;
+  }
+  return out;
+}
+
+/// Plans older than this are shown with a reminder to ask for an update.
+const planStaleAfter = Duration(days: 84);
+
+/// Whether the text holds a coach plan or progress file made by a newer app version.
+bool needsNewerApp(String text) {
+  try {
+    final j = jsonDecode(text.trim());
+    return j is Map &&
+        (j['format'] == coachPlanFormat || j['format'] == progressFormat) &&
+        ((j['v'] as num?) ?? 1) > coachFileVersion;
+  } catch (_) {
+    return false;
+  }
+}
 const progressFormat = 'ai-exercise-progress';
 const _codePrefix = 'AIEX-PLAN:';
 
@@ -163,8 +209,25 @@ class ProgressReport {
     ],
   };
 
+  /// A copy without the parts the person chose not to share.
+  ProgressReport without({bool pain = false, bool form = false, bool loads = false}) => ProgressReport(
+    planId: planId,
+    clientName: clientName,
+    made: made,
+    sessions: [
+      for (final s in sessions)
+        WorkoutLog.fromJson({
+          ...s.toJson(),
+          if (form) 'formScores': null,
+          if (loads) 'loadsKg': null,
+        }),
+    ],
+    pain: pain ? const [] : this.pain,
+  );
+
   factory ProgressReport.fromJson(Map<dynamic, dynamic> j) {
     if (j['format'] != progressFormat) throw const FormatException('Not a progress report');
+    if (((j['v'] as num?) ?? 1) > coachFileVersion) throw const NewerFileException();
     return ProgressReport(
       planId: '${j['plan'] ?? ''}',
       clientName: _clip('${j['client'] ?? ''}', 60),

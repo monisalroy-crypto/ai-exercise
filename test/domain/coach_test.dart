@@ -1,10 +1,13 @@
 import 'dart:convert';
 
+import 'package:ai_exercise/core/sealed_file.dart';
 import 'package:ai_exercise/domain/coach.dart';
 import 'package:ai_exercise/domain/exercise_library.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
+import 'package:ai_exercise/features/coach/coach_screen.dart' show inactiveClients;
 import 'package:ai_exercise/features/coach/my_coach_screen.dart';
+import 'package:ai_exercise/state/providers.dart' show CoachClient;
 import 'package:flutter_test/flutter_test.dart';
 
 Profile person({Set<String> paused = const {}}) => Profile(
@@ -129,5 +132,70 @@ void main() {
     expect(back.sessions.single.formScores['squat'], 88);
     expect(back.pain.single.$2, 3);
     expect(reportFromText(jsonEncode(plan().toJson())), isNull);
+  });
+
+  group('coach file safeguards', () {
+    test('a day can hold at most 15 exercises and 40 sets', () {
+      final j = plan().toJson();
+      j['days'] = {
+        '1': [for (var i = 0; i < 30; i++) const Prescribed(exerciseId: 'squat', sets: 3, reps: 10).toJson()],
+      };
+      final p = CoachPlan.fromJson(jsonDecode(jsonEncode(j)) as Map);
+      final day = p.days[1]!;
+      expect(day.length, lessThanOrEqualTo(maxExercisesPerDay));
+      expect(day.fold<int>(0, (s, x) => s + x.sets), lessThanOrEqualTo(maxSetsPerDay));
+    });
+
+    test('files from a newer app version are recognised, not half-read', () {
+      final j = plan().toJson()..['v'] = 2;
+      final text = jsonEncode(j);
+      expect(needsNewerApp(text), isTrue);
+      expect(planFromText(text), isNull);
+      expect(needsNewerApp(jsonEncode(plan().toJson())), isFalse);
+    });
+
+    test('progress can leave out pain, form scores and weights', () {
+      final log = WorkoutLog(
+        id: 'x',
+        date: DateTime(2026, 12, 1),
+        exerciseIds: const ['squat'],
+        minutes: 20,
+        formScores: const {'squat': 80},
+        loadsKg: const {'squat': [20.0]},
+      );
+      final r = ProgressReport(
+        planId: 'p',
+        clientName: 'Sam',
+        made: DateTime(2026, 12, 2),
+        sessions: [log],
+        pain: [(DateTime(2026, 12, 1), 3, 'knee')],
+      );
+      final cut = r.without(pain: true, form: true, loads: true);
+      expect(cut.pain, isEmpty);
+      expect(cut.sessions.single.formScores, isEmpty);
+      expect(cut.sessions.single.loadsKg, isEmpty);
+      expect(cut.sessions.single.exerciseIds, ['squat']);
+      final kept = r.without();
+      expect(kept.pain, hasLength(1));
+      expect(kept.sessions.single.formScores['squat'], 80);
+    });
+
+    test('password-locked files open only with the right password', () async {
+      final sealed = await sealText('{"hello":1}', 'tiger42');
+      expect(isSealed(sealed), isTrue);
+      expect(sealed.contains('hello'), isFalse);
+      expect(await openSealed(sealed, 'tiger42'), '{"hello":1}');
+      expect(await openSealed(sealed, 'wrong'), isNull);
+      expect(isSealed('{"format":"ai-exercise-progress"}'), isFalse);
+    });
+
+    test('clients quiet for 6 months are offered for clean-up', () {
+      final now = DateTime(2026, 12, 12);
+      CoachPlan at(DateTime d) =>
+          CoachPlan(id: '$d', coachName: '', clientName: 'X', created: d, days: const {});
+      final old = CoachClient(plan: at(DateTime(2026, 1, 1)));
+      final fresh = CoachClient(plan: at(DateTime(2026, 11, 1)));
+      expect(inactiveClients([old, fresh], now).map((c) => c.plan.created), [DateTime(2026, 1, 1)]);
+    });
   });
 }
