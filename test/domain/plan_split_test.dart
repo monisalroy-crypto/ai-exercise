@@ -1,6 +1,7 @@
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/muscles.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Profile person({
@@ -10,6 +11,7 @@ Profile person({
   Set<Equipment> gear = const {Equipment.dumbbells, Equipment.resistanceBand},
   bool seated = false,
 }) => Profile(
+  safetyAnswers: healthCheckAllNo,
   id: 'p',
   name: 'Sam',
   age: age,

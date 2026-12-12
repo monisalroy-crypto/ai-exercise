@@ -1,5 +1,6 @@
 import 'package:ai_exercise/core/storage.dart';
 import 'package:ai_exercise/domain/models.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/features/tools/tools_screen.dart';
 import 'package:ai_exercise/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 Future<void> show(WidgetTester tester, {int age = 40, bool noNumbers = false}) async {
   final storage = (await tester.runAsync(Storage.memory))!;
   final p = Profile(
+    safetyAnswers: healthCheckAllNo,
     id: 'a',
     name: 'Sam',
     age: age,

@@ -38,6 +38,11 @@ Future<void> _start(Future<Storage> Function() open) async {
     runApp(StartupErrorApp(error: e.toString(), stack: s.toString()));
     return;
   }
+  // One-off: encrypt progress photos saved by versions before photo encryption. Done before the app starts so
+  // nothing else writes the same data at the same time. Usually there are none, so this is instant.
+  try {
+    await storage.encryptOldPhotos();
+  } catch (_) {}
   runApp(ProviderScope(overrides: [storageProvider.overrideWithValue(storage)], child: const AiExerciseApp()));
   unawaited(loadWorldFoods());
   unawaited(loadExerciseVideos());

@@ -1,6 +1,7 @@
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
 import 'package:ai_exercise/domain/reminders.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 WorkoutLog log(DateTime d) => WorkoutLog(id: d.toIso8601String(), date: d, exerciseIds: const ['squat']);
@@ -8,6 +9,7 @@ WorkoutLog log(DateTime d) => WorkoutLog(id: d.toIso8601String(), date: d, exerc
 void main() {
   final now = DateTime(2026, 12, 10, 9);
   final p = Profile(
+    safetyAnswers: healthCheckAllNo,
     id: 'a',
     name: 'Sam',
     age: 40,

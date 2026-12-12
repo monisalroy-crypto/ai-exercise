@@ -133,6 +133,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _next() {
     if (_step == 0 && !(_formKey.currentState?.validate() ?? false)) return;
+    if (_step == 2) {
+      final left = unansweredSafety(_safety).length;
+      if (left > 0) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text('Please answer ${left == 1 ? 'the last question' : 'all $left questions'} first.')),
+          );
+        return;
+      }
+    }
     if (_step < 4) {
       setState(() => _step++);
     } else {
@@ -306,12 +317,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       children: [
         Text('Health check', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
-        const Text('Answer honestly. This keeps your plan safe. Your answers stay on this phone.'),
+        const Text(
+          'Answer every question honestly, yes or no. This keeps your plan safe. Your answers stay on this phone.',
+        ),
         const SizedBox(height: 8),
         for (final q in safetyQuestions)
-          SwitchListTile(
-            title: Text(q.text),
-            value: _safety[q.id] ?? false,
+          _YesNo(
+            key: ValueKey('safety_${q.id}'),
+            question: q.text,
+            value: _safety[q.id],
             onChanged: (v) => setState(() => _safety[q.id] = v),
           ),
         if ((int.tryParse(_age.text) ?? 0) >= 65) ...[
@@ -332,7 +346,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
             ),
         ],
-        if (result.anyYes)
+        if (result.anyYes && result.unanswered == 0)
           Card(
             color: Theme.of(context).colorScheme.errorContainer,
             child: Padding(padding: const EdgeInsets.all(16), child: Text(result.message)),
@@ -455,6 +469,41 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One health question with Yes and No buttons. Nothing is picked until the person answers, so a skipped
+/// question is never read as "no".
+class _YesNo extends StatelessWidget {
+  const _YesNo({super.key, required this.question, required this.value, required this.onChanged});
+  final String question;
+  final bool? value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Text(question, style: Theme.of(context).textTheme.bodyLarge),
+          SegmentedButton<bool>(
+            emptySelectionAllowed: true,
+            showSelectedIcon: true,
+            segments: const [
+              ButtonSegment(value: true, label: Text('Yes')),
+              ButtonSegment(value: false, label: Text('No')),
+            ],
+            selected: {?value},
+            onSelectionChanged: (s) {
+              if (s.isNotEmpty) onChanged(s.first);
+            },
+          ),
+        ],
+      ),
     );
   }
 }

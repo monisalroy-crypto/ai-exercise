@@ -106,11 +106,18 @@ class PlanBuilder {
 
     final physioAreas = <BodyArea>{...p.physioAreas, for (final c in picked) ...c.suggestPhysio};
     final physio = <PlannedExercise>[];
-    // The person's own physio programme replaces the general moves. Their
-    // physio chose these, so only sharp-pain pauses remove one.
-    final ownProgramme = p.physioProgramme.where(
-      (x) => exercisesById[x.exerciseId] != null && !p.pausedExercises.contains(x.exerciseId),
-    );
+    // The person's own physio programme replaces the general moves.
+    // Their physio chose these, so the plan's level and pain-area limits don't apply, but the safety limits in
+    // suitsPrescribed do. Anything left out is named in the notes.
+    final prescribedOk = suitsPrescribed(p, gentle: gentle);
+    final physioLeftOut = <Exercise>[
+      for (final x in p.physioProgramme)
+        if (exercisesById[x.exerciseId] case final e? when !p.pausedExercises.contains(e.id) && !prescribedOk(e)) e,
+    ];
+    final ownProgramme = p.physioProgramme.where((x) {
+      final e = exercisesById[x.exerciseId];
+      return e != null && prescribedOk(e);
+    });
     for (final x in ownProgramme) {
       physio.add(PlannedExercise(exercisesById[x.exerciseId]!, sets: x.sets, reps: x.reps, seconds: x.seconds));
     }
@@ -371,7 +378,7 @@ class PlanBuilder {
     final notes = <String>[
       if (p.safeMode)
         'Safe mode is on because you reported a warning sign. Only gentle movement until you\'ve seen a clinician.',
-      if (safety.anyYes) safety.message,
+      if (safety.worthShowing) safety.message,
       if (flare) 'Flare-up day: everything is gentle and low impact for 24 hours. Rest is fine too.',
       if (dayMode == DayMode.travel) 'Travel day: no equipment needed for 24 hours.',
       if (recovery && !flare) 'Recovery day from your morning check: gentle moves only. Rest is fine too.',
@@ -389,13 +396,14 @@ class PlanBuilder {
       if (easier) 'Easier this week because of the pain you reported. It goes back up when the pain settles.',
       if (p.seatedOnly) 'Seated plan: every exercise is done sitting on a sturdy chair without wheels.',
       if (fallRisk) 'Balance training is in every session to help prevent falls. Keep a sturdy chair close by.',
-      if (gentle && !safety.anyYes && !flare && !recovery && !p.safeMode)
+      if (gentle && !safety.worthShowing && !flare && !recovery && !p.safeMode)
         'Your plan is gentle because of a condition you chose. Get medical advice before doing more.',
       for (final c in picked)
         if (c.note != null) c.note!,
-      if (p.physioProgramme.isNotEmpty)
-        'Physio moves are from your physio\'s programme. Follow their advice on pain and progress.'
-      else if (physio.isNotEmpty)
+      if (p.physioProgramme.isNotEmpty) ...[
+        'Physio moves are from your physio\'s programme. Follow their advice on pain and progress.',
+        ?leftOutNote(physioLeftOut, 'your physio'),
+      ] else if (physio.isNotEmpty)
         'Physio moves are general. If you have a physiotherapist, add their programme in Physio mode.',
       if (group == AgeGroup.child) 'Keep it fun and short. An adult should supervise.',
       if (group == AgeGroup.senior) 'Keep a sturdy chair or wall close by for balance.',
@@ -460,6 +468,34 @@ bool Function(Exercise) suitsPerson(Profile p) {
       e.traits.intersection(avoid).isEmpty &&
       equipmentSatisfies(p.equipment, e.equipment) &&
       (!p.seatedOnly || e.seated);
+}
+
+/// Checks for moves a coach or physio prescribed. The professional chooses the difficulty and may work on a
+/// painful area on purpose, so the plan's level and pain-area limits don't apply. These always do: the exercise's
+/// minimum age, equipment, seated-only, pain pauses, children's limits, gentle-only days, and the movement limits
+/// of heart, blood pressure, bone, pregnancy, breathing and balance conditions.
+bool Function(Exercise) suitsPrescribed(Profile p, {bool gentle = false}) {
+  final picked = p.conditionIds.map(conditionById).whereType<Condition>().toList();
+  final safety = evaluateSafety(p.safetyAnswers);
+  final avoid = <Trait>{for (final c in picked.where((c) => c.strict)) ...c.avoid};
+  if (p.ageGroup == AgeGroup.child) avoid.addAll({Trait.highIntensity, Trait.breathHoldRisk});
+  if (gentle || p.safeMode || safety.gentleOnly || picked.any((c) => c.gentleOnly)) {
+    avoid.addAll({Trait.highImpact, Trait.highIntensity, Trait.breathHoldRisk});
+  }
+  return (e) =>
+      !p.pausedExercises.contains(e.id) &&
+      e.minAge <= p.age &&
+      e.traits.intersection(avoid).isEmpty &&
+      equipmentSatisfies(p.equipment, e.equipment) &&
+      (!p.seatedOnly || e.seated);
+}
+
+/// A plain note naming prescribed moves the safety checks left out, or null if none were.
+String? leftOutNote(Iterable<Exercise> left, String who) {
+  final names = {for (final e in left) e.name}.toList();
+  if (names.isEmpty) return null;
+  return 'Left out of the plan from $who for safety, because of your health answers, age, equipment or '
+      'settings: ${names.join(', ')}. Ask $who for a different move.';
 }
 
 /// Whether a ready-made program suits this person on a normal day.

@@ -4,6 +4,7 @@ import 'package:ai_exercise/app.dart';
 import 'package:ai_exercise/core/pin.dart';
 import 'package:ai_exercise/core/storage.dart';
 import 'package:ai_exercise/domain/models.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,7 @@ void main() {
     final storage = (await tester.runAsync(Storage.memory))!;
     final pin = (await tester.runAsync(() => hashPin('2468')))!;
     final p = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'a',
       name: 'Sam',
       age: 40,
@@ -54,6 +56,7 @@ void main() {
     final container = ProviderContainer(overrides: [storageProvider.overrideWithValue(storage)]);
     addTearDown(container.dispose);
     final a = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'aaa',
       name: 'A',
       age: 40,
@@ -63,6 +66,7 @@ void main() {
       goal: Goal.generalFitness,
     );
     final b = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'bbb',
       name: 'B',
       age: 40,
@@ -85,6 +89,7 @@ void main() {
 
   test('Health Connect is never used for under-18s, even if linked earlier', () {
     Profile who(int age) => Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'k',
       name: 'Kid',
       age: age,

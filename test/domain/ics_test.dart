@@ -1,10 +1,12 @@
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('calendar file has one weekly event per workout day', () {
     final p = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'a',
       name: 'A',
       age: 40,

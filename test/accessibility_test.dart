@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:ai_exercise/app.dart';
 import 'package:ai_exercise/core/storage.dart';
 import 'package:ai_exercise/domain/models.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,7 @@ void main() {
       final handle = tester.ensureSemantics();
       final storage = (await tester.runAsync(Storage.memory))!;
       final p = Profile(
+        safetyAnswers: healthCheckAllNo,
         id: 'a',
         name: 'Sam',
         age: 40,

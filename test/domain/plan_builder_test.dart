@@ -26,7 +26,7 @@ Profile profile({
   goal: goal,
   daysPerWeek: days,
   conditionIds: conditions,
-  safetyAnswers: safety,
+  safetyAnswers: {...healthCheckAllNo, ...safety},
   physioAreas: physio,
 );
 
@@ -143,10 +143,23 @@ void main() {
 
   test('safety evaluation', () {
     expect(evaluateSafety({}).anyYes, isFalse);
-    expect(evaluateSafety({'joint': true}).gentleOnly, isFalse);
+    expect(evaluateSafety({...healthCheckAllNo, 'joint': true}).gentleOnly, isFalse);
+    expect(evaluateSafety(healthCheckAllNo).gentleOnly, isFalse);
     expect(evaluateSafety({'supervised': true}).gentleOnly, isTrue);
     expect(evaluateSafety({'supervised': true}).clearanceNeeded, isTrue);
     expect(evaluateSafety({'heart': true}).clearanceNeeded, isFalse);
+  });
+
+  test('an unanswered health question is never read as "no"', () {
+    final r = evaluateSafety({...healthCheckAllNo}..remove('heart'));
+    expect(r.unanswered, 1);
+    expect(r.gentleOnly, isTrue);
+    expect(evaluateSafety({}).gentleOnly, isTrue);
+    final plan = builder.build(profile().copyWith(safetyAnswers: const {}));
+    expect(plan.gentleOnly, isTrue);
+    expect(plan.notes, contains(unansweredMessage));
+    // A blocking yes still holds workouts even with other questions unanswered.
+    expect(evaluateSafety({'chest_pain': true}).clearanceNeeded, isTrue);
   });
 
   test('nutrition targets', () {
@@ -180,6 +193,7 @@ void main() {
 
   test('seated-only plan uses only chair exercises, including swaps', () {
     final p = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 's',
       name: 'Rae',
       age: 78,
@@ -202,6 +216,7 @@ void main() {
 
   test('flare-up day is gentle; travel day needs no equipment', () {
     final p = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'f',
       name: 'Kai',
       age: 35,
@@ -242,6 +257,7 @@ void main() {
 
   test('a swap cannot pick an exercise above the allowed level', () {
     final p = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 's',
       name: 'Ann',
       age: 70,
@@ -267,6 +283,7 @@ void main() {
 
   test('paused exercises are left out of plans and alternatives', () {
     final p = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'q',
       name: 'Bo',
       age: 30,

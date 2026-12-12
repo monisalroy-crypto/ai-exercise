@@ -190,7 +190,8 @@ class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
             guesses.isEmpty
                 ? 'Try again closer and in better light, or search for it.'
                 : 'Guesses from a photo can be wrong. Pick the closest, then choose the portion. '
-                      'Calories come from the food list, so they\'re an estimate.',
+                      'Calories come from the food list, so they\'re an estimate. Oil, ghee, butter and sauces '
+                      'often don\'t show in a photo: add them if the dish had them. $photoEstimateWarning',
             style: t.bodyMedium,
           ),
         const SizedBox(height: 8),
@@ -245,7 +246,10 @@ extension on _FoodPhotoScreenState {
         ),
       if (_onlineNote != null) Text(_onlineNote!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       if (foods != null && foods.isNotEmpty)
-        Text('Gemini\'s estimate. Tap a food to check the portion and save it.', style: t.bodyMedium),
+        Text(
+          'Gemini\'s estimate. Tap a food to check the portion and save it. $photoEstimateWarning',
+          style: t.bodyMedium,
+        ),
       for (final f in foods ?? const <LibraryFood>[])
         Card(
           child: ListTile(
@@ -315,3 +319,7 @@ class _Message extends StatelessWidget {
     ),
   );
 }
+
+/// Shown with every photo estimate.
+const photoEstimateWarning =
+    'Never use photo estimates to work out an insulin dose, or to decide whether a food is safe for an allergy.';

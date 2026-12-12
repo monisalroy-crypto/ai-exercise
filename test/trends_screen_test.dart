@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:ai_exercise/core/storage.dart';
 import 'package:ai_exercise/domain/models.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/features/progress/exercise_log_screen.dart';
 import 'package:ai_exercise/features/progress/trends_screen.dart';
 import 'package:ai_exercise/state/providers.dart';
@@ -13,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 Future<ProviderContainer> pump(WidgetTester tester, Widget screen, {int age = 40, bool noNumbers = false}) async {
   final storage = (await tester.runAsync(Storage.memory))!;
   final p = Profile(
+    safetyAnswers: healthCheckAllNo,
     id: 'a',
     name: 'Sam',
     age: age,

@@ -5,6 +5,7 @@ import 'package:ai_exercise/core/storage.dart';
 import 'package:ai_exercise/domain/food_library.dart';
 import 'package:ai_exercise/domain/meal_plan.dart';
 import 'package:ai_exercise/domain/models.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +28,7 @@ Future<ProviderContainer> open(WidgetTester tester, Profile p) async {
 }
 
 Profile adult({bool noNumbers = false}) => Profile(
+  safetyAnswers: healthCheckAllNo,
   id: 'a',
   name: 'Sam',
   age: 40,

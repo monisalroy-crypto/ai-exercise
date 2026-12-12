@@ -544,12 +544,46 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     ),
   );
 
+  WorkoutLog _logEntry(int minutes, int? rpe) => WorkoutLog(
+    id: uuid.v4(),
+    date: DateTime.now(),
+    exerciseIds: _done,
+    minutes: minutes,
+    formScores: _scores,
+    effort: _effort,
+    lighter: _lighter,
+    rpe: rpe,
+    amounts: _amounts,
+    loadsKg: {
+      for (final e in _loads.entries)
+        if (_done.contains(e.key)) e.key: e.value,
+    },
+    setReps: {
+      for (final e in _setReps.entries)
+        if (_done.contains(e.key)) e.key: e.value,
+    },
+  );
+
+  /// Set once End is pressed, so a double tap can't save the workout twice.
+  bool _finishing = false;
+
   Future<void> _finish() async {
+    if (_finishing) return;
+    _finishing = true;
     _ticker?.cancel();
-    if (widget.favourite == null && widget.routine == null) await ref.read(storageProvider).delete(_progressKey);
+    // Read everything needed to save before any dialog, so the workout is saved even if the screen closes while
+    // a dialog is open. The resume copy is deleted only after the workout is safely in the log.
+    final storage = ref.read(storageProvider);
+    final progressKey = _progressKey;
+    final keepsResume = widget.favourite == null && widget.routine == null;
+    final logNotifier = ref.read(workoutLogProvider.notifier);
     final minutes = (DateTime.now().difference(_started) - _pausedTotal).inMinutes;
-    final rpe = _done.isEmpty ? null : await _askRpe();
-    if (!mounted) return;
+    final rpe = _done.isEmpty || !mounted ? null : await _askRpe();
+    if (!mounted) {
+      if (_done.isNotEmpty) await logNotifier.add(_logEntry(minutes, rpe));
+      if (keepsResume) await storage.delete(progressKey);
+      return;
+    }
     var bests = const <String>[];
     if (_done.isNotEmpty) {
       bests = newBestsIn(
@@ -563,29 +597,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
         ),
         ref.read(workoutLogProvider),
       );
-      await ref
-          .read(workoutLogProvider.notifier)
-          .add(
-            WorkoutLog(
-              id: uuid.v4(),
-              date: DateTime.now(),
-              exerciseIds: _done,
-              minutes: minutes,
-              formScores: _scores,
-              effort: _effort,
-              lighter: _lighter,
-              rpe: rpe,
-              amounts: _amounts,
-              loadsKg: {
-                for (final e in _loads.entries)
-                  if (_done.contains(e.key)) e.key: e.value,
-              },
-              setReps: {
-                for (final e in _setReps.entries)
-                  if (_done.contains(e.key)) e.key: e.value,
-              },
-            ),
-          );
+      await logNotifier.add(_logEntry(minutes, rpe));
       final hcId = ref.read(settingsProvider).healthProfileId;
       if (healthConnectAllowed(ref.read(activeProfileProvider), hcId)) {
         HealthService.instance.writeSession(
@@ -598,6 +610,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
         );
       }
     }
+    if (keepsResume) await storage.delete(progressKey);
     if (!mounted) return;
     final pain = _done.isEmpty ? null : await showPainCheck(context, ref);
     if (!mounted) return;

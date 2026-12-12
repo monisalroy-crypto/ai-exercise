@@ -1,6 +1,7 @@
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
 import 'package:ai_exercise/domain/readiness.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -28,6 +29,7 @@ void main() {
 
   test('plan follows readiness', () {
     final p = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'p',
       name: 'T',
       age: 35,

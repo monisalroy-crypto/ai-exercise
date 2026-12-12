@@ -2,6 +2,7 @@ import 'package:ai_exercise/domain/exercise_library.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
 import 'package:ai_exercise/domain/progression.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -25,6 +26,7 @@ void main() {
 
   test('harder plan adds about 15% reps, never for gentle plans', () {
     final p = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'a',
       name: 'A',
       age: 40,
@@ -44,6 +46,7 @@ void main() {
 
   test('power cue is for adults without heart, bone or pregnancy conditions, on rep-based strength moves', () {
     Profile who({int age = 40, Set<String> c = const {}}) => Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'a',
       name: 'A',
       age: age,
