@@ -9,6 +9,10 @@ class ExerciseHistory {
   int? bestForm;
   DateTime? bestAmountDate;
 
+  /// Heaviest weight used in any set, in kg.
+  double? heaviestKg;
+  DateTime? heaviestDate;
+
   DateTime? get last => dates.isEmpty ? null : dates.reduce((a, b) => a.isAfter(b) ? a : b);
 }
 
@@ -23,6 +27,11 @@ List<ExerciseHistory> historyFrom(List<WorkoutLog> logs) {
       if (a != null && (h.bestAmount == null || a > h.bestAmount!)) {
         h.bestAmount = a;
         h.bestAmountDate = l.date;
+      }
+      final kg = l.heaviestKg(id);
+      if (kg != null && (h.heaviestKg == null || kg > h.heaviestKg!)) {
+        h.heaviestKg = kg;
+        h.heaviestDate = l.date;
       }
       final f = l.formScores[id];
       if (f != null && (h.bestForm == null || f > h.bestForm!)) h.bestForm = f;

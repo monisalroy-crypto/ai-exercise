@@ -9,6 +9,7 @@ import '../../domain/insights.dart';
 import '../../domain/models.dart';
 import '../../domain/streaks.dart';
 import '../../state/providers.dart';
+import 'exercise_log_screen.dart';
 import 'muscle_map.dart';
 
 class ProgressTab extends ConsumerWidget {
@@ -131,6 +132,16 @@ class ProgressTab extends ConsumerWidget {
         Card(
           margin: const EdgeInsets.only(top: 12),
           child: ListTile(
+            leading: const Icon(Icons.insights_outlined),
+            title: const Text('Trends and charts'),
+            subtitle: const Text('Food, workouts, body weight and weights lifted over time'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/trends'),
+          ),
+        ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
             leading: const Icon(Icons.emoji_events_outlined),
             title: const Text('History and personal bests'),
             subtitle: const Text('Every exercise you\'ve done and your best results'),
@@ -211,6 +222,8 @@ class ProgressTab extends ConsumerWidget {
         if (logs.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('No workouts yet.')),
         for (final l in logs.take(20))
           ListTile(
+            onTap: () => _showWorkout(context, ref, l),
+            trailing: const Icon(Icons.chevron_right),
             title: Text(DateFormat.yMMMEd().format(l.date)),
             subtitle: Text(
               [
@@ -223,6 +236,43 @@ class ProgressTab extends ConsumerWidget {
     );
   }
 }
+
+/// One finished workout, exercise by exercise and set by set.
+Future<void> _showWorkout(BuildContext context, WidgetRef ref, WorkoutLog l) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (ctx) => DraggableScrollableSheet(
+    expand: false,
+    initialChildSize: 0.7,
+    builder: (ctx, scroll) => ListView(
+      controller: scroll,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      children: [
+        Text(DateFormat.yMMMEd().format(l.date), style: Theme.of(ctx).textTheme.titleLarge),
+        if (l.minutes > 0) Text('${l.minutes} minutes'),
+        for (final id in l.exerciseIds.toSet())
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(exercisesById[id]?.name ?? id),
+            subtitle: Text(
+              setsText(
+                l,
+                id,
+                lb: ref.read(settingsProvider).useLb,
+                unit: exercisesById[id]?.reps != null ? 'reps' : 's',
+              ),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.pop(ctx);
+              context.push('/history/$id');
+            },
+          ),
+      ],
+    ),
+  ),
+);
 
 Future<void> _addWin(BuildContext context, WidgetRef ref) async {
   final controller = TextEditingController();

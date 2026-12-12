@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
+import '../../domain/trends.dart';
 import '../../state/providers.dart';
 import 'food_picker.dart';
 import 'kid_food_tab.dart';
@@ -14,10 +16,10 @@ class FoodTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final targets = ref.watch(nutritionTargetsProvider);
     final entries = ref.watch(foodProvider);
-    final now = DateTime.now();
-    final today =
-        entries.where((e) => e.date.year == now.year && e.date.month == now.month && e.date.day == now.day).toList()
-          ..sort((a, b) => a.date.compareTo(b.date));
+    final day = ref.watch(foodDayProvider);
+    final isToday = sameDay(day, DateTime.now());
+    final today = entries.where((e) => sameDay(e.date, day)).toList()..sort((a, b) => a.date.compareTo(b.date));
+    final week = averageLogged(dailyFood(entries, days: 7));
     final cals = today.fold<int>(0, (s, e) => s + e.calories);
     final protein = today.fold<double>(0, (s, e) => s + e.proteinG);
     final carbs = today.fold<double>(0, (s, e) => s + e.carbsG);
@@ -33,12 +35,14 @@ class FoodTab extends ConsumerWidget {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
-        label: const Text('Add food'),
+        label: Text(isToday ? 'Add food' : 'Add food to ${DateFormat.MMMd().format(day)}'),
         onPressed: () => _addFood(context, ref),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
+          _DayPicker(day: day),
+          const SizedBox(height: 8),
           Card(
             child: ListTile(
               leading: const Icon(Icons.restaurant_menu),
@@ -73,20 +77,38 @@ class FoodTab extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 8),
-            Text('Water today', style: Theme.of(context).textTheme.titleMedium),
-            Wrap(
-              children: [
-                for (var i = 0; i < 8; i++)
-                  IconButton(
-                    tooltip: 'Glass ${i + 1}',
-                    iconSize: 32,
-                    icon: Icon(
-                      i < water ? Icons.local_drink : Icons.local_drink_outlined,
-                      color: i < water ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outline,
+            if (isToday) ...[
+              Text('Water today', style: Theme.of(context).textTheme.titleMedium),
+              Wrap(
+                children: [
+                  for (var i = 0; i < 8; i++)
+                    IconButton(
+                      tooltip: 'Glass ${i + 1}',
+                      iconSize: 32,
+                      icon: Icon(
+                        i < water ? Icons.local_drink : Icons.local_drink_outlined,
+                        color: i < water
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outline,
+                      ),
+                      onPressed: () => ref.read(waterProvider.notifier).set(i < water ? i : i + 1),
                     ),
-                    onPressed: () => ref.read(waterProvider.notifier).set(i < water ? i : i + 1),
-                  ),
-              ],
+                ],
+              ),
+            ],
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.insights_outlined),
+                title: const Text('Last 7 days'),
+                subtitle: Text(
+                  week.days == 0
+                      ? 'Nothing logged yet. Your daily averages will show here.'
+                      : 'Average ${week.kcal} kcal and ${week.protein} g protein a day, '
+                            'over ${week.days} ${week.days == 1 ? 'day' : 'days'} logged',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/trends'),
+              ),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -112,7 +134,7 @@ class FoodTab extends ConsumerWidget {
           if (today.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
-              child: Center(child: Text('Nothing logged today yet.')),
+              child: Center(child: Text('Nothing logged on this day yet.')),
             ),
           for (final e in today)
             Dismissible(
@@ -230,7 +252,7 @@ class FoodTab extends ConsumerWidget {
           .add(
             FoodEntry(
               id: uuid.v4(),
-              date: DateTime.now(),
+              date: foodTimeFor(ref.read(foodDayProvider), meal),
               name: name.text.trim(),
               calories: int.parse(cals.text),
               proteinG: double.tryParse(protein.text) ?? 0,
@@ -242,6 +264,53 @@ class FoodTab extends ConsumerWidget {
             ),
           );
     }
+  }
+}
+
+/// "< Today >" with arrows to look back at earlier days; tap the date to pick one.
+class _DayPicker extends ConsumerWidget {
+  const _DayPicker({required this.day});
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = dayOf(DateTime.now());
+    final diff = today.difference(day).inDays;
+    final label = diff == 0
+        ? 'Today'
+        : diff == 1
+        ? 'Yesterday'
+        : DateFormat('EEE d MMM').format(day);
+    final n = ref.read(foodDayProvider.notifier);
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Previous day',
+          icon: const Icon(Icons.chevron_left),
+          onPressed: () => n.show(DateTime(day.year, day.month, day.day - 1)),
+        ),
+        Expanded(
+          child: TextButton.icon(
+            icon: const Icon(Icons.calendar_today_outlined, size: 18),
+            label: Text(label, style: Theme.of(context).textTheme.titleMedium),
+            onPressed: () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: day,
+                firstDate: DateTime(today.year - 2),
+                lastDate: today,
+              );
+              if (picked != null) n.show(picked);
+            },
+          ),
+        ),
+        IconButton(
+          tooltip: 'Next day',
+          icon: const Icon(Icons.chevron_right),
+          onPressed: diff == 0 ? null : () => n.show(DateTime(day.year, day.month, day.day + 1)),
+        ),
+      ],
+    );
   }
 }
 

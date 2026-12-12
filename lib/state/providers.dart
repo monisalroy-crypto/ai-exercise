@@ -238,6 +238,49 @@ class FoodNotifier extends ProfileListNotifier<FoodEntry> {
 
 final foodProvider = NotifierProvider<FoodNotifier, List<FoodEntry>>(FoodNotifier.new);
 
+/// The day shown on the Food tab (midnight). Food added there is logged on that day.
+class FoodDayNotifier extends Notifier<DateTime> {
+  @override
+  DateTime build() => dayOf(DateTime.now());
+
+  void show(DateTime day) {
+    final d = dayOf(day), today = dayOf(DateTime.now());
+    state = d.isAfter(today) ? today : d;
+  }
+}
+
+final foodDayProvider = NotifierProvider<FoodDayNotifier, DateTime>(FoodDayNotifier.new);
+
+DateTime dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
+
+bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// When to date food added while [day] is shown: now for today, otherwise that day at the meal's usual time.
+DateTime foodTimeFor(DateTime day, String meal) {
+  final now = DateTime.now();
+  if (sameDay(day, now)) return now;
+  final hour = switch (meal) {
+    'Breakfast' => 8,
+    'Lunch' => 13,
+    'Dinner' => 19,
+    _ => 16,
+  };
+  return DateTime(day.year, day.month, day.day, hour);
+}
+
+class WeightLogNotifier extends ProfileListNotifier<WeightEntry> {
+  @override
+  String get prefix => 'weights';
+  @override
+  WeightEntry fromJson(Map<dynamic, dynamic> j) => WeightEntry.fromJson(j);
+  @override
+  Map<String, dynamic> toJson(WeightEntry item) => item.toJson();
+  @override
+  String idOf(WeightEntry item) => item.id;
+}
+
+final weightLogProvider = NotifierProvider<WeightLogNotifier, List<WeightEntry>>(WeightLogNotifier.new);
+
 class WorkoutLogNotifier extends ProfileListNotifier<WorkoutLog> {
   @override
   String get prefix => 'workouts';
@@ -269,7 +312,11 @@ class Settings {
     this.usdaKey = '',
     this.onlinePhoto = false,
     this.geminiKey = '',
+    this.useLb = false,
   });
+
+  /// Show weights in pounds instead of kilograms (stored in kg either way).
+  final bool useLb;
   final bool noCamera;
 
   /// Food: search USDA FoodData Central online (only the search words are sent).
@@ -323,6 +370,7 @@ class Settings {
     String? usdaKey,
     bool? onlinePhoto,
     String? geminiKey,
+    bool? useLb,
   }) => Settings(
     darkMode: darkMode != null ? darkMode() : this.darkMode,
     largeText: largeText ?? this.largeText,
@@ -339,6 +387,7 @@ class Settings {
     usdaKey: usdaKey ?? this.usdaKey,
     onlinePhoto: onlinePhoto ?? this.onlinePhoto,
     geminiKey: geminiKey ?? this.geminiKey,
+    useLb: useLb ?? this.useLb,
   );
 }
 
@@ -362,6 +411,7 @@ class SettingsNotifier extends Notifier<Settings> {
       usdaKey: s.read<String>('usdaKey') ?? '',
       onlinePhoto: s.read<bool>('onlinePhoto') ?? false,
       geminiKey: s.read<String>('geminiKey') ?? '',
+      useLb: s.read<bool>('useLb') ?? false,
     );
   }
 
@@ -383,6 +433,7 @@ class SettingsNotifier extends Notifier<Settings> {
     await s.write('usdaKey', next.usdaKey);
     await s.write('onlinePhoto', next.onlinePhoto);
     await s.write('geminiKey', next.geminiKey);
+    await s.write('useLb', next.useLb);
   }
 }
 

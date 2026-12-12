@@ -248,7 +248,7 @@ Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) as
       .add(
         FoodEntry(
           id: uuid.v4(),
-          date: DateTime.now(),
+          date: foodTimeFor(ref.read(foodDayProvider), meal),
           name: perGram ? '${f.name}, ${label(times)}' : (times == 1 ? f.name : '${f.name} × ${label(times)}'),
           calories: (f.kcal * times).round(),
           proteinG: r(f.proteinG),

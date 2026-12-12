@@ -433,11 +433,19 @@ class WorkoutLog {
     this.lighter = false,
     this.rpe,
     this.amounts = const {},
+    this.loadsKg = const {},
+    this.setReps = const {},
   });
+
+  /// exercise id -> reps actually done in each set (rep-based exercises).
+  final Map<String, List<int>> setReps;
 
   final String id;
   final DateTime date;
   final List<String> exerciseIds;
+
+  /// exercise id -> weight used in each set, in kg (dumbbells, kettlebell).
+  final Map<String, List<double>> loadsKg;
 
   /// exercise id -> 'easy' | 'right' | 'hard' from "could you do 2 more?".
   final Map<String, String> effort;
@@ -463,6 +471,8 @@ class WorkoutLog {
     'lighter': lighter,
     'rpe': rpe,
     'amounts': amounts,
+    'loadsKg': loadsKg,
+    'setReps': setReps,
   };
 
   factory WorkoutLog.fromJson(Map<dynamic, dynamic> j) => WorkoutLog(
@@ -475,7 +485,21 @@ class WorkoutLog {
     lighter: j['lighter'] as bool? ?? false,
     rpe: (j['rpe'] as num?)?.toInt(),
     amounts: {for (final e in ((j['amounts'] as Map?) ?? const {}).entries) e.key as String: (e.value as num).toInt()},
+    loadsKg: {
+      for (final e in ((j['loadsKg'] as Map?) ?? const {}).entries)
+        e.key as String: [for (final v in e.value as List) (v as num).toDouble()],
+    },
+    setReps: {
+      for (final e in ((j['setReps'] as Map?) ?? const {}).entries)
+        e.key as String: [for (final v in e.value as List) (v as num).toInt()],
+    },
   );
+
+  /// Heaviest weight used for an exercise in this session, in kg.
+  double? heaviestKg(String exerciseId) {
+    final l = loadsKg[exerciseId];
+    return l == null || l.isEmpty ? null : l.reduce((a, b) => a > b ? a : b);
+  }
 }
 
 /// If-then action plan: when, where, after what, and a backup for bad days.
@@ -634,3 +658,16 @@ const measurementIdeas = [
   ('Single-leg stand', 'seconds'),
   ('Walk without pain', 'minutes'),
 ];
+
+/// A body weight reading.
+class WeightEntry {
+  WeightEntry({required this.id, required this.date, required this.kg});
+  final String id;
+  final DateTime date;
+  final double kg;
+
+  Map<String, dynamic> toJson() => {'id': id, 'date': date.toIso8601String(), 'kg': kg};
+
+  factory WeightEntry.fromJson(Map<dynamic, dynamic> j) =>
+      WeightEntry(id: j['id'] as String, date: DateTime.parse(j['date'] as String), kg: (j['kg'] as num).toDouble());
+}

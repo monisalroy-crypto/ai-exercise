@@ -14,6 +14,7 @@ import '../../domain/models.dart';
 import '../../domain/progression.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
+import '../../domain/trends.dart';
 import '../../state/providers.dart';
 import '../safety/safety_widgets.dart';
 import '../library/exercise_media.dart';
@@ -48,6 +49,16 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   final _scores = <String, int>{};
   final _effort = <String, String>{};
   final _amounts = <String, int>{};
+  final _loads = <String, List<double>>{};
+  final _setReps = <String, List<int>>{};
+
+  /// Reps for the current set; starts at the planned number.
+  int? _repsNow;
+  String? _repsFor;
+
+  /// Weight for the current set, in kg; null until the person sets it.
+  double? _weightKg;
+  String? _weightFor;
   DateTime? _pausedAt;
   Duration _pausedTotal = Duration.zero;
   int _index = 0;
@@ -101,6 +112,12 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
           _index = idx;
           _done.addAll((saved['done'] as List).cast<String>());
           _amounts.addAll({for (final e in (saved['amounts'] as Map).entries) e.key as String: e.value as int});
+          for (final e in ((saved['loadsKg'] as Map?) ?? const {}).entries) {
+            _loads[e.key as String] = [for (final v in e.value as List) (v as num).toDouble()];
+          }
+          for (final e in ((saved['setReps'] as Map?) ?? const {}).entries) {
+            _setReps[e.key as String] = [for (final v in e.value as List) (v as num).toInt()];
+          }
           _ready = true;
         });
         _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
@@ -132,6 +149,12 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     'index': _index,
     'done': [..._done],
     'amounts': {..._amounts},
+    'loadsKg': {
+      for (final e in _loads.entries) e.key: [...e.value],
+    },
+    'setReps': {
+      for (final e in _setReps.entries) e.key: [...e.value],
+    },
     'lighter': _lighter,
     'starter': widget.starter,
   });
@@ -238,8 +261,36 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     return logs.firstOrNull;
   }
 
+  bool get _weighted =>
+      _current.exercise.equipment == Equipment.dumbbells || _current.exercise.equipment == Equipment.kettlebell;
+
+  /// Weight for this exercise: what was used last time, until the person changes it.
+  double? get _weightNow {
+    final id = _current.exercise.id;
+    if (_weightFor != id) {
+      _weightFor = id;
+      _weightKg = _loads[id]?.lastOrNull ?? lastLoadKg(ref.read(workoutLogProvider), id);
+    }
+    return _weightKg;
+  }
+
+  int? get _plannedReps => _current.reps ?? _current.exercise.reps;
+
+  /// Reps for this set: the planned number, or what the person did last set.
+  int? get _reps {
+    final id = _current.exercise.id;
+    if (_repsFor != id) {
+      _repsFor = id;
+      _repsNow = _plannedReps;
+    }
+    return _repsNow;
+  }
+
   Future<void> _setDone() async {
     _holdEnds = null;
+    final id = _current.exercise.id;
+    if (_weighted && _weightNow != null) (_loads[id] ??= []).add(_weightKg!);
+    if (_reps != null) (_setReps[id] ??= []).add(_repsNow!);
     if (_set < _sets) {
       setState(() {
         _set++;
@@ -252,7 +303,11 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       if (e != null) _effort[_current.exercise.id] = e;
     }
     _done.add(_current.exercise.id);
-    final amount = _current.reps ?? _current.exercise.reps ?? _current.seconds ?? _current.exercise.seconds;
+    // Best set counts for personal bests; holds use the planned seconds.
+    final done = _setReps[_current.exercise.id];
+    final amount = done != null && done.isNotEmpty
+        ? done.reduce((a, b) => a > b ? a : b)
+        : _current.reps ?? _current.exercise.reps ?? _current.seconds ?? _current.exercise.seconds;
     if (amount != null) _amounts[_current.exercise.id] = amount;
     _nextExercise();
   }
@@ -381,7 +436,14 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     var bests = const <String>[];
     if (_done.isNotEmpty) {
       bests = newBestsIn(
-        WorkoutLog(id: '', date: DateTime.now(), exerciseIds: _done, amounts: _amounts),
+        WorkoutLog(
+          id: '',
+          date: DateTime.now(),
+          exerciseIds: _done,
+          amounts: _amounts,
+          loadsKg: _loads,
+          setReps: _setReps,
+        ),
         ref.read(workoutLogProvider),
       );
       await ref
@@ -397,6 +459,14 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
               lighter: _lighter,
               rpe: rpe,
               amounts: _amounts,
+              loadsKg: {
+                for (final e in _loads.entries)
+                  if (_done.contains(e.key)) e.key: e.value,
+              },
+              setReps: {
+                for (final e in _setReps.entries)
+                  if (_done.contains(e.key)) e.key: e.value,
+              },
             ),
           );
       final hcId = ref.read(settingsProvider).healthProfileId;
@@ -538,6 +608,18 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                                 : ''}',
                             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                           ),
+                        if (_reps != null) _RepsRow(reps: _reps!, onChanged: (r) => setState(() => _repsNow = r)),
+                        if (_setReps[e.id]?.isNotEmpty ?? false)
+                          Text(
+                            'Done: ${[for (var i = 0; i < _setReps[e.id]!.length; i++) '${_setReps[e.id]![i]}${(_loads[e.id]?.length ?? 0) > i ? ' × ${formatWeight(_loads[e.id]![i], lb: ref.watch(settingsProvider).useLb)}' : ''}'].join(', ')}',
+                            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        if (_weighted)
+                          _WeightRow(
+                            kg: _weightNow,
+                            lb: ref.watch(settingsProvider).useLb,
+                            onChanged: (kg) => setState(() => _weightKg = kg),
+                          ),
                         const SizedBox(height: 12),
                         if (rest > 0)
                           Card(
@@ -657,4 +739,104 @@ Map<dynamic, dynamic>? savedSession(WidgetRef ref) {
   final now = DateTime.now();
   if (d == null || d.year != now.year || d.month != now.month || d.day != now.day) return null;
   return raw;
+}
+
+/// Weight used for the current set, with - and + buttons. Tapping the number lets you type it.
+class _WeightRow extends StatelessWidget {
+  const _WeightRow({required this.kg, required this.lb, required this.onChanged});
+  final double? kg;
+  final bool lb;
+  final ValueChanged<double?> onChanged;
+
+  double get _step => lb ? 2.5 * kgPerLb : 1;
+
+  Future<void> _type(BuildContext context) async {
+    final c = TextEditingController(text: kg == null ? '' : formatWeight(kg!, lb: lb).split(' ').first);
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Weight used'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(suffixText: lb ? 'lb' : 'kg', helperText: 'For one dumbbell or kettlebell'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (v == null) return;
+    final n = double.tryParse(v.trim().replaceAll(',', '.'));
+    if (n == null || n <= 0 || n > 500) return;
+    onChanged(lb ? n * kgPerLb : n);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    if (kg == null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.fitness_center),
+          label: const Text('Add the weight you\'re using'),
+          onPressed: () => _type(context),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Text('Weight', style: text.titleMedium),
+          const Spacer(),
+          IconButton.outlined(
+            tooltip: 'Lighter',
+            icon: const Icon(Icons.remove),
+            onPressed: kg! - _step <= 0 ? null : () => onChanged(kg! - _step),
+          ),
+          TextButton(
+            onPressed: () => _type(context),
+            child: Text(formatWeight(kg!, lb: lb), style: text.titleLarge),
+          ),
+          IconButton.outlined(tooltip: 'Heavier', icon: const Icon(Icons.add), onPressed: () => onChanged(kg! + _step)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reps done in this set, with - and + buttons.
+class _RepsRow extends StatelessWidget {
+  const _RepsRow({required this.reps, required this.onChanged});
+  final int reps;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Row(
+      children: [
+        Text('Reps this set', style: Theme.of(context).textTheme.titleMedium),
+        const Spacer(),
+        IconButton.outlined(
+          tooltip: 'Fewer reps',
+          icon: const Icon(Icons.remove),
+          onPressed: reps <= 1 ? null : () => onChanged(reps - 1),
+        ),
+        SizedBox(
+          width: 56,
+          child: Text('$reps', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+        ),
+        IconButton.outlined(
+          tooltip: 'More reps',
+          icon: const Icon(Icons.add),
+          onPressed: reps >= 200 ? null : () => onChanged(reps + 1),
+        ),
+      ],
+    ),
+  );
 }

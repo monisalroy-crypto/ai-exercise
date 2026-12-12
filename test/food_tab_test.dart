@@ -169,4 +169,27 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets('look back at yesterday and log food on that day; weekly average shown', (tester) async {
+    final c = await open(tester, adult());
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    await tester.runAsync(
+      () => c
+          .read(foodProvider.notifier)
+          .add(FoodEntry(id: 'y', date: yesterday, name: 'Yesterday toast', calories: 300, proteinG: 10)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Yesterday toast'), findsNothing);
+    expect(find.textContaining('Average 300 kcal'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous day'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('Yesterday toast'), findsOneWidget);
+    expect(find.textContaining('Add food to'), findsOneWidget);
+    expect(find.text('Water today'), findsNothing);
+    await tester.tap(find.byTooltip('Next day'));
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsWidgets);
+    expect(find.byTooltip('Next day'), findsOneWidget);
+  });
 }
