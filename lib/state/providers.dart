@@ -160,6 +160,28 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
   );
 });
 
+/// Breaks from sitting the person logged ("I stood up and moved"), last 30 days.
+class MoveBreaksNotifier extends Notifier<List<DateTime>> {
+  String get _key => 'moveBreaks:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  List<DateTime> build() => [
+    for (final s in ref.read(storageProvider).read<List<dynamic>>(_key) ?? const []) ?DateTime.tryParse('$s'),
+  ];
+
+  Future<void> add() async {
+    final now = DateTime.now();
+    state = [
+      for (final d in state)
+        if (now.difference(d) < const Duration(days: 30)) d,
+      now,
+    ];
+    await ref.read(storageProvider).write(_key, [for (final d in state) d.toIso8601String()]);
+  }
+}
+
+final moveBreaksProvider = NotifierProvider<MoveBreaksNotifier, List<DateTime>>(MoveBreaksNotifier.new);
+
 /// "I'm ill" record for the active person (returning-after-illness rule).
 class IllnessNotifier extends Notifier<IllnessRecord?> {
   String get _key => 'illness:${ref.watch(activeProfileProvider)?.id}';

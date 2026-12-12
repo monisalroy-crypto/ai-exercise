@@ -255,6 +255,8 @@ class TodayTab extends ConsumerWidget {
         _DayModeCard(mode: ref.watch(dayModeProvider)),
         const SizedBox(height: 8),
         const IllnessCard(),
+        const SizedBox(height: 8),
+        const MoveBreakButton(),
         const SizedBox(height: 12),
         // Week at a glance
         Card(

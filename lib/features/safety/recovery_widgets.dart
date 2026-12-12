@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/models.dart' show Sex;
+import '../../domain/guidelines.dart' show moveBreaksPerDay, moveBreaksToday;
 import '../../domain/recovery_rules.dart';
 import '../../state/providers.dart';
 
@@ -398,6 +399,24 @@ class _EnergyCheckCardState extends ConsumerState<EnergyCheckCard> {
             }
           }
         },
+      ),
+    );
+  }
+}
+
+/// Today: log a break from sitting (WHO: sit less, move more, at every age).
+class MoveBreakButton extends ConsumerWidget {
+  const MoveBreakButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = moveBreaksToday(ref.watch(moveBreaksProvider));
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        icon: const Icon(Icons.directions_walk),
+        label: Text('I stood up and moved ($today of $moveBreaksPerDay today)'),
+        onPressed: () => ref.read(moveBreaksProvider.notifier).add(),
       ),
     );
   }

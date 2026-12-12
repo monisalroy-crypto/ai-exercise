@@ -239,6 +239,9 @@ enum ExerciseCategory { strength, cardio, balance, physio, mobility }
 /// Movement traits used to filter out exercises that clash with a condition.
 enum Trait {
   highImpact,
+
+  /// Jumping, stamping or heel drops that load bones (WHO bone-strengthening; osteoporosis bone builder).
+  boneImpact,
   deepKneeBend,
   kneeLoad,
   spinalFlexion,

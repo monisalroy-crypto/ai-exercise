@@ -414,13 +414,13 @@ class _Stat extends StatelessWidget {
 /// Weekly guideline meter: active minutes and strength days against the WHO
 /// targets for this person's age. Counts app sessions, other activities and
 /// watch workouts.
-class _GuidelineCard extends StatelessWidget {
+class _GuidelineCard extends ConsumerWidget {
   const _GuidelineCard({required this.age, required this.all});
   final int age;
   final List<WorkoutLog> all;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final g = guidelineFor(age);
     final minutes = activeMinutesThisWeek(all);
     final strengthIds = {
@@ -428,6 +428,16 @@ class _GuidelineCard extends StatelessWidget {
         if (e.category == ExerciseCategory.strength) e.id,
     };
     final strength = strengthDaysThisWeek(all, strengthIds);
+    final boneIds = {
+      for (final e in exerciseLibrary)
+        if (e.traits.contains(Trait.boneImpact)) e.id,
+      'jump_rope',
+      'jumping_jacks',
+      'high_knees',
+      'rope_high_knee',
+    };
+    final bone = boneDaysThisWeek(all, boneIds);
+    final breakDays = moveBreakDaysThisWeek(ref.watch(moveBreaksProvider));
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     Widget bar(String label, int value, int target, String unit) => Padding(
@@ -463,6 +473,8 @@ class _GuidelineCard extends StatelessWidget {
             Text('Weekly health guideline', style: text.titleMedium),
             bar('Active minutes', minutes, g.minutes, 'min'),
             bar('Strength days', strength, g.strengthDays, 'days'),
+            if (age < 18) bar('Bone days (jumping, hopping, skipping)', bone, boneDaysTarget, 'days'),
+            bar('Days with $moveBreaksPerDay breaks from sitting', breakDays, 7, 'days'),
             const SizedBox(height: 10),
             Text(g.source, style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
           ],

@@ -78,7 +78,18 @@ const conditions = <Condition>[
     avoid: {Trait.highIntensity},
     note: 'Keep your inhaler with you and warm up gradually.',
   ),
-  Condition(id: 'osteoporosis', label: 'Osteoporosis', avoid: {Trait.highImpact, Trait.spinalFlexion}),
+  Condition(
+    id: 'osteoporosis',
+    label: 'Osteoporosis or low bone density',
+    avoid: {Trait.highImpact, Trait.spinalFlexion},
+    note: 'Try the Bone builder program: impact and strength moves help keep bones strong.',
+  ),
+  Condition(
+    id: 'spine_fracture',
+    label: 'Spinal (vertebral) fracture',
+    avoid: {Trait.highImpact, Trait.boneImpact, Trait.spinalFlexion},
+    note: 'Brisk walking instead of impact moves, and no bending forward under load.',
+  ),
   Condition(
     id: 'arthritis',
     label: 'Arthritis',
