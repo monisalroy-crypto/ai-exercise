@@ -12,6 +12,7 @@ import '../../domain/safety.dart';
 import '../../domain/streaks.dart';
 import '../../state/providers.dart';
 import '../help/help.dart';
+import '../safety/recovery_widgets.dart';
 import '../safety/safety_widgets.dart';
 import '../workout/snack_screen.dart';
 import '../workout/workout_session_screen.dart';
@@ -249,7 +250,10 @@ class TodayTab extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 8),
+        const CrashCheckCard(),
         _DayModeCard(mode: ref.watch(dayModeProvider)),
+        const SizedBox(height: 8),
+        const IllnessCard(),
         const SizedBox(height: 12),
         // Week at a glance
         Card(

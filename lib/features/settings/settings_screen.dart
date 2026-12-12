@@ -6,6 +6,7 @@ import '../../core/health_service.dart';
 import '../../core/notifications.dart';
 import '../../domain/exercise_library.dart';
 import '../../state/providers.dart';
+import '../safety/recovery_widgets.dart';
 import 'backup_section.dart';
 import 'feedback.dart';
 import 'lock_screen.dart';
@@ -247,6 +248,24 @@ class SettingsScreen extends ConsumerWidget {
                       await ref.read(healthProvider.notifier).refresh();
                     },
             ),
+          const _Header('Safety'),
+          ListTile(
+            leading: const Icon(Icons.medical_information_outlined),
+            title: const Text('Emergency info'),
+            subtitle: const Text('Who to call, conditions, medicines. Shown on the "Stop and get help" screen.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmergencyInfoScreen())),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.battery_3_bar_outlined),
+            title: const Text('Pacing mode'),
+            subtitle: const Text(
+              'For people who feel much worse a day or two after doing too much (for example long COVID). '
+              'The plan stops getting harder by itself, sessions stay short, and the app checks on you the next day.',
+            ),
+            value: ref.watch(pacingProvider).on,
+            onChanged: (v) => ref.read(pacingProvider.notifier).setOn(v),
+          ),
           const _Header('For coaches and physios'),
           ListTile(
             leading: const Icon(Icons.groups_outlined),

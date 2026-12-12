@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/pin.dart';
 import '../../state/providers.dart';
+import '../safety/recovery_widgets.dart';
 
 /// Asks for the active profile's PIN. Other people can switch to their own profile.
 class LockScreen extends ConsumerStatefulWidget {
@@ -75,6 +76,15 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   onTap: () => ref.read(activeProfileIdProvider.notifier).set(o.id),
                 ),
             ],
+            const SizedBox(height: 24),
+            const EmergencyCallButton(),
+            if (p != null)
+              if (readEmergencyInfo(ref, p.id) case final info when info.onLock && hasEmergencyInfo(info))
+                TextButton.icon(
+                  icon: const Icon(Icons.medical_information_outlined),
+                  label: Text('Emergency info for ${p.name}'),
+                  onPressed: () => showEmergencyInfo(context, p.name, info),
+                ),
             const SizedBox(height: 24),
             Text(
               'Forgot the PIN? Restore from a backup, or delete the app\'s data in phone settings. '

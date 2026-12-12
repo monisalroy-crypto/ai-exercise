@@ -134,7 +134,11 @@ Future<bool> sendProgressWithChoices(BuildContext context, ProgressReport r, Str
     ),
   );
   if (go != true) return false;
-  await shareProgress(r.without(pain: !pain, form: !form, loads: !loads), coachName, password: pass.text);
+  await shareProgress(
+    r.without(pain: !pain, form: !form, loads: !loads),
+    coachName,
+    password: pass.text,
+  );
   return true;
 }
 

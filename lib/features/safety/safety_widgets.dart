@@ -3,13 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
 import '../../domain/safety.dart';
+import '../../domain/recovery_rules.dart';
 import '../../state/providers.dart';
+import 'recovery_widgets.dart';
 
 /// "Stop and get help" sheet. Reporting a warning sign stops exercise and turns
 /// on safe mode until the person confirms they've seen a clinician.
 Future<bool> showGetHelp(BuildContext context, WidgetRef ref) async {
   final profile = ref.read(activeProfileProvider);
   final pregnant = profile?.conditionIds.contains('pregnancy') ?? false;
+  final child = (profile?.age ?? 18) < 13;
+  final info = profile == null ? null : readEmergencyInfo(ref, profile.id);
   final reported = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -31,9 +35,13 @@ Future<bool> showGetHelp(BuildContext context, WidgetRef ref) async {
                 ],
               ),
               const SizedBox(height: 12),
-              const Text('Stop exercising straight away if you have any of these:'),
+              Text(
+                child
+                    ? 'Stop straight away and tell a grown-up if you have any of these:'
+                    : 'Stop exercising straight away if you have any of these:',
+              ),
               const SizedBox(height: 8),
-              for (final s in [...warningSigns, if (pregnant) ...pregnancyWarningSigns])
+              for (final s in [...(child ? childWarningSigns : warningSigns), if (pregnant) ...pregnancyWarningSigns])
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
@@ -56,11 +64,37 @@ Future<bool> showGetHelp(BuildContext context, WidgetRef ref) async {
                   ),
                 ),
               ),
+              const SizedBox(height: 8),
+              const EmergencyCallButton(),
+              const SizedBox(height: 8),
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.wb_sunny_outlined),
+                      label: const Text('Too hot'),
+                      onPressed: () => showHeatHelp(ctx),
+                    ),
+                  ),
+                  if (info != null && hasEmergencyInfo(info))
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.medical_information_outlined),
+                        label: const Text('My info'),
+                        onPressed: () => showEmergencyInfo(ctx, profile!.name, info),
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: scheme.errorContainer,
+                    foregroundColor: scheme.onErrorContainer,
+                  ),
                   onPressed: () => Navigator.pop(ctx, true),
                   child: const Text('I have one of these'),
                 ),

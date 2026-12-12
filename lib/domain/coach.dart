@@ -122,6 +122,7 @@ bool needsNewerApp(String text) {
     return false;
   }
 }
+
 const progressFormat = 'ai-exercise-progress';
 const _codePrefix = 'AIEX-PLAN:';
 
@@ -216,11 +217,7 @@ class ProgressReport {
     made: made,
     sessions: [
       for (final s in sessions)
-        WorkoutLog.fromJson({
-          ...s.toJson(),
-          if (form) 'formScores': null,
-          if (loads) 'loadsKg': null,
-        }),
+        WorkoutLog.fromJson({...s.toJson(), if (form) 'formScores': null, if (loads) 'loadsKg': null}),
     ],
     pain: pain ? const [] : this.pain,
   );

@@ -11,6 +11,7 @@ import '../domain/family.dart';
 import '../domain/meal_plan.dart';
 import '../domain/coach.dart';
 import '../domain/models.dart';
+import '../domain/recovery_rules.dart';
 import '../domain/nutrition.dart';
 import '../domain/plan_builder.dart';
 import '../domain/programs.dart';
@@ -109,21 +110,111 @@ final activeProfileProvider = Provider<Profile?>((ref) {
 final planProvider = Provider<WeeklyPlan?>((ref) {
   final p = ref.watch(activeProfileProvider);
   if (p == null) return null;
-  final easier = recentPainNeedsEasier(ref.watch(painProvider));
+  final now = DateTime.now();
+  final illness = ref.watch(illnessProvider)?.stageAt(now) ?? IllnessStage.none;
+  final pacing = ref.watch(pacingProvider);
+  final crashed = pacing.on && recentCrash(pacing.crashes, now);
+  final rebuilding = illness == IllnessStage.rebuilding;
+  final resting = illness == IllnessStage.ill || illness == IllnessStage.waitAfterFever || crashed;
+  final easier = recentPainNeedsEasier(ref.watch(painProvider)) || rebuilding;
   final coach = ref.watch(coachPlanProvider);
-  final base = PlanBuilder().build(
+  var readiness = ref.watch(readinessProvider);
+  if (resting) {
+    readiness = Readiness.recovery;
+  } else if (pacing.on && readiness == Readiness.ready) {
+    readiness = Readiness.easier;
+  }
+  var progress = progressFor(ref.watch(workoutLogProvider));
+  if ((pacing.on || rebuilding) && progress == Progress.harder) progress = Progress.same;
+  final built = PlanBuilder().build(
     p,
     easier: easier,
     swaps: ref.watch(swapsProvider),
     dayMode: ref.watch(dayModeProvider),
-    progress: progressFor(ref.watch(workoutLogProvider)),
-    readiness: ref.watch(readinessProvider),
+    progress: progress,
+    readiness: readiness,
     program: ref.watch(activeProgramProvider)?.$1,
     programWeek: ref.watch(activeProgramProvider)?.$2 ?? 1,
   );
+  final extra = [
+    if (ref.watch(illnessProvider) case final r? when illness != IllnessStage.none) illnessMessage(r, now),
+    if (pacing.on)
+      crashed
+          ? 'Pacing: you crashed recently, so today is rest or the gentlest moves only.'
+          : 'Pacing is on: keep sessions under $pacingMaxMinutes minutes and stop before you feel tired.',
+  ];
+  final base = extra.isEmpty
+      ? built
+      : WeeklyPlan(
+          days: built.days,
+          notes: [...extra, ...built.notes],
+          gentleOnly: built.gentleOnly,
+          maxLevel: built.maxLevel,
+        );
   if (coach == null || coach.isEmpty) return base;
-  return applyCoachPlan(base, coach, p, pauseForPain: easier || ref.watch(dayModeProvider) == DayMode.flareUp);
+  return applyCoachPlan(
+    base,
+    coach,
+    p,
+    pauseForPain: easier || resting || ref.watch(dayModeProvider) == DayMode.flareUp,
+  );
 });
+
+/// "I'm ill" record for the active person (returning-after-illness rule).
+class IllnessNotifier extends Notifier<IllnessRecord?> {
+  String get _key => 'illness:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  IllnessRecord? build() {
+    final r = IllnessRecord.fromJson(ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key));
+    if (r != null && r.stageAt(DateTime.now()) == IllnessStage.none) return null;
+    return r;
+  }
+
+  Future<void> set(IllnessRecord? r) async {
+    state = r;
+    await ref.read(storageProvider).write(_key, r?.toJson());
+  }
+}
+
+final illnessProvider = NotifierProvider<IllnessNotifier, IllnessRecord?>(IllnessNotifier.new);
+
+/// Pacing mode for the active person, with the "crash" reports and when the app last asked.
+typedef PacingState = ({bool on, List<DateTime> crashes, DateTime? lastAsked});
+
+class PacingNotifier extends Notifier<PacingState> {
+  String get _key => 'pacing:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  PacingState build() {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key);
+    return (
+      on: raw?['on'] == true,
+      crashes: [for (final c in (raw?['crashes'] as List?) ?? const []) ?DateTime.tryParse('$c')],
+      lastAsked: DateTime.tryParse('${raw?['lastAsked']}'),
+    );
+  }
+
+  Future<void> _save(PacingState s) async {
+    state = s;
+    await ref.read(storageProvider).write(_key, {
+      'on': s.on,
+      'crashes': [
+        for (final c in s.crashes)
+          if (DateTime.now().difference(c) < const Duration(days: 60)) c.toIso8601String(),
+      ],
+      'lastAsked': s.lastAsked?.toIso8601String(),
+    });
+  }
+
+  Future<void> setOn(bool on) => _save((on: on, crashes: state.crashes, lastAsked: state.lastAsked));
+
+  /// Answer to "did you crash after your last session?".
+  Future<void> answer({required bool crashed}) =>
+      _save((on: state.on, crashes: [...state.crashes, if (crashed) DateTime.now()], lastAsked: DateTime.now()));
+}
+
+final pacingProvider = NotifierProvider<PacingNotifier, PacingState>(PacingNotifier.new);
 
 /// The plan this person's coach or physio sent (client side).
 class CoachPlanNotifier extends Notifier<CoachPlan?> {
@@ -529,9 +620,7 @@ final settingsProvider = NotifierProvider<SettingsNotifier, Settings>(SettingsNo
 
 /// The phone's region (two-letter country code from the system locale), e.g. 'US', 'GB', 'IN'.
 /// Used only on this phone, to apply rules that differ by country. Overridden in tests.
-final regionCodeProvider = Provider<String?>(
-  (ref) => WidgetsBinding.instance.platformDispatcher.locale.countryCode,
-);
+final regionCodeProvider = Provider<String?>((ref) => WidgetsBinding.instance.platformDispatcher.locale.countryCode);
 
 class BodyScanNotifier extends ProfileListNotifier<BodyScanResult> {
   @override

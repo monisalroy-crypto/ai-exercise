@@ -161,8 +161,10 @@ class MyCoachScreen extends ConsumerWidget {
                   context: context,
                   builder: (ctx) => AlertDialog(
                     title: const Text('Remove your coach\'s plan?'),
-                    content: const Text('The plan is deleted from this phone and your days go back to the app\'s own plan. '
-                        'Your history stays. Your coach only ever had what you sent them.'),
+                    content: const Text(
+                      'The plan is deleted from this phone and your days go back to the app\'s own plan. '
+                      'Your history stays. Your coach only ever had what you sent them.',
+                    ),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
                       FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Stop')),
