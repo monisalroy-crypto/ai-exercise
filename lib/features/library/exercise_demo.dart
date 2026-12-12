@@ -1,10 +1,16 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme.dart';
 
 import '../../domain/exercise_library.dart';
 import '../../domain/models.dart';
 
-/// Free, built-in animated demos: a stick figure drawn by the app from
-/// keyframes, so there are no video files, licences or downloads.
+/// Free, built-in animated demos: a see-through, glowing body with its skeleton
+/// and joints drawn on top, drawn by the app from keyframes, so there are no
+/// video files, licences or downloads.
 /// Side view, facing right. Coordinates run 0..1, y downwards, floor at 0.9.
 typedef DemoPose = Map<String, Offset>;
 
@@ -1669,14 +1675,13 @@ class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     if (_frames.isEmpty) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
-    final colors = _DemoColors(
-      bodyFill: scheme.primaryContainer,
-      farFill: Color.alphaBlend(scheme.primaryContainer.withValues(alpha: 0.45), scheme.surfaceContainerHighest),
-      outline: scheme.primary,
-      floor: scheme.outlineVariant,
-      kit: scheme.onSurfaceVariant,
-      band: scheme.tertiary,
+    const colors = _DemoColors(
+      bodyFill: DemoPalette.fillTop,
+      farFill: DemoPalette.fillBottom,
+      outline: DemoPalette.edge,
+      floor: DemoPalette.floor,
+      kit: DemoPalette.kit,
+      band: DemoPalette.band,
     );
     final prop = _props[_id] ?? (_equipment == 'chair' ? 'chair' : (_equipment == 'bar' ? 'bar' : null));
     return Column(
@@ -1694,7 +1699,14 @@ class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderSt
             }),
             child: Container(
               height: widget.height,
-              decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(20)),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const RadialGradient(
+                  radius: 0.9,
+                  colors: [DemoPalette.backgroundCentre, DemoPalette.backgroundEdge],
+                ),
+              ),
               child: AnimatedBuilder(
                 animation: _c,
                 builder: (context, _) => CustomPaint(
@@ -1776,7 +1788,127 @@ abstract class _DemoPainterBase extends CustomPainter {
     dx = (size.width - side) / 2;
   }
 
+  /// Faint grid behind the figure, like a motion-capture screen.
+  void drawGrid(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = DemoPalette.grid
+      ..strokeWidth = 1;
+    final step = side / 12;
+    for (var x = dx % step; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    for (var y = step; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  /// A limb from [a] to [b]: [r1] and [r2] are the half-widths at each end and
+  /// [bulge] widens the middle, like a muscle.
+  Path limb(Offset a, Offset b, double r1, double r2, [double bulge = 0]) {
+    final d = b - a;
+    final len = d.distance;
+    if (len < 0.5) return Path()..addOval(Rect.fromCircle(center: a, radius: math.max(r1, r2)));
+    final n = Offset(-d.dy / len, d.dx / len);
+    final ang = math.atan2(d.dy, d.dx);
+    final rm = (r1 + r2) / 2 + bulge;
+    final mid = (a + b) / 2;
+    Offset ctl(double sgn) {
+      final p0 = a + n * (sgn * r1);
+      final p2 = b + n * (sgn * r2);
+      final pm = mid + n * (sgn * rm);
+      return pm * 2 - (p0 + p2) / 2;
+    }
+
+    final c1 = ctl(1);
+    final c2 = ctl(-1);
+    final end1 = b + n * r2;
+    final end2 = a - n * r1;
+    return Path()
+      ..moveTo((a + n * r1).dx, (a + n * r1).dy)
+      ..quadraticBezierTo(c1.dx, c1.dy, end1.dx, end1.dy)
+      ..arcTo(Rect.fromCircle(center: b, radius: r2), ang + math.pi / 2, -math.pi, false)
+      ..quadraticBezierTo(c2.dx, c2.dy, end2.dx, end2.dy)
+      ..arcTo(Rect.fromCircle(center: a, radius: r1), ang - math.pi / 2, -math.pi, false)
+      ..close();
+  }
+
+  /// A smooth closed shape through [pts].
+  Path smoothClosed(List<Offset> pts) {
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    final n = pts.length;
+    for (var i = 0; i < n; i++) {
+      final p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      final c1 = p1 + (p2 - p0) / 6;
+      final c2 = p2 - (p3 - p1) / 6;
+      path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
+    }
+    return path..close();
+  }
+
+  /// Draws [parts] as one see-through, glowing body: a soft blue fill (overlaps
+  /// don't show as darker seams), faint inner lines where parts overlap, and a
+  /// bright glowing outline.
+  void drawGlassBody(Canvas canvas, Size size, List<Path> parts, {bool far = false}) {
+    if (parts.isEmpty) return;
+    final bounds = Offset.zero & size;
+    canvas.saveLayer(bounds, Paint()..color = Color.fromRGBO(0, 0, 0, far ? 0.2 : 0.42));
+    final fill = Paint()
+      ..shader = ui.Gradient.linear(Offset(dx, 0), Offset(dx + side * 0.3, side), const [
+        DemoPalette.fillTop,
+        DemoPalette.fillBottom,
+      ]);
+    for (final part in parts) {
+      canvas.drawPath(part, fill);
+    }
+    final inner = Paint()
+      ..color = DemoPalette.innerLine
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = side * 0.004
+      ..blendMode = BlendMode.srcATop;
+    for (final part in parts) {
+      canvas.drawPath(part, inner);
+    }
+    canvas.restore();
+    for (final glow in [true, false]) {
+      canvas.saveLayer(
+        bounds,
+        Paint()
+          ..imageFilter = glow ? ui.ImageFilter.blur(sigmaX: side * 0.02, sigmaY: side * 0.02) : null
+          ..color = Color.fromRGBO(0, 0, 0, far ? 0.45 : 1),
+      );
+      final edge = Paint()
+        ..color = glow ? DemoPalette.glow : DemoPalette.edge
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = side * (glow ? 0.02 : 0.011);
+      for (final part in parts) {
+        canvas.drawPath(part, edge);
+      }
+      // Keep only the outer half of each line, so the outline traces the
+      // whole body and not every part inside it.
+      final cut = Paint()..blendMode = BlendMode.dstOut;
+      for (final part in parts) {
+        canvas.drawPath(part, cut);
+      }
+      canvas.restore();
+    }
+  }
+
+  /// The skeleton: bones as lines and joints as dots.
+  void drawSkeleton(Canvas canvas, List<(String, String)> bones, List<String> joints) {
+    final bone = _cap(DemoPalette.bone.withValues(alpha: 0.92), side * 0.009);
+    for (final (a, b) in bones) {
+      if (at(a) != null && at(b) != null) canvas.drawLine(at(a)!, at(b)!, bone);
+    }
+    for (final j in joints) {
+      final c = at(j);
+      if (c == null) continue;
+      canvas.drawCircle(c, side * 0.017, Paint()..color = DemoPalette.jointRing);
+      canvas.drawCircle(c, side * 0.011, Paint()..color = DemoPalette.joint);
+    }
+  }
+
   void drawFloorAndProps(Canvas canvas, Size size, {required bool front}) {
+    drawGrid(canvas, size);
     final w = side * 0.035;
     final floorPaint = Paint()
       ..color = colors.floor
@@ -1924,52 +2056,89 @@ class _FigurePainter extends _DemoPainterBase {
   @override
   List<Offset> knees() => [?at('kn')];
 
+  /// Side view torso: chest at the front, seat at the back, narrower waist.
+  Path _torso(Offset sh, Offset hip) {
+    final d = hip - sh;
+    final len = d.distance;
+    if (len < 0.5) return limb(sh, hip, side * 0.06, side * 0.055);
+    final u = d / len;
+    final n = Offset(u.dy, -u.dx); // points to the front of the body
+    Offset at(double t, double w) => sh + u * (len * t) + n * (w * side);
+    const outline = [
+      (-0.12, 0.03), (-0.05, 0.058), (0.15, 0.068), (0.35, 0.06), (0.6, 0.05), (0.85, 0.056), (1.02, 0.05), // front
+      (1.12, 0.0), (1.05, -0.05), (0.92, -0.066), (0.7, -0.05), (0.45, -0.044), (0.15, -0.05), (-0.05, -0.045), // back
+      (-0.12, -0.02),
+    ];
+    return smoothClosed([for (final (t, w) in outline) at(t, w)]);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     setUp(size);
     drawFloorAndProps(canvas, size, front: false);
 
-    // Smooth outline figure: each body part is a rounded capsule. Parts in the
-    // same layer are drawn outline-first, then filled, so they merge into one
-    // smooth shape with no lines where they join.
-    final edge = side * 0.012;
-
-    // (from, to, width as a share of the box)
-    final parts = <String, List<(String, String, double)>>{
-      'far': [('hip', 'kn2', 0.07), ('kn2', 'an2', 0.055), ('sh', 'el2', 0.05), ('el2', 'wr2', 0.042)],
-      'body': [('sh', 'hip', 0.11), ('hip', 'kn', 0.075), ('kn', 'an', 0.058)],
-      'arm': [('sh', 'el', 0.052), ('el', 'wr', 0.044)],
-    };
-
+    // See-through body built from shaped parts (tapered limbs with a muscle
+    // bulge, a torso with chest and seat), then the skeleton on top.
     Offset? toe(String ankle) {
       final a = pose[ankle];
       if (a == null) return null;
       // Toes stay on the floor unless the whole foot is lifted.
-      return Offset(a.dx + 0.07, a.dy > 0.84 ? 0.9 : a.dy + 0.01);
+      return p(Offset(a.dx + 0.075, a.dy > 0.84 ? 0.9 : a.dy + 0.01).translate(0, -lift));
     }
 
-    void layer(String name, Color fill, {String? ankle, bool head = false}) {
-      final segs = [
-        for (final (a, b, wd) in parts[name]!)
-          if (at(a) != null && at(b) != null) (at(a)!, at(b)!, wd * side),
-        if (ankle != null && toe(ankle) != null) (at(ankle)!, p(toe(ankle)!.translate(0, -lift)), 0.04 * side),
-      ];
-      final h = head ? at('head') : null;
-      final neck = h != null && at('sh') != null ? (h, at('sh')!, 0.045 * side) : null;
-      final all = [...segs, ?neck];
-      for (final pass in [true, false]) {
-        final color = pass ? colors.outline : fill;
-        final extra = pass ? edge * 2 : 0.0;
-        for (final (a, b, wd) in all) {
-          canvas.drawLine(a, b, _cap(color, wd + extra));
-        }
-        if (h != null) canvas.drawCircle(h, side * 0.058 + extra / 2, Paint()..color = color);
+    double r(double v) => v * side;
+    // The far arm and leg sit a little up and back, so both can be seen.
+    final farShift = Offset(-0.018 * side, -0.012 * side);
+    Offset? far(String k) => at(k) == null ? null : at(k)! + farShift;
+
+    final sh = at('sh'), hip = at('hip'), head = at('head');
+    final farParts = <Path>[
+      if (hip != null && far('kn2') != null) limb(hip, far('kn2')!, r(0.058), r(0.04), r(0.008)),
+      if (far('kn2') != null && far('an2') != null) limb(far('kn2')!, far('an2')!, r(0.038), r(0.024), r(0.01)),
+      if (far('an2') != null && toe('an2') != null) limb(far('an2')!, toe('an2')! + farShift, r(0.022), r(0.014)),
+      if (sh != null && far('el2') != null) limb(sh, far('el2')!, r(0.034), r(0.026), r(0.006)),
+      if (far('el2') != null && far('wr2') != null) limb(far('el2')!, far('wr2')!, r(0.026), r(0.018), r(0.004)),
+    ];
+    final bodyParts = <Path>[
+      if (sh != null && hip != null) _torso(sh, hip),
+      if (sh != null && head != null) limb(sh, Offset.lerp(sh, head, 0.55)!, r(0.026), r(0.022)),
+      if (sh != null && head != null) Path()..addOval(Rect.fromCenter(center: head, width: r(0.1), height: r(0.116))),
+      if (hip != null && at('kn') != null) limb(hip, at('kn')!, r(0.06), r(0.042), r(0.009)),
+      if (at('kn') != null && at('an') != null) limb(at('kn')!, at('an')!, r(0.04), r(0.025), r(0.011)),
+      if (at('an') != null && toe('an') != null) limb(at('an')!, toe('an')!, r(0.024), r(0.015)),
+    ];
+    final el = at('el'), wr = at('wr');
+    final armParts = <Path>[
+      if (sh != null && el != null) limb(sh, el, r(0.036), r(0.027), r(0.007)),
+      if (el != null && wr != null) limb(el, wr, r(0.027), r(0.019), r(0.005)),
+      if (el != null && wr != null && (wr - el).distance > 0)
+        limb(wr, wr + (wr - el) / (wr - el).distance * r(0.035), r(0.02), r(0.016)),
+    ];
+
+    drawGlassBody(canvas, size, farParts, far: true);
+    drawGlassBody(canvas, size, bodyParts);
+    drawGlassBody(canvas, size, armParts);
+
+    // Far side skeleton, faint and shifted like the far limbs.
+    canvas.save();
+    canvas.translate(farShift.dx, farShift.dy);
+    final farBone = _cap(DemoPalette.bone.withValues(alpha: 0.4), side * 0.007);
+    for (final (x, y) in [('hip', 'kn2'), ('kn2', 'an2'), ('sh', 'el2'), ('el2', 'wr2')]) {
+      if (at(x) != null && at(y) != null) {
+        canvas.drawLine(at(x)! - (x == 'hip' || x == 'sh' ? farShift : Offset.zero), at(y)!, farBone);
       }
     }
-
-    layer('far', colors.farFill, ankle: 'an2');
-    layer('body', colors.bodyFill, ankle: 'an', head: true);
-    layer('arm', colors.bodyFill);
+    for (final j in ['el2', 'wr2', 'kn2', 'an2']) {
+      if (at(j) != null) {
+        canvas.drawCircle(at(j)!, side * 0.009, Paint()..color = DemoPalette.joint.withValues(alpha: 0.5));
+      }
+    }
+    canvas.restore();
+    drawSkeleton(
+      canvas,
+      const [('head', 'sh'), ('sh', 'hip'), ('hip', 'kn'), ('kn', 'an'), ('sh', 'el'), ('el', 'wr')],
+      const ['sh', 'el', 'wr', 'hip', 'kn', 'an'],
+    );
     drawKit(canvas);
   }
 
@@ -1992,42 +2161,73 @@ class _FrontPainter extends _DemoPainterBase {
   void paint(Canvas canvas, Size size) {
     setUp(size);
     drawFloorAndProps(canvas, size, front: true);
-    final edge = side * 0.012;
-    final limbs = [('hipR', 'knR', 0.075), ('knR', 'anR', 0.058), ('hipL', 'knL', 0.075), ('knL', 'anL', 0.058)];
-    final arms = [('shR', 'elR', 0.052), ('elR', 'wrR', 0.044), ('shL', 'elL', 0.052), ('elL', 'wrL', 0.044)];
-    final torso = Path();
-    final corners = [at('shR'), at('shL'), at('hipL'), at('hipR')];
-    if (corners.every((c) => c != null)) {
-      torso.addPolygon([for (final c in corners) c!], true);
-    }
-    final neckTop = at('head');
-    final neckBase = at('shR') != null && at('shL') != null ? Offset.lerp(at('shR'), at('shL'), 0.5) : null;
+    double r(double v) => v * side;
+    Path? part(String a, String b, double r1, double r2, [double bulge = 0]) =>
+        at(a) != null && at(b) != null ? limb(at(a)!, at(b)!, r(r1), r(r2), r(bulge)) : null;
 
-    for (final pass in [true, false]) {
-      final color = pass ? colors.outline : colors.bodyFill;
-      final extra = pass ? edge * 2 : 0.0;
-      for (final (a, b, wd) in limbs) {
-        if (at(a) != null && at(b) != null) canvas.drawLine(at(a)!, at(b)!, _cap(color, wd * side + extra));
-      }
-      // Feet point outward slightly.
-      for (final (k, dir) in [('anR', -1.0), ('anL', 1.0)]) {
-        final a = at(k);
-        if (a != null) {
-          canvas.drawLine(a, a.translate(dir * side * 0.03, side * 0.005), _cap(color, side * 0.04 + extra));
-        }
-      }
-      canvas.drawPath(torso, _cap(color, side * 0.06 + extra));
-      canvas.drawPath(torso, Paint()..color = color);
-      if (neckTop != null && neckBase != null) canvas.drawLine(neckTop, neckBase, _cap(color, side * 0.045 + extra));
-      if (neckTop != null) canvas.drawCircle(neckTop, side * 0.058 + extra / 2, Paint()..color = color);
+    final head = at('head');
+    final shR = at('shR'), shL = at('shL'), hipR = at('hipR'), hipL = at('hipL');
+    final neckBase = shR != null && shL != null ? Offset.lerp(shR, shL, 0.5) : null;
+    Path? torso;
+    if (shR != null && shL != null && hipR != null && hipL != null) {
+      final cx = (shR.dx + shL.dx + hipR.dx + hipL.dx) / 4;
+      Offset out(Offset o, double by) => o.translate((o.dx >= cx ? 1 : -1) * by * side, 0);
+      final waistR = Offset.lerp(shR, hipR, 0.62)!, waistL = Offset.lerp(shL, hipL, 0.62)!;
+      torso = smoothClosed([
+        out(shR, 0.03).translate(0, -0.01 * side),
+        out(Offset.lerp(shR, hipR, 0.25)!, 0.02),
+        out(waistR, 0.002),
+        out(hipR, 0.03),
+        out(hipR, 0.012).translate(0, 0.035 * side),
+        Offset.lerp(hipR, hipL, 0.5)!.translate(0, 0.045 * side),
+        out(hipL, 0.012).translate(0, 0.035 * side),
+        out(hipL, 0.03),
+        out(waistL, 0.002),
+        out(Offset.lerp(shL, hipL, 0.25)!, 0.02),
+        out(shL, 0.03).translate(0, -0.01 * side),
+        neckBase!.translate(0, -0.012 * side),
+      ]);
     }
-    for (final pass in [true, false]) {
-      final color = pass ? colors.outline : colors.bodyFill;
-      final extra = pass ? edge * 2 : 0.0;
-      for (final (a, b, wd) in arms) {
-        if (at(a) != null && at(b) != null) canvas.drawLine(at(a)!, at(b)!, _cap(color, wd * side + extra));
-      }
+    Path? foot(String k, double dir) {
+      final a = at(k);
+      return a == null ? null : limb(a, a.translate(dir * side * 0.035, side * 0.008), r(0.022), r(0.016));
     }
+
+    final bodyParts = <Path>[
+      ?torso,
+      if (head != null && neckBase != null) limb(neckBase, Offset.lerp(neckBase, head, 0.55)!, r(0.026), r(0.022)),
+      if (head != null) Path()..addOval(Rect.fromCenter(center: head, width: r(0.1), height: r(0.116))),
+      ?part('hipR', 'knR', 0.055, 0.04, 0.008),
+      ?part('knR', 'anR', 0.038, 0.024, 0.01),
+      ?part('hipL', 'knL', 0.055, 0.04, 0.008),
+      ?part('knL', 'anL', 0.038, 0.024, 0.01),
+      ?foot('anR', -1),
+      ?foot('anL', 1),
+    ];
+    final armParts = <Path>[
+      ?part('shR', 'elR', 0.034, 0.026, 0.006),
+      ?part('elR', 'wrR', 0.026, 0.018, 0.004),
+      ?part('shL', 'elL', 0.034, 0.026, 0.006),
+      ?part('elL', 'wrL', 0.026, 0.018, 0.004),
+      for (final w in ['wrR', 'wrL'])
+        if (at(w) != null) Path()..addOval(Rect.fromCircle(center: at(w)!, radius: r(0.02))),
+    ];
+    drawGlassBody(canvas, size, bodyParts);
+    drawGlassBody(canvas, size, armParts);
+    if (head != null && neckBase != null && hipR != null && hipL != null) {
+      final hipMid = Offset.lerp(hipR, hipL, 0.5)!;
+      final bone = _cap(DemoPalette.bone.withValues(alpha: 0.92), side * 0.009);
+      canvas.drawLine(head, neckBase, bone);
+      canvas.drawLine(neckBase, hipMid, bone);
+    }
+    drawSkeleton(
+      canvas,
+      const [
+        ('shR', 'shL'), ('hipR', 'hipL'), ('shR', 'elR'), ('elR', 'wrR'), ('shL', 'elL'), ('elL', 'wrL'), //
+        ('hipR', 'knR'), ('knR', 'anR'), ('hipL', 'knL'), ('knL', 'anL'),
+      ],
+      const ['shR', 'shL', 'elR', 'elL', 'wrR', 'wrL', 'hipR', 'hipL', 'knR', 'knL', 'anR', 'anL'],
+    );
     drawKit(canvas);
   }
 

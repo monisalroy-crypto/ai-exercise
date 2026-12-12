@@ -88,3 +88,24 @@ ThemeData buildTheme(Brightness brightness, {bool highContrast = false}) {
     expansionTileTheme: const ExpansionTileThemeData(shape: Border(), collapsedShape: Border()),
   );
 }
+
+/// Fixed colours for the exercise demos: a glowing, see-through blue body on a
+/// dark blue grid, with the skeleton and joints drawn on top. The user chose
+/// this look (December 2026); it is the same in light and dark mode, so these
+/// are the one place outside QR codes where colours are fixed. See DESIGN.md.
+abstract final class DemoPalette {
+  static const backgroundCentre = Color(0xFF173A8C);
+  static const backgroundEdge = Color(0xFF0B1D4A);
+  static const grid = Color(0x2478AAFF);
+  static const floor = Color(0x8096BEFF);
+  static const fillTop = Color(0xFF78AFFF);
+  static const fillBottom = Color(0xFF285ADC);
+  static const innerLine = Color(0xFFC8E1FF);
+  static const edge = Color(0xFFCFE3FF);
+  static const glow = Color(0xFF5AA0FF);
+  static const bone = Color(0xEBEBF5FF);
+  static const joint = Color(0xFFFF4D6D);
+  static const jointRing = Color(0xFFFFFFFF);
+  static const kit = Color(0xFFDCE9FF);
+  static const band = Color(0xFFFFC857);
+}
