@@ -27,7 +27,8 @@ typedef OnlineFetch = Future<(int, String)> Function(
   String? body,
 });
 
-Future<(int, String)> _httpFetch(String method, Uri uri, {Map<String, String> headers = const {}, String? body}) async {
+/// Plain HTTPS request used by the app's optional online features.
+Future<(int, String)> httpFetch(String method, Uri uri, {Map<String, String> headers = const {}, String? body}) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
     final req = await client.openUrl(method, uri);
@@ -46,7 +47,7 @@ Future<(int, String)> _httpFetch(String method, Uri uri, {Map<String, String> he
 
 /// Tests replace this.
 @visibleForTesting
-OnlineFetch onlineFetch = _httpFetch;
+OnlineFetch onlineFetch = httpFetch;
 
 // ---------------- USDA FoodData Central ----------------
 
