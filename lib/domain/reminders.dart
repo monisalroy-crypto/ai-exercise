@@ -96,3 +96,35 @@ String? freshStartMoment(DateTime now) {
   if (now.weekday == DateTime.monday) return 'A new week';
   return null;
 }
+
+/// A short spoken pep talk after a workout, built from the person's own numbers (never made up). [logs] already
+/// includes the session just saved.
+String pepTalk(List<WorkoutLog> logs, DateTime now, {List<String> bestNames = const []}) {
+  final month = logs.where((l) => l.date.year == now.year && l.date.month == now.month).length;
+  final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+  final week = logs.where((l) => !l.date.isBefore(monday) && !l.date.isAfter(now)).length;
+  final total = logs.length;
+  final parts = <String>[
+    if (total == 1)
+      'Your very first workout. That\'s the hardest one done.'
+    else if (total % 10 == 0)
+      'That\'s workout number $total. What a milestone.'
+    else
+      'That\'s ${_ordinal(month)} workout this month${week > 1 ? ', and $week this week' : ''}.',
+    if (bestNames.isNotEmpty) 'New personal best on ${bestNames.join(' and ')}.',
+    'Well done.',
+  ];
+  return parts.join(' ');
+}
+
+String _ordinal(int n) {
+  final s = (n % 100 >= 11 && n % 100 <= 13)
+      ? 'th'
+      : switch (n % 10) {
+          1 => 'st',
+          2 => 'nd',
+          3 => 'rd',
+          _ => 'th',
+        };
+  return 'your $n$s';
+}

@@ -68,4 +68,16 @@ void main() {
     expect(freshStartMoment(DateTime(2026, 12, 14)), 'A new week');
     expect(freshStartMoment(DateTime(2026, 12, 10)), isNull);
   });
+
+  test('pep talk uses real counts', () {
+    final n = DateTime(2026, 12, 10, 19);
+    expect(pepTalk([log(n)], n), contains('very first'));
+    final logs = [log(DateTime(2026, 11, 30)), log(DateTime(2026, 12, 2)), log(DateTime(2026, 12, 8)), log(n)];
+    expect(
+      pepTalk(logs, n, bestNames: ['Squat']),
+      'That\'s your 3rd workout this month, and 2 this week. '
+      'New personal best on Squat. Well done.',
+    );
+    expect(pepTalk([for (var i = 1; i <= 10; i++) log(DateTime(2026, 12, i))], n), contains('number 10'));
+  });
 }

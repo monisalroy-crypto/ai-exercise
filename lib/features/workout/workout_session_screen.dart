@@ -582,6 +582,16 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     if (!mounted) return;
     final kid = (ref.read(activeProfileProvider)?.age ?? 18) < 13;
     final avgForm = _scores.isEmpty ? null : _scores.values.reduce((a, b) => a + b) ~/ _scores.length;
+    if (_done.isNotEmpty && _readAloud) {
+      final names = [
+        for (final id in bests)
+          if (exercisesById[id] case final e?) e.name,
+      ];
+      try {
+        await _tts.speak(pepTalk(ref.read(workoutLogProvider), DateTime.now(), bestNames: names));
+      } catch (_) {}
+    }
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
