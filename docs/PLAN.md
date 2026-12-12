@@ -273,6 +273,28 @@ Health shares); planned workouts to Health Connect (check); per-type notificatio
 evidence card; sleep target by age, hot-weather drinking, effort targets for people on beta-blockers, teen
 head-knock flag (all check sources first).
 
+**Status of B and C (12 December 2026, PR 2):**
+B built: 1 bone builder and kids' bone days; 2 move-break counter on the weekly meter; 3 check-in questions,
+adherence and flags, per-exercise comments, templates, reminder offer when a plan arrives; 4 physio scores (PSFS,
+grip, 5 chair rises, BP, with cut-off notes; they go in the doctor PDF with other measurements); 5 tendon
+programmes; 6 plate
+calculator, warm-up ramp, favourite routines, exercise notes; 7 "what next" after a programme; 8 protein by meal,
+weekly calorie budget (adults), recipes; 9 blood pressure and after-cancer programmes, BP log; 10 breathing and
+wind-down; 11 Quick Settings tile, app shortcuts, plan to calendar (.ics); 12 caregiver mode (coach mode "family"
+plans; the parent sends a short weekly message back).
+C built: pick-your-time sessions (5 to 30 minutes); fresh-start wording; muscle freshness and training-load check;
+spoken pep talk with real counts (read-aloud mode); kids' buddy (no notifications, no shop, never sad); symptom
+notes (periods, menopause, other); travel week; power cue (adults, ACSM 2026) and a minimum-dose note; supplements
+card (adults; NHS vitamin D); sleep target by age (AASM); head-knock sign for under-18s (CDC HEADS UP);
+beta-blocker effort tip.
+Still open from B: stand-up nudge (would be a second notification), coach note card on Today, supersets/circuits, warm-up and drop set types, per-set rest times, rep-count fix after a set,
+lighter-weight suggestion when form slips; vitamins and minerals (bundled food data has none); sodium in the food
+log; nutrition-label photo scan; breathing saved to Health Connect as mindfulness.
+Still open from C: audio-story walks (needs recorded or written stories); shift-worker day rollover (changes how
+every screen counts a day); Pixel Watch auto-detected activities and planned workouts to Health Connect (need a
+phone to check what Google Health shares); per-type notification controls (the app has only one notification
+today); hot-weather drinking reminder (needs weather data); creatine dose numbers (source not re-checked).
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.

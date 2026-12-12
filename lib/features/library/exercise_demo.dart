@@ -945,6 +945,14 @@ final Map<String, List<DemoPose>> _demos = {
 
 /// Exercises that share another exercise's movement.
 const _aliases = {
+  'heel_thump': 'calf_raise',
+  'stomp_march': 'march',
+  'small_jumps': 'jumping_jacks',
+  'wall_back_press': 'scap_squeeze',
+  'wrist_extension_hold': 'scap_squeeze',
+  'shoulder_turnout_hold': 'scap_squeeze',
+  'calf_raise_hold': 'calf_raise',
+  'side_lying_hip_hold': 'standing_hip_abduction',
   'goblet_squat': 'squat',
   'step_up': 'march',
   'heel_toe_walk': 'march',

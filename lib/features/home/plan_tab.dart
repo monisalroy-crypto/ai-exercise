@@ -1,8 +1,14 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../../domain/plan_builder.dart' show planToIcs;
 import '../../state/providers.dart';
+import '../../state/reminder_sync.dart';
 import '../onboarding/labels.dart';
 import 'exercise_tile.dart';
 
@@ -18,6 +24,32 @@ class PlanTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              icon: const Icon(Icons.event_outlined),
+              label: const Text('Add to my calendar'),
+              onPressed: () {
+                final m = reminderMinutesFor(ref) + 30;
+                final ics = planToIcs(plan, from: DateTime.now(), hour: (m ~/ 60) % 24, minute: m % 60);
+                SharePlus.instance.share(
+                  ShareParams(
+                    text: 'Open this file with your calendar app to add your workout days for the next 8 weeks.',
+                    files: [
+                      XFile.fromData(
+                        Uint8List.fromList(utf8.encode(ics)),
+                        name: 'workouts.ics',
+                        mimeType: 'text/calendar',
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
         Card(
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: ListTile(

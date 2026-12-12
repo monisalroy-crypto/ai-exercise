@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/health_service.dart';
 import '../../core/notifications.dart';
+import '../../domain/progression.dart';
 import '../../domain/exercise_library.dart';
 import '../../core/update_check.dart';
 import '../../state/providers.dart';
@@ -118,6 +119,7 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.readAloud || (active?.simpleMode ?? false),
             onChanged: (active?.simpleMode ?? false) ? null : (v) => notifier.update(settings.copyWith(readAloud: v)),
           ),
+          if (active != null && powerAllowedFor(active)) _PowerSwitch(profileId: active.id),
           SwitchListTile(
             title: const Text('Voice coaching'),
             subtitle: const Text('Spoken cues during the camera form check'),
@@ -289,11 +291,11 @@ class SettingsScreen extends ConsumerWidget {
             value: ref.watch(pacingProvider).on,
             onChanged: (v) => ref.read(pacingProvider.notifier).setOn(v),
           ),
-          const _Header('For coaches and physios'),
+          const _Header('For coaches, physios and family helpers'),
           ListTile(
             leading: const Icon(Icons.groups_outlined),
             title: const Text('Coach mode'),
-            subtitle: const Text('Make plans for your clients and see their progress'),
+            subtitle: const Text('Make plans for clients or a relative you help, and see their progress'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/coach'),
           ),
@@ -416,4 +418,30 @@ Future<void> _checkUpdates(BuildContext context) async {
       ],
     ),
   );
+}
+
+/// Power option (ACSM 2026): a cue to lift fast and lower slowly on strength moves. Per person, adults only.
+class _PowerSwitch extends ConsumerStatefulWidget {
+  const _PowerSwitch({required this.profileId});
+  final String profileId;
+
+  @override
+  ConsumerState<_PowerSwitch> createState() => _PowerSwitchState();
+}
+
+class _PowerSwitchState extends ConsumerState<_PowerSwitch> {
+  @override
+  Widget build(BuildContext context) {
+    final storage = ref.watch(storageProvider);
+    final key = 'powerCues:${widget.profileId}';
+    return SwitchListTile(
+      title: const Text('Power training cue'),
+      subtitle: const Text('Lift up fast, lower slowly (ACSM 2026). Power helps everyday moves like climbing stairs.'),
+      value: storage.read<bool>(key) ?? false,
+      onChanged: (v) async {
+        await storage.write(key, v);
+        if (mounted) setState(() {});
+      },
+    );
+  }
 }

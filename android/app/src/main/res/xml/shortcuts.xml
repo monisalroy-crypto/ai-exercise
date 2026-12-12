@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="workout"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_workout_short"
+        android:shortcutLongLabel="@string/shortcut_workout_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.alroy.ai_exercise"
+            android:targetClass="com.alroy.ai_exercise.MainActivity"
+            android:data="aiexercise://open/workout" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_quick_short"
+        android:shortcutLongLabel="@string/shortcut_quick_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.alroy.ai_exercise"
+            android:targetClass="com.alroy.ai_exercise.MainActivity"
+            android:data="aiexercise://open/workout?starter=1" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="breathe"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_breathe_short"
+        android:shortcutLongLabel="@string/shortcut_breathe_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.alroy.ai_exercise"
+            android:targetClass="com.alroy.ai_exercise.MainActivity"
+            android:data="aiexercise://open/breathe" />
+    </shortcut>
+</shortcuts>

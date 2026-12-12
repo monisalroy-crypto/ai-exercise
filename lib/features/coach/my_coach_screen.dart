@@ -3,8 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/notifications.dart';
+import '../../state/reminder_sync.dart';
 import '../../domain/coach.dart';
 import '../../domain/exercise_library.dart';
 import '../../domain/plan_builder.dart';
@@ -55,9 +58,30 @@ class MyCoachScreen extends ConsumerWidget {
     }
     if (ok == true) {
       await ref.read(coachPlanProvider.notifier).set(plan);
-      await ref
-          .read(storageProvider)
-          .write('coachPlanSince:${ref.read(activeProfileProvider)?.id}', DateTime.now().toIso8601String());
+      final pid = ref.read(activeProfileProvider)?.id;
+      final storage = ref.read(storageProvider);
+      await storage.write('coachPlanSince:$pid', DateTime.now().toIso8601String());
+      await storage.write('coachFeedback:$pid', <String, String>{});
+      await storage.write('coachCheckIn:$pid', <String, String>{});
+      // A fixed daily reminder helps people keep up home exercise (whiplash trial, 2024).
+      if (!ref.read(settingsProvider).remindersOn && context.mounted) {
+        final remind = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Remind you each day?'),
+            content: const Text('People who get one daily reminder keep up their home exercises much better.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No thanks')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes, remind me')),
+            ],
+          ),
+        );
+        if (remind == true && await Reminders.instance.requestPermission()) {
+          final s = ref.read(settingsProvider);
+          await ref.read(settingsProvider.notifier).update(s.copyWith(remindersOn: true));
+          await syncReminder(ref);
+        }
+      }
     }
   }
 
@@ -65,7 +89,9 @@ class MyCoachScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final plan = ref.watch(coachPlanProvider);
     final t = Theme.of(context).textTheme;
-    final who = plan == null || plan.coachName.isEmpty ? 'your coach' : plan.coachName;
+    final who = plan == null || plan.coachName.isEmpty
+        ? 'your ${plan?.family == true ? 'helper' : 'coach'}'
+        : plan.coachName;
     return Scaffold(
       appBar: AppBar(title: const Text('My coach or physio')),
       body: ListView(
@@ -97,12 +123,30 @@ class MyCoachScreen extends ConsumerWidget {
               Padding(padding: const EdgeInsets.only(top: 8), child: Text('Note: ${plan.note}')),
             const SizedBox(height: 8),
             ..._planDays(plan),
+            _FeedbackSection(plan: plan),
+            if (plan.questions.isNotEmpty) _CheckInSection(plan: plan),
             const SizedBox(height: 12),
+            if (plan.family) ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.favorite_outline),
+                  label: Text('Send my week to $who'),
+                  onPressed: () => _sendWeek(context, ref, plan),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'A short message: workouts and minutes this week, plus anything that hurt. You see it before it goes.',
+                style: t.bodySmall,
+              ),
+              const SizedBox(height: 8),
+            ],
             SizedBox(
               width: double.infinity,
-              child: FilledButton.icon(
+              child: (plan.family ? OutlinedButton.icon : FilledButton.icon)(
                 icon: const Icon(Icons.send),
-                label: Text('Send my progress to $who'),
+                label: Text(plan.family ? 'Send the full details file' : 'Send my progress to $who'),
                 onPressed: () => _sendProgress(context, ref, plan),
               ),
             ),
@@ -181,17 +225,48 @@ class MyCoachScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _sendProgress(BuildContext context, WidgetRef ref, CoachPlan plan) async {
+  ProgressReport _report(WidgetRef ref, CoachPlan plan) {
     final pid = ref.read(activeProfileProvider)?.id;
     final since =
         DateTime.tryParse(ref.read(storageProvider).read<String>('coachPlanSince:$pid') ?? '') ?? plan.created;
-    final report = buildProgressReport(
+    return buildProgressReport(
       plan,
       clientName: ref.read(activeProfileProvider)?.name ?? '',
       logs: ref.read(workoutLogProvider),
       pain: ref.read(painProvider),
       since: since,
+      feedback: {
+        for (final e in (ref.read(storageProvider).read<Map<dynamic, dynamic>>('coachFeedback:$pid') ?? {}).entries)
+          '${e.key}': ?ExerciseFeedback.values.where((f) => f.name == '${e.value}').firstOrNull,
+      },
+      checkIn: [
+        for (final q in plan.questions)
+          if ((ref.read(storageProvider).read<Map<dynamic, dynamic>>('coachCheckIn:$pid') ?? {})[q] case final String a
+              when a.trim().isNotEmpty)
+            (q, a.trim()),
+      ],
     );
+  }
+
+  /// Caregiver mode: share a plain weekly message the family helper can read in any chat app.
+  Future<void> _sendWeek(BuildContext context, WidgetRef ref, CoachPlan plan) async {
+    final text = weeklyCardText(_report(ref, plan), sessionsAsked: plan.sessionsPerWeek, now: DateTime.now());
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Your week'),
+        content: SingleChildScrollView(child: Text(text)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
+        ],
+      ),
+    );
+    if (ok == true) await SharePlus.instance.share(ShareParams(text: text));
+  }
+
+  Future<void> _sendProgress(BuildContext context, WidgetRef ref, CoachPlan plan) async {
+    final report = _report(ref, plan);
     if (report.sessions.isEmpty) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('No sessions since you got this plan yet. Do a workout first.')));
@@ -222,7 +297,11 @@ ProgressReport buildProgressReport(
   required List<WorkoutLog> logs,
   required List<PainCheck> pain,
   required DateTime since,
+  Map<String, ExerciseFeedback> feedback = const {},
+  List<(String, String)> checkIn = const [],
 }) => ProgressReport(
+  feedback: feedback,
+  checkIn: checkIn,
   planId: plan.id,
   clientName: clientName,
   made: DateTime.now(),
@@ -292,4 +371,114 @@ Future<bool?> previewPlan(BuildContext context, WidgetRef ref, CoachPlan plan) {
       ],
     ),
   );
+}
+
+/// Client: tell the coach how each exercise felt.
+class _FeedbackSection extends ConsumerStatefulWidget {
+  const _FeedbackSection({required this.plan});
+  final CoachPlan plan;
+
+  @override
+  ConsumerState<_FeedbackSection> createState() => _FeedbackSectionState();
+}
+
+class _FeedbackSectionState extends ConsumerState<_FeedbackSection> {
+  String get _key => 'coachFeedback:${ref.read(activeProfileProvider)?.id}';
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = Map<String, String>.from(
+      (ref.watch(storageProvider).read<Map<dynamic, dynamic>>(_key) ?? {}).map((k, v) => MapEntry('$k', '$v')),
+    );
+    final ids = {
+      for (final list in widget.plan.days.values)
+        for (final x in list) x.exerciseId,
+    };
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: const Text('Tell your coach how each exercise feels'),
+      subtitle: Text('${saved.length} of ${ids.length} rated. Sent with your progress.'),
+      children: [
+        for (final id in ids)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(exercisesById[id]?.name ?? id, style: Theme.of(context).textTheme.titleSmall),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final f in ExerciseFeedback.values)
+                      ChoiceChip(
+                        label: Text(exerciseFeedbackLabel(f)),
+                        selected: saved[id] == f.name,
+                        onSelected: (v) async {
+                          final next = {...saved};
+                          v ? next[id] = f.name : next.remove(id);
+                          await ref.read(storageProvider).write(_key, next);
+                          setState(() {});
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Client: answer the coach's check-in questions.
+class _CheckInSection extends ConsumerWidget {
+  const _CheckInSection({required this.plan});
+  final CoachPlan plan;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final key = 'coachCheckIn:${ref.read(activeProfileProvider)?.id}';
+    final saved = ref.watch(storageProvider).read<Map<dynamic, dynamic>>(key) ?? {};
+    final answered = plan.questions.where((q) => '${saved[q] ?? ''}'.trim().isNotEmpty).length;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.question_answer_outlined),
+      title: const Text('Check-in questions'),
+      subtitle: Text('$answered of ${plan.questions.length} answered. Sent with your progress.'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        final controllers = [for (final q in plan.questions) TextEditingController(text: '${saved[q] ?? ''}')];
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Check-in'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  for (final (i, q) in plan.questions.indexed)
+                    TextField(
+                      controller: controllers[i],
+                      maxLines: null,
+                      decoration: InputDecoration(labelText: q),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+            ],
+          ),
+        );
+        if (ok != true) return;
+        await ref.read(storageProvider).write(key, {
+          for (final (i, q) in plan.questions.indexed) q: controllers[i].text.trim(),
+        });
+        (context as Element).markNeedsBuild();
+      },
+    );
+  }
 }

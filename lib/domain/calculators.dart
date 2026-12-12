@@ -76,3 +76,29 @@ double waterLitres(Sex sex) => sex == Sex.male ? 2.5 : 2.0;
 /// Protein range in grams a day: 0.8 g/kg (adult reference intake) up to
 /// 1.6 g/kg for people doing regular strength training.
 (int, int) proteinRange(double weightKg) => ((0.8 * weightKg).round(), (1.6 * weightKg).round());
+
+/// Plates to put on each side of a bar for [targetKg], using the plates the person owns (one pair of each
+/// listed weight, repeated as needed), heaviest first. Returns (plates per side, the weight it actually makes).
+(List<double>, double) platesPerSide(double targetKg, {double barKg = 20, List<double> plates = standardPlatesKg}) {
+  var perSide = (targetKg - barKg) / 2;
+  final out = <double>[];
+  if (perSide <= 0) return (out, barKg);
+  final sorted = [...plates]..sort((a, b) => b.compareTo(a));
+  for (final p in sorted) {
+    while (perSide + 1e-9 >= p) {
+      out.add(p);
+      perSide -= p;
+    }
+  }
+  final made = barKg + 2 * out.fold<double>(0, (s, p) => s + p);
+  return (out, made);
+}
+
+const standardPlatesKg = [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25];
+
+/// Warm-up sets before a working weight: about 40% × 8, 60% × 5, 80% × 3, rounded to [step] kg.
+List<(double, int)> warmUpRamp(double workKg, {double step = 2.5}) {
+  double r(double v) => (v / step).round() * step;
+  if (workKg <= 0) return const [];
+  return [(r(workKg * 0.4), 8), (r(workKg * 0.6), 5), (r(workKg * 0.8), 3)];
+}

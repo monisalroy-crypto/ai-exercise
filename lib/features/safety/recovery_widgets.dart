@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/models.dart' show Sex;
+import '../../domain/guidelines.dart' show moveBreaksPerDay, moveBreaksToday;
 import '../../domain/recovery_rules.dart';
 import '../../state/providers.dart';
 
@@ -401,4 +403,48 @@ class _EnergyCheckCardState extends ConsumerState<EnergyCheckCard> {
       ),
     );
   }
+}
+
+/// Today: log a break from sitting (WHO: sit less, move more, at every age).
+class MoveBreakButton extends ConsumerWidget {
+  const MoveBreakButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = moveBreaksToday(ref.watch(moveBreaksProvider));
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        icon: const Icon(Icons.directions_walk),
+        label: Text('I stood up and moved ($today of $moveBreaksPerDay today)'),
+        onPressed: () => ref.read(moveBreaksProvider.notifier).add(),
+      ),
+    );
+  }
+}
+
+/// Today: slow breathing and wind-down, for hard days and bedtime.
+class BreatheRow extends StatelessWidget {
+  const BreatheRow({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 8,
+    children: [
+      Expanded(
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.air),
+          label: const Text('Breathe 2 min'),
+          onPressed: () => GoRouter.of(context).push('/breathe'),
+        ),
+      ),
+      Expanded(
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.bedtime_outlined),
+          label: const Text('Wind down'),
+          onPressed: () => GoRouter.of(context).push('/breathe?wind=1'),
+        ),
+      ),
+    ],
+  );
 }

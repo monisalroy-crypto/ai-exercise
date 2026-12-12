@@ -5,13 +5,18 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../kids/pet_card.dart';
 import '../../domain/models.dart';
 import '../../domain/readiness.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
+import '../../domain/guidelines.dart';
 import '../../domain/streaks.dart';
+import '../../domain/symptoms.dart';
+import '../../domain/programs.dart' show programById;
 import '../../state/providers.dart';
 import '../help/help.dart';
+import '../programs/programs_screen.dart' show WhatNextCard;
 import '../safety/recovery_widgets.dart';
 import '../safety/safety_widgets.dart';
 import '../workout/snack_screen.dart';
@@ -133,7 +138,10 @@ class TodayTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Welcome back', style: text.titleMedium?.copyWith(color: scheme.onTertiaryContainer)),
+                  Text(switch (freshStartMoment(now)) {
+                    final m? => '$m, a fresh start',
+                    null => 'Welcome back',
+                  }, style: text.titleMedium?.copyWith(color: scheme.onTertiaryContainer)),
                   const SizedBox(height: 4),
                   Text(
                     'Life gets busy. No catching up needed: a 5-minute starter session is a great way back in.',
@@ -225,9 +233,9 @@ class TodayTab extends ConsumerWidget {
                   if (!doneToday)
                     Center(
                       child: TextButton(
-                        onPressed: () => context.push('/workout?starter=1'),
+                        onPressed: () => pickSessionLength(context),
                         child: Text(
-                          'Short on time? Do a 5-minute version',
+                          'Short on time? Pick how many minutes',
                           style: TextStyle(color: scheme.onSecondaryContainer),
                         ),
                       ),
@@ -250,11 +258,27 @@ class TodayTab extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 8),
+        if (ref.watch(programChoiceProvider) case final c? when ref.watch(activeProgramProvider) == null)
+          if (programById(c.id) case final done?) WhatNextCard(finished: done),
+        if (symptomAdvice(ref.watch(symptomProvider), now) case final tip?)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.spa_outlined),
+              title: Text(tip),
+              onTap: () => context.push('/symptoms'),
+            ),
+          ),
+        const PetCard(),
+        const _FavouritesCard(),
         const CrashCheckCard(),
         const EnergyCheckCard(),
         _DayModeCard(mode: ref.watch(dayModeProvider)),
         const SizedBox(height: 8),
         const IllnessCard(),
+        const SizedBox(height: 8),
+        const MoveBreakButton(),
+        const SizedBox(height: 8),
+        const BreatheRow(),
         const SizedBox(height: 12),
         // Week at a glance
         Card(
@@ -548,6 +572,10 @@ Future<void> _askReadiness(BuildContext context, WidgetRef ref) async {
             children: [
               Text('How are you today?', style: Theme.of(ctx).textTheme.titleLarge),
               row('Sleep last night', const ['Poor', 'Okay', 'Good'], sleep, (v) => setState(() => sleep = v)),
+              Text(
+                'Aim for ${sleepTargetText(ref.read(activeProfileProvider)?.age ?? 30)} a night.',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
               row(
                 'Muscle soreness',
                 const ['Very sore', 'A bit sore', 'Not sore'],
@@ -593,11 +621,15 @@ class _DayModeCard extends ConsumerWidget {
             color: scheme.onTertiaryContainer,
           ),
           title: Text(
-            mode == DayMode.flareUp ? 'Flare-up day is on' : 'Travel day is on',
+            mode == DayMode.flareUp ? 'Flare-up day is on' : 'Travel mode is on',
             style: TextStyle(color: scheme.onTertiaryContainer),
           ),
           subtitle: Text(
-            mode == DayMode.flareUp ? 'Gentle, low-impact moves for 24 hours.' : 'No equipment needed for 24 hours.',
+            '${mode == DayMode.flareUp ? 'Gentle, low-impact moves' : 'No equipment needed'}'
+            '${switch (notifier.until) {
+              final u? => ' until ${DateFormat.MMMEd().add_jm().format(u)}.',
+              null => '.',
+            }}',
             style: TextStyle(color: scheme.onTertiaryContainer),
           ),
           trailing: TextButton(onPressed: () => notifier.set(DayMode.normal), child: const Text('Turn off')),
@@ -625,7 +657,23 @@ class _DayModeCard extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.luggage_outlined),
                   label: const Text('Away from home'),
-                  onPressed: () => notifier.set(DayMode.travel),
+                  onPressed: () async {
+                    final week = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => SimpleDialog(
+                        title: const Text('How long are you away?'),
+                        children: [
+                          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, false), child: const Text('Today')),
+                          SimpleDialogOption(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('A week (hotel rooms, no equipment)'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (week == null) return;
+                    await notifier.set(DayMode.travel, length: Duration(days: week ? 7 : 1));
+                  },
                 ),
               ),
             ],
@@ -695,4 +743,81 @@ class _OnHold extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Saved favourite routines: start one instead of today's plan.
+class _FavouritesCard extends ConsumerStatefulWidget {
+  const _FavouritesCard();
+
+  @override
+  ConsumerState<_FavouritesCard> createState() => _FavouritesCardState();
+}
+
+class _FavouritesCardState extends ConsumerState<_FavouritesCard> {
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(activeProfileProvider);
+    final favs = readFavourites(ref);
+    if (favs.isEmpty) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('My favourites', style: Theme.of(context).textTheme.titleMedium),
+            for (final (i, f) in favs.indexed)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.star),
+                title: Text(f.name),
+                subtitle: Text('${f.ids.length} exercises'),
+                onTap: () => context.push('/workout?fav=$i'),
+                trailing: IconButton(
+                  tooltip: 'Remove ${f.name}',
+                  icon: const Icon(Icons.close),
+                  onPressed: () async {
+                    await removeFavourite(ref, i);
+                    setState(() {});
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Make me a session that fits": 5 minutes is the starter session, the rest fit today's plan into the time.
+Future<void> pickSessionLength(BuildContext context) async {
+  final m = await showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text('How much time do you have?', style: Theme.of(ctx).textTheme.titleMedium),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text('Any amount counts. Over the week, aim to work every major muscle at least twice.'),
+          ),
+          for (final m in const [5, 10, 15, 20, 30])
+            ListTile(
+              leading: const Icon(Icons.timer_outlined),
+              title: Text('$m minutes'),
+              subtitle: m == 5 ? const Text('A quick starter: warm up, two moves, one stretch') : null,
+              onTap: () => Navigator.pop(ctx, m),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (m == null || !context.mounted) return;
+  context.push(m == 5 ? '/workout?starter=1' : '/workout?min=$m');
 }
