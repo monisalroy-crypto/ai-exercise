@@ -658,6 +658,14 @@ final swapsProvider = NotifierProvider<SwapsNotifier, Map<String, String>>(Swaps
 /// Workouts plus activities logged outside the app, for streaks and weekly counts.
 /// Latest Health Connect reading. Kept in memory only and refreshed when the
 /// app opens; health data is never copied into the app's own storage.
+/// Health Connect is never read or written for anyone under 18 (Google Play's health-permission rules
+/// and children's privacy codes). Enforced here, not only by hiding the switch.
+const healthConnectMinAge = 18;
+
+/// Whether this phone's Health Connect may be used for [p] right now.
+bool healthConnectAllowed(Profile? p, String? healthProfileId) =>
+    p != null && healthProfileId == p.id && p.age >= healthConnectMinAge;
+
 class HealthNotifier extends Notifier<HealthSnapshot> {
   @override
   HealthSnapshot build() {
@@ -667,7 +675,7 @@ class HealthNotifier extends Notifier<HealthSnapshot> {
 
   Future<void> refresh() async {
     final id = ref.read(settingsProvider).healthProfileId;
-    if (id == null || id != ref.read(activeProfileProvider)?.id) {
+    if (!healthConnectAllowed(ref.read(activeProfileProvider), id)) {
       state = const HealthSnapshot();
       return;
     }

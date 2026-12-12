@@ -192,7 +192,14 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           const _Header('Watch and Health Connect'),
-          if (active != null && active.age >= 13)
+          if (active != null && active.age < healthConnectMinAge)
+            const ListTile(
+              enabled: false,
+              leading: Icon(Icons.watch_outlined),
+              title: Text('Use my watch data'),
+              subtitle: Text('For adults (18+) only. Children\'s health data never goes to Health Connect.'),
+            ),
+          if (active != null && active.age >= healthConnectMinAge)
             SwitchListTile(
               secondary: const Icon(Icons.watch_outlined),
               title: const Text('Use my watch data'),

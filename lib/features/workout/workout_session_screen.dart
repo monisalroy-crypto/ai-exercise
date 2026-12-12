@@ -470,7 +470,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
             ),
           );
       final hcId = ref.read(settingsProvider).healthProfileId;
-      if (hcId != null && hcId == ref.read(activeProfileProvider)?.id) {
+      if (healthConnectAllowed(ref.read(activeProfileProvider), hcId)) {
         HealthService.instance.writeSession(
           _started,
           DateTime.now(),
