@@ -178,7 +178,7 @@ class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
           Center(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.memory(_photo!, height: 180, fit: BoxFit.cover),
+              child: Image.memory(_photo!, height: 180, fit: BoxFit.cover, semanticLabel: 'Your food photo'),
             ),
           ),
         const SizedBox(height: 16),

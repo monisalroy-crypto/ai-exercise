@@ -250,6 +250,19 @@ background rest timer that runs with the app closed, password-locked plan files 
 11. Quick Settings tile, long-press app shortcuts, weekly plan export to calendar.
 12. Caregiver mode: a relative sets up a parent's plan; the parent shares a weekly progress card back.
 
+**D. Design consistency (DESIGN.md, approved 12 December 2026)**
+DESIGN.md (repo root) is the rulebook; `.claude/skills/design-check/SKILL.md` is the checklist every new screen
+must pass. First check (12 December): all 4 main tabs fit a 360 dp phone at 2x text (new test), every icon button
+has a tooltip, tap targets pass. Fixed: photo labels for screen readers, "Show full macros" renamed to plain words.
+To do:
+1. Error screens in main.dart use fixed font sizes; switch to the theme's text styles.
+2. Camera overlay colours (form check, photo compare) are fixed; keep (they sit on a live camera image) but add
+   an icon or words wherever colour carries meaning (form check dot already has a cue line).
+3. Kids' food colours are fixed food colours with labels; keep, check contrast in dark mode.
+4. Extend the 2x text test to Settings, workout session, coach mode and the safety sheets.
+5. Watch a grandparent and a child use the app once (owner's job), then fix what trips them up.
+6. Replace remaining jargon on first view (search for "RPE", "1RM", "macros", "deficit" in visible text).
+
 **C. Nice-to-haves**
 Audio-story walks; spoken pep talks using real stats; companion pet for kids' mode (capped notifications, no shop);
 fresh-start offers for lapsed users; shift-worker day rollover and travel week; training load and per-muscle

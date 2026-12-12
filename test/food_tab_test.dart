@@ -47,7 +47,7 @@ void main() {
     await tester.tap(find.byTooltip('Glass 3'));
     await tester.pumpAndSettle();
     expect(c.read(waterProvider), 3);
-    await tester.tap(find.text('Show full macros'));
+    await tester.tap(find.text('Show carbs, fat, fibre and sugar'));
     await tester.pumpAndSettle();
     expect(find.text('Carbs'), findsOneWidget);
     expect(find.text('Fibre'), findsOneWidget);
