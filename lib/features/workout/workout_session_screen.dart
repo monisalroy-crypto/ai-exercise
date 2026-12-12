@@ -34,13 +34,16 @@ List<PlannedExercise> lighterSession(PlanDay day) {
 /// Steps through today's exercises set by set, with a rest timer, effort
 /// check, pain check and a saved summary.
 class WorkoutSessionScreen extends ConsumerStatefulWidget {
-  const WorkoutSessionScreen({super.key, this.starter = false, this.favourite});
+  const WorkoutSessionScreen({super.key, this.starter = false, this.favourite, this.minutes});
 
   /// Short 5-minute version, for busy days and coming back after a break.
   final bool starter;
 
   /// Index of a saved favourite routine to do instead of today's plan.
   final int? favourite;
+
+  /// Fit today's plan into this many minutes ("make me a 20-minute session").
+  final int? minutes;
 
   @override
   ConsumerState<WorkoutSessionScreen> createState() => _WorkoutSessionScreenState();
@@ -106,11 +109,11 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     }
     final plan = ref.read(planProvider)!;
     var day = plan.forWeekday(DateTime.now().weekday);
-    if (widget.starter && day.all.isEmpty) {
+    if ((widget.starter || widget.minutes != null) && day.all.isEmpty) {
       day = plan.days.firstWhere((d) => d.all.isNotEmpty, orElse: () => day);
     }
     final saved = savedSession(ref);
-    if (saved != null && saved['starter'] == widget.starter && mounted) {
+    if (saved != null && saved['starter'] == widget.starter && saved['minutes'] == widget.minutes && mounted) {
       final resume = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -127,6 +130,8 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
         final l = saved['lighter'] as bool;
         final items = widget.starter
             ? starterSession(day)
+            : widget.minutes != null
+            ? sessionForMinutes(day, widget.minutes!)
             : l
             ? lighterSession(day)
             : day.all;
@@ -165,6 +170,8 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       _lighter = widget.starter || (lighter ?? false);
       _items = widget.starter
           ? starterSession(day)
+          : widget.minutes != null
+          ? sessionForMinutes(day, widget.minutes!)
           : _lighter
           ? lighterSession(day)
           : day.all;
@@ -190,6 +197,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     },
     'lighter': _lighter,
     'starter': widget.starter,
+    'minutes': widget.minutes,
   });
 
   void _togglePause() {

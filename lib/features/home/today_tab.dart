@@ -135,7 +135,10 @@ class TodayTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Welcome back', style: text.titleMedium?.copyWith(color: scheme.onTertiaryContainer)),
+                  Text(switch (freshStartMoment(now)) {
+                    final m? => '$m, a fresh start',
+                    null => 'Welcome back',
+                  }, style: text.titleMedium?.copyWith(color: scheme.onTertiaryContainer)),
                   const SizedBox(height: 4),
                   Text(
                     'Life gets busy. No catching up needed: a 5-minute starter session is a great way back in.',
@@ -227,9 +230,9 @@ class TodayTab extends ConsumerWidget {
                   if (!doneToday)
                     Center(
                       child: TextButton(
-                        onPressed: () => context.push('/workout?starter=1'),
+                        onPressed: () => pickSessionLength(context),
                         child: Text(
-                          'Short on time? Do a 5-minute version',
+                          'Short on time? Pick how many minutes',
                           style: TextStyle(color: scheme.onSecondaryContainer),
                         ),
                       ),
@@ -748,4 +751,33 @@ class _FavouritesCardState extends ConsumerState<_FavouritesCard> {
       ),
     );
   }
+}
+
+/// "Make me a session that fits": 5 minutes is the starter session, the rest fit today's plan into the time.
+Future<void> pickSessionLength(BuildContext context) async {
+  final m = await showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text('How much time do you have?', style: Theme.of(ctx).textTheme.titleMedium),
+          ),
+          for (final m in const [5, 10, 15, 20, 30])
+            ListTile(
+              leading: const Icon(Icons.timer_outlined),
+              title: Text('$m minutes'),
+              subtitle: m == 5 ? const Text('A quick starter: warm up, two moves, one stretch') : null,
+              onTap: () => Navigator.pop(ctx, m),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (m == null || !context.mounted) return;
+  context.push(m == 5 ? '/workout?starter=1' : '/workout?min=$m');
 }

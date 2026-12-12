@@ -47,4 +47,25 @@ void main() {
     expect(s.length, lessThanOrEqualTo(5));
     expect(s.where((x) => day.main.any((m) => m.exercise.id == x.exercise.id)).every((x) => x.sets == 1), isTrue);
   });
+
+  test('a session fitted to the minutes stays within them and never adds sets', () {
+    final plan = PlanBuilder().build(p);
+    final day = plan.days.firstWhere((d) => d.main.isNotEmpty);
+    for (final m in [10, 15, 20, 30]) {
+      final s = sessionForMinutes(day, m);
+      expect(s, isNotEmpty);
+      expect(estimateMinutes(s), lessThanOrEqualTo(m), reason: '$m minutes');
+      for (final x in s) {
+        final orig = day.all.firstWhere((o) => o.exercise.id == x.exercise.id);
+        expect(x.sets ?? x.exercise.sets, lessThanOrEqualTo(orig.sets ?? orig.exercise.sets));
+      }
+    }
+    expect(sessionForMinutes(day, 30).length, greaterThanOrEqualTo(sessionForMinutes(day, 10).length));
+  });
+
+  test('fresh start on a new month or a Monday', () {
+    expect(freshStartMoment(DateTime(2027, 1, 2)), 'A new month');
+    expect(freshStartMoment(DateTime(2026, 12, 14)), 'A new week');
+    expect(freshStartMoment(DateTime(2026, 12, 10)), isNull);
+  });
 }

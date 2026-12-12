@@ -53,3 +53,46 @@ List<PlannedExercise> starterSession(PlanDay day) {
   final items = [...day.warmUp.take(2), ...day.main.take(2).map(one), ...day.coolDown.take(1)];
   return items.isNotEmpty ? items : day.all.take(4).map(one).toList();
 }
+
+/// Rough seconds one planned exercise takes: about 3 seconds a rep, plus [restSeconds] between sets and 20 seconds
+/// to get set up.
+int estimateSeconds(PlannedExercise p, {int restSeconds = 60}) {
+  final sets = p.sets ?? p.exercise.sets;
+  final reps = p.reps ?? p.exercise.reps;
+  final work = reps != null ? reps * 3 : (p.seconds ?? p.exercise.seconds ?? 30);
+  return 20 + sets * work + (sets - 1) * restSeconds;
+}
+
+/// Rough minutes a list of exercises takes, rounded up.
+int estimateMinutes(List<PlannedExercise> items, {int restSeconds = 60}) =>
+    (items.fold<int>(0, (a, p) => a + estimateSeconds(p, restSeconds: restSeconds)) / 60).ceil();
+
+/// "Make me a 20-minute session now": today's plan fitted into [minutes]. Keeps a short warm-up and one cool-down
+/// stretch, then adds main and physio moves in plan order, cutting sets before dropping moves. Never adds sets.
+List<PlannedExercise> sessionForMinutes(PlanDay day, int minutes, {int restSeconds = 60}) {
+  final budget = minutes * 60;
+  final warm = day.warmUp.take(minutes >= 15 ? 3 : 2).toList();
+  final cool = day.coolDown.take(minutes >= 20 ? 2 : 1).toList();
+  var used = [...warm, ...cool].fold<int>(0, (a, p) => a + estimateSeconds(p, restSeconds: restSeconds));
+  final middle = <PlannedExercise>[];
+  for (final p in [...day.main, ...day.physio]) {
+    for (var sets = p.sets ?? p.exercise.sets; sets >= 1; sets--) {
+      final cut = PlannedExercise(p.exercise, sets: sets, reps: p.reps, seconds: p.seconds);
+      final s = estimateSeconds(cut, restSeconds: restSeconds);
+      if (used + s <= budget) {
+        middle.add(cut);
+        used += s;
+        break;
+      }
+    }
+  }
+  if (middle.isEmpty && warm.isEmpty && cool.isEmpty) return starterSession(day);
+  return [...warm, ...middle, ...cool];
+}
+
+/// "Fresh start" moments (a new month or a new week) make coming back feel like a clean slate. Null on other days.
+String? freshStartMoment(DateTime now) {
+  if (now.day <= 3) return 'A new month';
+  if (now.weekday == DateTime.monday) return 'A new week';
+  return null;
+}
