@@ -942,3 +942,41 @@ class CuisinesNotifier extends Notifier<Set<Cuisine>> {
 }
 
 final cuisinesProvider = NotifierProvider<CuisinesNotifier, Set<Cuisine>>(CuisinesNotifier.new);
+
+/// A saved list of exercises the person likes to do together.
+class Favourite {
+  const Favourite(this.name, this.ids);
+  final String name;
+  final List<String> ids;
+}
+
+String _favKey(WidgetRef ref) => 'favourites:${ref.read(activeProfileProvider)?.id}';
+
+List<Favourite> readFavourites(WidgetRef ref) => [
+  for (final f in (ref.read(storageProvider).read<List<dynamic>>(_favKey(ref)) ?? const []).whereType<Map>())
+    Favourite('${f['name']}', [for (final i in (f['ids'] as List?) ?? const []) '$i']),
+];
+
+Future<void> saveFavourite(WidgetRef ref, Favourite f) => ref.read(storageProvider).write(_favKey(ref), [
+  for (final x in [...readFavourites(ref), f]) {'name': x.name, 'ids': x.ids},
+]);
+
+Future<void> removeFavourite(WidgetRef ref, int index) {
+  final all = readFavourites(ref)..removeAt(index);
+  return ref.read(storageProvider).write(_favKey(ref), [
+    for (final x in all) {'name': x.name, 'ids': x.ids},
+  ]);
+}
+
+/// The person's own note on an exercise ("seat height 4").
+String exerciseNote(WidgetRef ref, String id) =>
+    '${(ref.read(storageProvider).read<Map<dynamic, dynamic>>('exNotes:${ref.read(activeProfileProvider)?.id}') ?? const {})[id] ?? ''}';
+
+Future<void> setExerciseNote(WidgetRef ref, String id, String note) {
+  final key = 'exNotes:${ref.read(activeProfileProvider)?.id}';
+  final all = Map<String, String>.from(
+    (ref.read(storageProvider).read<Map<dynamic, dynamic>>(key) ?? const {}).map((k, v) => MapEntry('$k', '$v')),
+  );
+  note.isEmpty ? all.remove(id) : all[id] = note;
+  return ref.read(storageProvider).write(key, all);
+}

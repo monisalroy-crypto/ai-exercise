@@ -88,7 +88,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeTourScreen()),
       GoRoute(
         path: '/workout',
-        builder: (_, s) => WorkoutSessionScreen(starter: s.uri.queryParameters['starter'] == '1'),
+        builder: (_, s) => WorkoutSessionScreen(
+          starter: s.uri.queryParameters['starter'] == '1',
+          favourite: int.tryParse(s.uri.queryParameters['fav'] ?? ''),
+        ),
       ),
     ],
   );

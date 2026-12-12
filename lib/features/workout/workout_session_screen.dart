@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/voice.dart';
+import '../../domain/exercise_library.dart';
+import '../../domain/plan_builder.dart' show suitsPerson;
 import '../../domain/voice_commands.dart';
 import '../../core/health_service.dart';
 import '../../domain/history.dart';
@@ -32,10 +34,13 @@ List<PlannedExercise> lighterSession(PlanDay day) {
 /// Steps through today's exercises set by set, with a rest timer, effort
 /// check, pain check and a saved summary.
 class WorkoutSessionScreen extends ConsumerStatefulWidget {
-  const WorkoutSessionScreen({super.key, this.starter = false});
+  const WorkoutSessionScreen({super.key, this.starter = false, this.favourite});
 
   /// Short 5-minute version, for busy days and coming back after a break.
   final bool starter;
+
+  /// Index of a saved favourite routine to do instead of today's plan.
+  final int? favourite;
 
   @override
   ConsumerState<WorkoutSessionScreen> createState() => _WorkoutSessionScreenState();
@@ -80,6 +85,25 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   }
 
   Future<void> _begin() async {
+    if (widget.favourite case final i?) {
+      final favs = readFavourites(ref);
+      final p = ref.read(activeProfileProvider);
+      if (i < favs.length && p != null) {
+        final suits = suitsPerson(p);
+        setState(() {
+          _items = [
+            for (final id in favs[i].ids)
+              if (exercisesById[id] case final e? when suits(e)) PlannedExercise(e),
+          ];
+          _ready = true;
+        });
+        if (_items.isNotEmpty) {
+          _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
+          _speakCurrent();
+        }
+        return;
+      }
+    }
     final plan = ref.read(planProvider)!;
     var day = plan.forWeekday(DateTime.now().weekday);
     if (widget.starter && day.all.isEmpty) {
@@ -268,6 +292,51 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     final logs = ref.read(workoutLogProvider).where((l) => l.exerciseIds.contains(id)).toList()
       ..sort((a, b) => b.date.compareTo(a.date));
     return logs.firstOrNull;
+  }
+
+  Future<void> _saveFavourite() async {
+    final ctrl = TextEditingController(text: 'My routine');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save these exercises as a favourite'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Name'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    await saveFavourite(ref, Favourite(name, [for (final i in _items) i.exercise.id]));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved "$name" on Today.')));
+  }
+
+  Future<void> _editNote(String id) async {
+    final ctrl = TextEditingController(text: exerciseNote(ref, id));
+    final note = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('My note'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'For example: seat height 4, use the blue band'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (note == null) return;
+    await setExerciseNote(ref, id, note);
+    setState(() {});
   }
 
   bool get _weighted =>
@@ -566,6 +635,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
             selectedIcon: const Icon(Icons.mic),
             onPressed: _toggleVoice,
           ),
+          IconButton(tooltip: 'Save as a favourite', icon: const Icon(Icons.star_outline), onPressed: _saveFavourite),
           IconButton(
             tooltip: _pausedAt == null ? 'Pause' : 'Resume',
             icon: Icon(_pausedAt == null ? Icons.pause_circle_outline : Icons.play_circle_outline),
@@ -601,7 +671,18 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                     child: ListView(
                       padding: const EdgeInsets.all(20),
                       children: [
-                        Text(e.name, style: text.headlineMedium),
+                        Row(
+                          children: [
+                            Expanded(child: Text(e.name, style: text.headlineMedium)),
+                            IconButton(
+                              tooltip: 'My note for this exercise',
+                              icon: const Icon(Icons.edit_note),
+                              onPressed: () => _editNote(e.id),
+                            ),
+                          ],
+                        ),
+                        if (exerciseNote(ref, e.id) case final n when n.isNotEmpty)
+                          Text('My note: $n', style: text.bodyLarge?.copyWith(fontStyle: FontStyle.italic)),
                         Text(
                           'Set $_set of $_sets · ${item.dose}',
                           style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant),

@@ -27,6 +27,7 @@ class ToolsScreen extends ConsumerWidget {
           if (p.age >= 13) _HeartZonesTool(age: p.age),
           if (adult) _WaterTool(sex: p.sex),
           if (adult) _OneRepMaxTool(),
+          if (p.age >= 13) const _PlateTool(),
           if (bodyTools) _CaloriesTool(profile: p),
           if (bodyTools) _BmiTool(profile: p),
           if (bodyTools) _BodyFatTool(profile: p),
@@ -331,6 +332,52 @@ class _BodyFatToolState extends State<_BodyFatTool> {
           'US Navy tape method (Hodgdon and Beckett, 1984). Usually within 3 to 4% of lab tests. '
           'Measure at the same time of day to track changes.',
         ),
+      ],
+    );
+  }
+}
+
+/// Plate calculator and warm-up sets for barbell or loadable dumbbell training.
+class _PlateTool extends StatefulWidget {
+  const _PlateTool();
+
+  @override
+  State<_PlateTool> createState() => _PlateToolState();
+}
+
+class _PlateToolState extends State<_PlateTool> {
+  double? _target = 60;
+  double? _bar = 20;
+
+  @override
+  Widget build(BuildContext context) {
+    final target = _target;
+    final bar = _bar ?? 0;
+    final (plates, made) = target == null ? (const <double>[], 0.0) : platesPerSide(target, barKg: bar);
+    return _Tool(
+      icon: Icons.fitness_center,
+      title: 'Plate calculator and warm-up',
+      subtitle: 'Which plates go on each side, and lighter sets to start with',
+      children: [
+        _Num(
+          label: 'Weight you want to lift',
+          initial: '60',
+          suffix: 'kg',
+          onChanged: (v) => setState(() => _target = v),
+        ),
+        _Num(label: 'Bar or handle weight', initial: '20', suffix: 'kg', onChanged: (v) => setState(() => _bar = v)),
+        if (target != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            plates.isEmpty ? 'Just the bar.' : 'Each side: ${plates.map(_n).join(' + ')} kg',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          if ((made - target).abs() > 0.01) Text('That makes ${_n(made)} kg, the closest with standard plates.'),
+          const SizedBox(height: 8),
+          Text('Warm-up sets first', style: Theme.of(context).textTheme.titleSmall),
+          for (final (kg, reps) in warmUpRamp(target)) Text('${_n(kg < bar ? bar : kg)} kg × $reps'),
+          const _Source('Warm-ups ramp up to your working weight and don\'t count toward your sets or records.'),
+        ],
       ],
     );
   }

@@ -250,6 +250,7 @@ class TodayTab extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 8),
+        const _FavouritesCard(),
         const CrashCheckCard(),
         const EnergyCheckCard(),
         _DayModeCard(mode: ref.watch(dayModeProvider)),
@@ -695,6 +696,50 @@ class _OnHold extends ConsumerWidget {
         const SizedBox(height: 12),
         const Text('If you have chest pain now, call your local emergency number.'),
       ],
+    );
+  }
+}
+
+/// Saved favourite routines: start one instead of today's plan.
+class _FavouritesCard extends ConsumerStatefulWidget {
+  const _FavouritesCard();
+
+  @override
+  ConsumerState<_FavouritesCard> createState() => _FavouritesCardState();
+}
+
+class _FavouritesCardState extends ConsumerState<_FavouritesCard> {
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(activeProfileProvider);
+    final favs = readFavourites(ref);
+    if (favs.isEmpty) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('My favourites', style: Theme.of(context).textTheme.titleMedium),
+            for (final (i, f) in favs.indexed)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.star),
+                title: Text(f.name),
+                subtitle: Text('${f.ids.length} exercises'),
+                onTap: () => context.push('/workout?fav=$i'),
+                trailing: IconButton(
+                  tooltip: 'Remove ${f.name}',
+                  icon: const Icon(Icons.close),
+                  onPressed: () async {
+                    await removeFavourite(ref, i);
+                    setState(() {});
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
