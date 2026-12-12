@@ -11,7 +11,9 @@ import '../../domain/readiness.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../domain/guidelines.dart';
+import '../../domain/plan_builder.dart' show suitsPerson;
 import '../../domain/streaks.dart';
+import '../../domain/stretching.dart';
 import '../../domain/symptoms.dart';
 import '../../domain/programs.dart' show programById;
 import '../../state/providers.dart';
@@ -364,6 +366,25 @@ class TodayTab extends ConsumerWidget {
             ],
           ),
         ),
+        if (stretchRoutines.where((r) => routineFits(r, suitsPerson(profile))).toList() case final routines
+            when routines.isNotEmpty)
+          _ActionCard(
+            icon: Icons.self_improvement,
+            title: 'Stretch and loosen up',
+            subtitle: 'Short guided stretch routines. Move slowly and never stretch into pain.',
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final r in routines)
+                  ActionChip(
+                    label: Text('${r.title} · ${r.minutes} min'),
+                    tooltip: r.blurb,
+                    onPressed: () => context.push('/workout?stretch=${r.id}'),
+                  ),
+              ],
+            ),
+          ),
         if (cameraMoves.isNotEmpty && !noCamera && !profile.simpleMode)
           _ActionCard(
             icon: Icons.videocam_outlined,

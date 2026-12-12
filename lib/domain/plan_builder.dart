@@ -6,6 +6,7 @@ import 'progression.dart';
 import 'readiness.dart';
 import 'safety.dart';
 import 'safety_screen.dart';
+import 'stretching.dart';
 
 /// Builds a weekly plan from a profile. Pure function, so it is unit tested.
 class PlanBuilder {
@@ -123,11 +124,28 @@ class PlanBuilder {
       }
     }
 
+    // Rest and recovery days get whole-body stretches. Workout days get a
+    // warm-up and cool-down matched to the muscles that session works.
     final mobility = library.where((e) => e.category == ExerciseCategory.mobility && allowed(e)).toList();
-    final coolDown = mobility.take(3).map(dose).toList();
+    final restStretches = <PlannedExercise>[
+      for (final chain in restDayStretches)
+        if (chain.map((id) => exercisesById[id]).nonNulls.where(allowed).firstOrNull case final e?) dose(e),
+    ];
+    final coolDown = restStretches.length >= 2 ? restStretches : mobility.take(3).map(dose).toList();
 
     final warm = pickBest(['march', 'step_touch', 'seated_march']);
-    final warmUp = [if (warm != null) dose(warm)];
+    List<PlannedExercise> warmUpFor(List<PlannedExercise> session) => [
+      if (warm != null) dose(warm),
+      for (final e in matchedWarmUp(session.map((x) => x.exercise), allowed)) stretchDose(e, age: p.age),
+    ];
+    List<PlannedExercise> coolDownFor(List<PlannedExercise> session) {
+      final picked = matchedCoolDown(
+        session.map((x) => x.exercise),
+        allowed,
+        count: p.goal == Goal.mobilityAndPain ? 4 : 3,
+      );
+      return picked.length >= 2 ? picked.map(dose).toList() : coolDown;
+    }
 
     final main = <PlannedExercise>[];
     void add(Exercise? e) {
@@ -311,6 +329,9 @@ class PlanBuilder {
         else
           x,
     ];
+    final mainFinal = swapped(main, allowedAtLevel);
+    List<PlannedExercise> mainFor(int wd) =>
+        sessions != null ? swapped(sessions[workoutDays.indexOf(wd) % sessions.length].$2, allowedAtLevel) : mainFinal;
     final plan = <PlanDay>[
       for (var wd = 1; wd <= 7; wd++)
         if (workoutDays.contains(wd))
@@ -322,12 +343,10 @@ class PlanBuilder {
                 : gentle
                 ? 'Gentle workout'
                 : 'Workout',
-            warmUp: warmUp,
-            main: sessions != null
-                ? swapped(sessions[workoutDays.indexOf(wd) % sessions.length].$2, allowedAtLevel)
-                : main,
+            warmUp: warmUpFor(mainFor(wd)),
+            main: sessions != null ? mainFor(wd) : main,
             physio: physio,
-            coolDown: coolDown,
+            coolDown: coolDownFor(mainFor(wd)),
           )
         else if (physio.isNotEmpty)
           PlanDay(
@@ -341,7 +360,6 @@ class PlanBuilder {
           PlanDay(weekday: wd, type: DayType.rest, title: 'Rest and stretch', coolDown: coolDown),
     ];
 
-    final mainFinal = swapped(main, allowedAtLevel);
     final physioFinal = p.physioProgramme.isEmpty ? swapped(physio, allowed) : [...physio];
     main
       ..clear()

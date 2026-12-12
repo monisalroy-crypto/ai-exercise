@@ -103,6 +103,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           starter: s.uri.queryParameters['starter'] == '1',
           favourite: int.tryParse(s.uri.queryParameters['fav'] ?? ''),
           minutes: int.tryParse(s.uri.queryParameters['min'] ?? ''),
+          routine: s.uri.queryParameters['stretch'],
         ),
       ),
     ],

@@ -295,6 +295,20 @@ every screen counts a day); Pixel Watch auto-detected activities and planned wor
 phone to check what Google Health shares); per-type notification controls (the app has only one notification
 today); hot-weather drinking reminder (needs weather data); creatine dose numbers (source not re-checked).
 
+### Added 12 December 2026: stretches and mobility (owner chose "full package")
+
+- 16 new moves, in our own words: warm-up drills (standing arm circles, leg swings, hip circles, standing trunk
+  turns, standing knee hug) and stretches (thread the needle, open book, lying figure-4, wall lean, upper back,
+  back-of-wrist, forearm prop/sphinx, kneeling and seated hip flexor, standing side reach, side lunge stretch).
+  All have stick-figure demos except open book (side-lying is hard to draw clearly).
+- 8 ready-made stretch routines on Today > "Stretch and loosen up": morning wake-up, desk break (all seated),
+  bedtime wind-down, before a workout, after a workout, lower back and hips, neck and shoulders, legs after walking.
+  Each move goes through the same safety checks as the plan (age, conditions, equipment, seated-only); chair
+  versions stand in where needed; children hold for 15 seconds at most. Code: lib/domain/stretching.dart.
+- Workout days now get a warm-up matched to the session (marching plus two moving drills for the muscles that day
+  works) and a cool-down of stretches for those muscles. Rest and physio days get whole-body stretches.
+- Not yet: real videos for these moves (expert videos later), a demo for open book.
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.
