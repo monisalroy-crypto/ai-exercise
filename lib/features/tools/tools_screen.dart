@@ -31,6 +31,7 @@ class ToolsScreen extends ConsumerWidget {
           if (bodyTools) _CaloriesTool(profile: p),
           if (bodyTools) _BmiTool(profile: p),
           if (bodyTools) _BodyFatTool(profile: p),
+          if (adult) const _SupplementsCard(),
           if (p.age < 13)
             const Card(
               margin: EdgeInsets.only(top: 12),
@@ -381,4 +382,39 @@ class _PlateToolState extends State<_PlateTool> {
       ],
     );
   }
+}
+
+/// Adults only. Plain facts, no brands, nothing sold. Food first.
+class _SupplementsCard extends StatelessWidget {
+  const _SupplementsCard();
+
+  static const _points = [
+    ('Food first', 'Most people get what they need from meals. Protein powder is just a handy food, not magic.'),
+    (
+      'Vitamin D',
+      'UK advice: think about 10 micrograms a day from October to March. All year if you\'re rarely outdoors, '
+          'cover most of your skin outside, or have dark skin. No more than 100 micrograms (4,000 IU) a day.',
+    ),
+    (
+      'Creatine',
+      'The most studied supplement for strength training. Ask a doctor or pharmacist first if you have kidney '
+          'problems, are pregnant, or take regular medicines.',
+    ),
+    ('Skip', '"Fat burners" and anything promising fast muscle or weight loss. Some contain banned or harmful drugs.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _Tool(
+    icon: Icons.medication_outlined,
+    title: 'Supplements: what\'s worth knowing',
+    subtitle: 'Adults only. Nothing here is sold or sponsored',
+    children: [
+      for (final (h, t) in _points)
+        ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(h), subtitle: Text(t)),
+      const _Source(
+        'Vitamin D: NHS (nhs.uk, vitamins and minerals). Other countries may advise differently. Talk to a '
+        'pharmacist before starting anything new, especially with health conditions or medicines.',
+      ),
+    ],
+  );
 }
