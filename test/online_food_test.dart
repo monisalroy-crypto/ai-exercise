@@ -181,7 +181,7 @@ void main() {
   group('settings', () {
     setUpAll(() => Hive.init(Directory.systemTemp.createTempSync().path));
 
-    Future<ProviderContainer> pump(WidgetTester tester, int age) async {
+    Future<ProviderContainer> pump(WidgetTester tester, int age, {String region = 'US'}) async {
       final storage = (await tester.runAsync(Storage.memory))!;
       final p = Profile(
         id: 'a',
@@ -194,7 +194,9 @@ void main() {
       );
       await tester.runAsync(() => storage.write('profiles', [p.toJson()]));
       await tester.runAsync(() => storage.write('activeProfile', 'a'));
-      final c = ProviderContainer(overrides: [storageProvider.overrideWithValue(storage)]);
+      final c = ProviderContainer(
+        overrides: [storageProvider.overrideWithValue(storage), regionCodeProvider.overrideWithValue(region)],
+      );
       addTearDown(c.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -219,6 +221,9 @@ void main() {
       final c = await pump(tester, 40);
       await tester.tap(find.text('Ask Gemini about food photos'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('human reviewers may read'), findsWidgets);
+      await tester.tap(find.text('I understand'));
+      await tester.pumpAndSettle();
       expect(find.text('Gemini key'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
@@ -226,12 +231,48 @@ void main() {
 
       await tester.tap(find.text('Ask Gemini about food photos'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('I understand'));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'abcd1234');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(c.read(settingsProvider).onlinePhoto, isTrue);
       expect(c.read(settingsProvider).geminiKey, 'abcd1234');
       expect(find.textContaining('...1234'), findsOneWidget);
+    });
+
+    testWidgets('in the UK a free key cannot turn on photo checks', (tester) async {
+      final c = await pump(tester, 40, region: 'GB');
+      expect(find.textContaining('Not available with a free key'), findsOneWidget);
+      await tester.tap(find.text('Ask Gemini about food photos'));
+      await tester.pumpAndSettle();
+      expect(find.text('I understand'), findsNothing);
+      expect(c.read(settingsProvider).onlinePhoto, isFalse);
+    });
+  });
+
+  group('Gemini privacy rules', () {
+    test('free key is blocked in Europe and the UK, allowed elsewhere or with a paid key', () {
+      expect(geminiRegionAllowed('US', paidKey: false), isTrue);
+      expect(geminiRegionAllowed('IN', paidKey: false), isTrue);
+      expect(geminiRegionAllowed(null, paidKey: false), isTrue);
+      expect(geminiRegionAllowed('GB', paidKey: false), isFalse);
+      expect(geminiRegionAllowed('de', paidKey: false), isFalse);
+      expect(geminiRegionAllowed('CH', paidKey: false), isFalse);
+      expect(geminiRegionAllowed('GB', paidKey: true), isTrue);
+    });
+
+    test('photo sent online has no hidden EXIF data, and unreadable photos are never sent', () {
+      final pic = img.Image(width: 1600, height: 1200);
+      pic.exif.gpsIfd['GPSLatitude'] = img.IfdValueRational(51, 1);
+      pic.exif.imageIfd['Model'] = img.IfdValueAscii('Pixel');
+      final withExif = img.encodeJpg(pic);
+      expect(img.decodeJpgExif(withExif)?.isEmpty ?? true, isFalse);
+      final small = shrinkPhotoForUpload(withExif)!;
+      final exif = img.decodeJpgExif(small);
+      expect(exif == null || exif.gpsIfd.isEmpty && exif.imageIfd.isEmpty, isTrue);
+      expect(img.decodeJpg(small)!.width, 1024);
+      expect(shrinkPhotoForUpload(Uint8List.fromList([1, 2, 3])), isNull);
     });
   });
 }

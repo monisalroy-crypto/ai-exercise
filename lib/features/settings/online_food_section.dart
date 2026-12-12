@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/online_food.dart';
 import '../../state/providers.dart';
 
 /// Opt-in online food checks. Off by default; keys stay in the encrypted storage on this phone.
@@ -13,6 +14,8 @@ class OnlineFoodSection extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
     final adult = (ref.watch(activeProfileProvider)?.age ?? 0) >= 18;
+    final region = ref.watch(regionCodeProvider);
+    final paidOnly = !geminiRegionAllowed(region, paidKey: false);
     return Column(
       children: [
         SwitchListTile(
@@ -53,22 +56,38 @@ class OnlineFoodSection extends ConsumerWidget {
             subtitle: Text('For adults (18+) only, because of Google\'s rules for its free service.'),
           )
         else ...[
+          if (paidOnly)
+            SwitchListTile(
+              title: const Text('My Gemini key has billing turned on'),
+              subtitle: const Text(
+                'Your phone is set to a country in Europe or the UK, where Google allows only paid keys '
+                'in apps. Turn this on only if you added billing to your key.',
+              ),
+              value: s.geminiPaidKey,
+              onChanged: (v) => n.update(s.copyWith(geminiPaidKey: v, onlinePhoto: v && s.onlinePhoto)),
+            ),
           SwitchListTile(
             title: const Text('Ask Gemini about food photos'),
-            subtitle: const Text(
-              'Uses your own free Google key. A photo is sent only when you tap "Send photo to Gemini". '
-              'On the free plan Google may keep photos and use them to improve its products.',
+            subtitle: Text(
+              paidOnly && !s.geminiPaidKey
+                  ? 'Not available with a free key in your country (Google\'s rule).'
+                  : 'Uses your own Google key. A photo is sent only when you tap "Send photo to Gemini", '
+                        'with its hidden location data removed. $geminiFreeTierWarning',
             ),
-            value: s.onlinePhoto,
-            onChanged: (v) async {
-              if (v && s.geminiKey.isEmpty) {
-                final key = await _geminiKey(context, s.geminiKey);
-                if (key == null || key.isEmpty) return;
-                await n.update(s.copyWith(onlinePhoto: true, geminiKey: key));
-              } else {
-                await n.update(s.copyWith(onlinePhoto: v));
-              }
-            },
+            value: s.onlinePhoto && (!paidOnly || s.geminiPaidKey),
+            onChanged: paidOnly && !s.geminiPaidKey
+                ? null
+                : (v) async {
+                    if (v && !await _confirmGemini(context)) return;
+                    if (v && s.geminiKey.isEmpty) {
+                      if (!context.mounted) return;
+                      final key = await _geminiKey(context, s.geminiKey);
+                      if (key == null || key.isEmpty) return;
+                      await n.update(s.copyWith(onlinePhoto: true, geminiKey: key));
+                    } else {
+                      await n.update(s.copyWith(onlinePhoto: v));
+                    }
+                  },
           ),
           if (s.onlinePhoto)
             ListTile(
@@ -88,6 +107,23 @@ class OnlineFoodSection extends ConsumerWidget {
     );
   }
 }
+
+Future<bool> _confirmGemini(BuildContext context) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Before you turn this on'),
+        content: const Text(
+          '$geminiFreeTierWarning\n\nGoogle\'s rules: adults only, and not for medical advice. '
+          'The app never sends your name, age or health details with the photo.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('I understand')),
+        ],
+      ),
+    ) ??
+    false;
 
 String _tail(String k) => k.length <= 4 ? '****' : '...${k.substring(k.length - 4)}';
 

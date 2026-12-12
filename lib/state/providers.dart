@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -391,6 +392,7 @@ class Settings {
     this.usdaKey = '',
     this.onlinePhoto = false,
     this.geminiKey = '',
+    this.geminiPaidKey = false,
     this.useLb = false,
   });
 
@@ -409,6 +411,9 @@ class Settings {
 
   /// The person's own free Gemini API key, kept in the encrypted app storage on this phone.
   final String geminiKey;
+
+  /// The person says their Gemini key has billing turned on (needed in the EEA, Switzerland and UK).
+  final bool geminiPaidKey;
   final bool? darkMode; // null = follow the phone
   final bool largeText;
   final bool voiceCues;
@@ -449,6 +454,7 @@ class Settings {
     String? usdaKey,
     bool? onlinePhoto,
     String? geminiKey,
+    bool? geminiPaidKey,
     bool? useLb,
   }) => Settings(
     darkMode: darkMode != null ? darkMode() : this.darkMode,
@@ -466,6 +472,7 @@ class Settings {
     usdaKey: usdaKey ?? this.usdaKey,
     onlinePhoto: onlinePhoto ?? this.onlinePhoto,
     geminiKey: geminiKey ?? this.geminiKey,
+    geminiPaidKey: geminiPaidKey ?? this.geminiPaidKey,
     useLb: useLb ?? this.useLb,
   );
 }
@@ -490,6 +497,7 @@ class SettingsNotifier extends Notifier<Settings> {
       usdaKey: s.read<String>('usdaKey') ?? '',
       onlinePhoto: s.read<bool>('onlinePhoto') ?? false,
       geminiKey: s.read<String>('geminiKey') ?? '',
+      geminiPaidKey: s.read<bool>('geminiPaidKey') ?? false,
       useLb: s.read<bool>('useLb') ?? false,
     );
   }
@@ -512,11 +520,18 @@ class SettingsNotifier extends Notifier<Settings> {
     await s.write('usdaKey', next.usdaKey);
     await s.write('onlinePhoto', next.onlinePhoto);
     await s.write('geminiKey', next.geminiKey);
+    await s.write('geminiPaidKey', next.geminiPaidKey);
     await s.write('useLb', next.useLb);
   }
 }
 
 final settingsProvider = NotifierProvider<SettingsNotifier, Settings>(SettingsNotifier.new);
+
+/// The phone's region (two-letter country code from the system locale), e.g. 'US', 'GB', 'IN'.
+/// Used only on this phone, to apply rules that differ by country. Overridden in tests.
+final regionCodeProvider = Provider<String?>(
+  (ref) => WidgetsBinding.instance.platformDispatcher.locale.countryCode,
+);
 
 class BodyScanNotifier extends ProfileListNotifier<BodyScanResult> {
   @override
