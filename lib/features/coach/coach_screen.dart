@@ -17,6 +17,9 @@ import 'coach_share.dart';
 
 const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+/// Saved plan templates on the coach's phone.
+const coachTemplatesKey = 'coachTemplates';
+
 /// Coach mode: for gym coaches and physios using this app on their own phone.
 class CoachHomeScreen extends ConsumerWidget {
   const CoachHomeScreen({super.key});
@@ -33,13 +36,34 @@ class CoachHomeScreen extends ConsumerWidget {
         label: const Text('Add client'),
         onPressed: () async {
           final name = await askText(context, 'Client\'s name', '');
-          if (name == null || name.trim().isEmpty) return;
+          if (name == null || name.trim().isEmpty || !context.mounted) return;
+          final templates = [...?storage.read<List<dynamic>>(coachTemplatesKey)].whereType<Map>().toList();
+          Map<dynamic, dynamic>? from;
+          if (templates.isNotEmpty) {
+            from = await showDialog<Map<dynamic, dynamic>>(
+              context: context,
+              builder: (ctx) => SimpleDialog(
+                title: const Text('Start from a template?'),
+                children: [
+                  SimpleDialogOption(onPressed: () => Navigator.pop(ctx), child: const Text('Empty plan')),
+                  for (final t in templates)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(ctx, t),
+                      child: Text('${t['templateName'] ?? 'Template'}'),
+                    ),
+                ],
+              ),
+            );
+          }
+          final base = from == null ? null : CoachPlan.fromJson(from);
           final plan = CoachPlan(
             id: uuid.v4(),
             coachName: myName,
             clientName: name.trim(),
             created: DateTime.now(),
-            days: const {},
+            days: base?.days ?? const {},
+            note: base?.note ?? '',
+            questions: base?.questions ?? const [],
           );
           await ref.read(coachClientsProvider.notifier).upsert(CoachClient(plan: plan));
           if (context.mounted) context.push('/coach/${plan.id}');
@@ -262,7 +286,17 @@ class _CoachClientScreenState extends ConsumerState<CoachClientScreen> {
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) async {
-              if (v == 'rename') {
+              if (v == 'template') {
+                final n = await askText(context, 'Template name', 'Knee rehab week 1');
+                if (n == null || n.trim().isEmpty) return;
+                final storage = ref.read(storageProvider);
+                final list = [...?storage.read<List<dynamic>>(coachTemplatesKey)];
+                list.add({...plan.toJson(), 'templateName': n.trim()});
+                await storage.write(coachTemplatesKey, list);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Template saved.')));
+                }
+              } else if (v == 'rename') {
                 final n = await askText(context, 'Client\'s name', plan.clientName);
                 if (n != null && n.trim().isNotEmpty) await _savePlan(plan.copyWith(clientName: n.trim()));
               } else if (v == 'delete') {
@@ -285,6 +319,7 @@ class _CoachClientScreenState extends ConsumerState<CoachClientScreen> {
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'rename', child: Text('Rename')),
+              PopupMenuItem(value: 'template', child: Text('Save as a template')),
               PopupMenuItem(value: 'delete', child: Text('Remove client')),
             ],
           ),
@@ -377,6 +412,32 @@ class _CoachClientScreenState extends ConsumerState<CoachClientScreen> {
               if (n != null) await _savePlan(plan.copyWith(note: n.trim()));
             },
           ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.question_answer_outlined),
+            title: Text('Check-in questions (${plan.questions.length})'),
+            subtitle: Text(
+              plan.questions.isEmpty
+                  ? 'Ask up to $maxCheckInQuestions things each week, like "How did you sleep?"'
+                  : plan.questions.join(' · '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            onTap: () async {
+              final n = await askText(
+                context,
+                'Check-in questions, one per line (up to $maxCheckInQuestions)',
+                plan.questions.join('\n'),
+                lines: 8,
+              );
+              if (n == null) return;
+              final qs = [
+                for (final q in n.split('\n'))
+                  if (q.trim().isNotEmpty) q.trim(),
+              ].take(maxCheckInQuestions).toList();
+              await _savePlan(plan.copyWith(questions: qs));
+            },
+          ),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
@@ -406,7 +467,7 @@ class _CoachClientScreenState extends ConsumerState<CoachClientScreen> {
               ),
             )
           else
-            ...progressSummary(context, latest, lb: lb),
+            ...progressSummary(context, latest, lb: lb, plan: plan),
         ],
       ),
     );
@@ -414,15 +475,51 @@ class _CoachClientScreenState extends ConsumerState<CoachClientScreen> {
 }
 
 /// What the coach sees from a progress report: how often, how hard, pain, and each exercise set by set.
-List<Widget> progressSummary(BuildContext context, ProgressReport r, {required bool lb}) {
+List<Widget> progressSummary(BuildContext context, ProgressReport r, {required bool lb, CoachPlan? plan}) {
   final t = Theme.of(context).textTheme;
+  final scheme = Theme.of(context).colorScheme;
+  final flags = plan == null ? const <String>[] : coachFlags(plan, r);
+  final adherence = plan == null || r.sessions.isEmpty
+      ? null
+      : adherencePercent(
+          plan,
+          r.sessions,
+          since: r.sessions.map((s) => s.date).reduce((a, b) => a.isBefore(b) ? a : b),
+          now: r.made,
+        );
   final fmt = DateFormat('EEE d MMM');
   final sessions = [...r.sessions]..sort((a, b) => b.date.compareTo(a.date));
   final weeks = weeklyActivity(sessions, const [], weeks: 4, now: r.made);
   final rpes = [for (final s in sessions) ?s.rpe];
   final history = historyFrom(sessions);
   return [
+    if (flags.isNotEmpty)
+      Card(
+        color: scheme.errorContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Look at first', style: t.titleMedium?.copyWith(color: scheme.onErrorContainer)),
+              for (final f in flags) Text('•  $f', style: TextStyle(color: scheme.onErrorContainer)),
+            ],
+          ),
+        ),
+      ),
+    if (adherence != null) Text('Did $adherence% of the asked-for sessions.', style: t.titleSmall),
     Text('Sent ${fmt.format(r.made)}. ${sessions.length} sessions in total.', style: t.bodyMedium),
+    if (r.checkIn.isNotEmpty) ...[
+      const SizedBox(height: 8),
+      Text('Check-in answers', style: t.titleMedium),
+      for (final (q, a) in r.checkIn) Text('$q\n$a'),
+    ],
+    if (r.feedback.isNotEmpty) ...[
+      const SizedBox(height: 8),
+      Text('How the exercises felt', style: t.titleMedium),
+      for (final e in r.feedback.entries)
+        Text('${exercisesById[e.key]?.name ?? e.key}: ${exerciseFeedbackLabel(e.value)}'),
+    ],
     Text(
       'Sessions in the last 4 weeks: ${weeks.map((w) => w.sessions).join(', ')} (oldest first)'
       '${rpes.isEmpty ? '' : '. Average effort ${(rpes.reduce((a, b) => a + b) / rpes.length).toStringAsFixed(1)} out of 5'}.',
@@ -513,13 +610,19 @@ class _ExercisePickerState extends State<_ExercisePicker> {
   }
 }
 
-Future<String?> askText(BuildContext context, String title, String initial) {
+Future<String?> askText(BuildContext context, String title, String initial, {int lines = 1}) {
   final c = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: TextField(controller: c, autofocus: true, textCapitalization: TextCapitalization.sentences),
+      content: TextField(
+        controller: c,
+        autofocus: true,
+        maxLines: lines,
+        minLines: 1,
+        textCapitalization: TextCapitalization.sentences,
+      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
         FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Save')),

@@ -199,4 +199,41 @@ void main() {
       expect(inactiveClients([old, fresh], now).map((c) => c.plan.created), [DateTime(2026, 1, 1)]);
     });
   });
+
+  group('coach upgrades', () {
+    test('check-in questions, feedback and answers survive the round trip', () {
+      final p = plan().copyWith(questions: ['How did you sleep?', ' ', 'Any new pain?']);
+      final back = planFromText(planToCode(p))!;
+      expect(back.questions, ['How did you sleep?', 'Any new pain?']);
+      final r = ProgressReport(
+        planId: 'plan1',
+        clientName: 'Asha',
+        made: DateTime(2026, 12, 20),
+        sessions: const [],
+        feedback: {'squat': ExerciseFeedback.hurt},
+        checkIn: [('How did you sleep?', 'Badly')],
+      );
+      final r2 = reportFromText(jsonEncode(r.toJson()))!;
+      expect(r2.feedback['squat'], ExerciseFeedback.hurt);
+      expect(r2.checkIn.single.$2, 'Badly');
+    });
+
+    test('adherence and flags', () {
+      final p = plan(); // 2 sessions a week
+      final start = DateTime(2026, 12, 1);
+      final logs = [WorkoutLog(id: '1', date: DateTime(2026, 12, 2), exerciseIds: const ['squat'])];
+      expect(adherencePercent(p, logs, since: start, now: DateTime(2026, 12, 15)), 25);
+      final r = ProgressReport(
+        planId: 'plan1',
+        clientName: 'Asha',
+        made: DateTime(2026, 12, 15),
+        sessions: logs,
+        pain: [(DateTime(2026, 12, 3), 7, 'knee')],
+        feedback: {'plank': ExerciseFeedback.unclear},
+      );
+      final flags = coachFlags(p, r);
+      expect(flags.any((f) => f.contains('Pain of 6')), isTrue);
+      expect(flags.any((f) => f.contains('Plank') || f.contains('plank')), isTrue);
+    });
+  });
 }

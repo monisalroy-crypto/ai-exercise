@@ -14,6 +14,7 @@ class CoachPlan {
     required this.created,
     required this.days,
     this.note = '',
+    this.questions = const [],
   });
 
   final String id;
@@ -25,18 +26,30 @@ class CoachPlan {
   final Map<int, List<Prescribed>> days;
   final String note;
 
+  /// Weekly check-in questions the coach wants answered (at most [maxCheckInQuestions]).
+  final List<String> questions;
+
   bool get isEmpty => days.values.every((d) => d.isEmpty);
   int get exerciseCount => days.values.fold(0, (s, d) => s + d.length);
 
-  CoachPlan copyWith({String? clientName, String? coachName, Map<int, List<Prescribed>>? days, String? note}) =>
-      CoachPlan(
-        id: id,
-        coachName: coachName ?? this.coachName,
-        clientName: clientName ?? this.clientName,
-        created: DateTime.now(),
-        days: days ?? this.days,
-        note: note ?? this.note,
-      );
+  CoachPlan copyWith({
+    String? clientName,
+    String? coachName,
+    Map<int, List<Prescribed>>? days,
+    String? note,
+    List<String>? questions,
+  }) => CoachPlan(
+    id: id,
+    coachName: coachName ?? this.coachName,
+    clientName: clientName ?? this.clientName,
+    created: DateTime.now(),
+    days: days ?? this.days,
+    note: note ?? this.note,
+    questions: questions ?? this.questions,
+  );
+
+  /// Days a week with exercises: the sessions the client is asked to do.
+  int get sessionsPerWeek => days.values.where((d) => d.isNotEmpty).length;
 
   Map<String, dynamic> toJson() => {
     'format': coachPlanFormat,
@@ -46,6 +59,7 @@ class CoachPlan {
     'client': clientName,
     'created': created.toIso8601String(),
     'note': note,
+    if (questions.isNotEmpty) 'questions': questions,
     'days': {
       for (final e in days.entries)
         if (e.value.isNotEmpty) '${e.key}': [for (final x in e.value) x.toJson()],
@@ -72,9 +86,53 @@ class CoachPlan {
       created: DateTime.tryParse('${j['created']}') ?? DateTime.now(),
       days: days,
       note: _clip('${j['note'] ?? ''}', 500),
+      questions: [
+        for (final q in ((j['questions'] as List?) ?? const []).take(maxCheckInQuestions))
+          if ('$q'.trim().isNotEmpty) _clip('$q'.trim(), 200),
+      ],
     );
   }
 }
+
+const maxCheckInQuestions = 10;
+
+/// How the client felt about one exercise, sent back to the coach.
+enum ExerciseFeedback { tooEasy, justRight, tooHard, hurt, unclear }
+
+String exerciseFeedbackLabel(ExerciseFeedback f) => switch (f) {
+  ExerciseFeedback.tooEasy => 'Too easy',
+  ExerciseFeedback.justRight => 'Just right',
+  ExerciseFeedback.tooHard => 'Too hard',
+  ExerciseFeedback.hurt => 'It hurt',
+  ExerciseFeedback.unclear => 'Not sure how',
+};
+
+/// Share of asked-for sessions done, week by week since [since] (0 to 100), or null with nothing asked.
+int? adherencePercent(CoachPlan plan, List<WorkoutLog> sessions, {required DateTime since, required DateTime now}) {
+  final perWeek = plan.sessionsPerWeek;
+  if (perWeek == 0) return null;
+  final days = now.difference(since).inDays;
+  final weeks = days < 7 ? 1 : days ~/ 7;
+  final asked = perWeek * weeks;
+  final done = sessions.where((s) => !s.date.isBefore(since) && !s.date.isAfter(now)).length;
+  return (done * 100 / asked).round().clamp(0, 100);
+}
+
+/// Things a coach should look at first in a progress report.
+List<String> coachFlags(CoachPlan plan, ProgressReport r) {
+  final since = r.sessions.isEmpty ? r.made : r.sessions.map((s) => s.date).reduce((a, b) => a.isBefore(b) ? a : b);
+  final adh = adherencePercent(plan, r.sessions, since: plan.created.isBefore(since) ? plan.created : since, now: r.made);
+  return [
+    if (r.pain.any((p) => p.$2 >= 6)) 'Pain of 6 or more out of 10 reported',
+    if (adh != null && adh < 50) 'Did $adh% of the asked-for sessions',
+    for (final e in r.feedback.entries)
+      if (e.value == ExerciseFeedback.hurt) 'Said ${_exerciseName(e.key)} hurt',
+    for (final e in r.feedback.entries)
+      if (e.value == ExerciseFeedback.unclear) 'Not sure how to do ${_exerciseName(e.key)}',
+  ];
+}
+
+String _exerciseName(String id) => exercisesById[id]?.name ?? id;
 
 const coachPlanFormat = 'ai-exercise-coach-plan';
 
@@ -176,6 +234,8 @@ class ProgressReport {
     required this.made,
     required this.sessions,
     this.pain = const [],
+    this.feedback = const {},
+    this.checkIn = const [],
   });
   final String planId;
   final String clientName;
@@ -184,6 +244,12 @@ class ProgressReport {
 
   /// (date, 0-10 score, kind) pain check-ins.
   final List<(DateTime, int, String)> pain;
+
+  /// Exercise id -> how the client felt about it.
+  final Map<String, ExerciseFeedback> feedback;
+
+  /// (question, answer) pairs from the coach's check-in questions.
+  final List<(String, String)> checkIn;
 
   Map<String, dynamic> toJson() => {
     'format': progressFormat,
@@ -208,6 +274,11 @@ class ProgressReport {
     'pain': [
       for (final p in pain) {'date': p.$1.toIso8601String(), 'score': p.$2, 'kind': p.$3},
     ],
+    if (feedback.isNotEmpty) 'feedback': {for (final e in feedback.entries) e.key: e.value.name},
+    if (checkIn.isNotEmpty)
+      'checkIn': [
+        for (final c in checkIn) {'q': c.$1, 'a': c.$2},
+      ],
   };
 
   /// A copy without the parts the person chose not to share.
@@ -220,6 +291,8 @@ class ProgressReport {
         WorkoutLog.fromJson({...s.toJson(), if (form) 'formScores': null, if (loads) 'loadsKg': null}),
     ],
     pain: pain ? const [] : this.pain,
+    feedback: feedback,
+    checkIn: checkIn,
   );
 
   factory ProgressReport.fromJson(Map<dynamic, dynamic> j) {
@@ -248,6 +321,14 @@ class ProgressReport {
         for (final p in ((j['pain'] as List?) ?? const []).whereType<Map>())
           if (DateTime.tryParse('${p['date']}') case final d?)
             (d, ((p['score'] as num?) ?? 0).toInt(), _clip('${p['kind'] ?? ''}', 40)),
+      ],
+      feedback: {
+        for (final e in ((j['feedback'] as Map?) ?? const {}).entries)
+          _clip('${e.key}', 60): ?ExerciseFeedback.values.where((f) => f.name == '${e.value}').firstOrNull,
+      },
+      checkIn: [
+        for (final c in ((j['checkIn'] as List?) ?? const []).whereType<Map>().take(maxCheckInQuestions))
+          (_clip('${c['q'] ?? ''}', 200), _clip('${c['a'] ?? ''}', 1000)),
       ],
     );
   }
