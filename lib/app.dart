@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import 'features/breathe/breathe_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme.dart';
@@ -86,6 +89,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/family', builder: (_, _) => const FamilyScreen()),
       GoRoute(path: '/meal-plan', builder: (_, _) => const MealPlanScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeTourScreen()),
+      GoRoute(
+        path: '/breathe',
+        builder: (_, s) => BreatheScreen(windDown: s.uri.queryParameters['wind'] == '1'),
+      ),
       GoRoute(
         path: '/workout',
         builder: (_, s) => WorkoutSessionScreen(

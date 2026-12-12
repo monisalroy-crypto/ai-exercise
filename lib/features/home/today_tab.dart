@@ -262,6 +262,8 @@ class TodayTab extends ConsumerWidget {
         const IllnessCard(),
         const SizedBox(height: 8),
         const MoveBreakButton(),
+        const SizedBox(height: 8),
+        const BreatheRow(),
         const SizedBox(height: 12),
         // Week at a glance
         Card(

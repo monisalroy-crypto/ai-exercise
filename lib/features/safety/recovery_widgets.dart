@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/models.dart' show Sex;
@@ -420,4 +421,30 @@ class MoveBreakButton extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Today: slow breathing and wind-down, for hard days and bedtime.
+class BreatheRow extends StatelessWidget {
+  const BreatheRow({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 8,
+    children: [
+      Expanded(
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.air),
+          label: const Text('Breathe 2 min'),
+          onPressed: () => GoRouter.of(context).push('/breathe'),
+        ),
+      ),
+      Expanded(
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.bedtime_outlined),
+          label: const Text('Wind down'),
+          onPressed: () => GoRouter.of(context).push('/breathe?wind=1'),
+        ),
+      ),
+    ],
+  );
 }
