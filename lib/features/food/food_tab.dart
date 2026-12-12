@@ -112,7 +112,7 @@ class FoodTab extends ConsumerWidget {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Show full macros'),
+              title: const Text('Show carbs, fat, fibre and sugar'),
               subtitle: const Text('Adds carbs, fat, fibre and sugar.'),
               value: full,
               onChanged: (v) => ref.read(settingsProvider.notifier).update(settings.copyWith(fullMacros: v)),

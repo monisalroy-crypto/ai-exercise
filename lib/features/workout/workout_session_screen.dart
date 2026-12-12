@@ -16,6 +16,7 @@ import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../domain/trends.dart';
 import '../../state/providers.dart';
+import '../safety/recovery_widgets.dart';
 import '../safety/safety_widgets.dart';
 import '../library/exercise_media.dart';
 
@@ -126,6 +127,14 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       }
     }
     if (!mounted) return;
+    if (ref.read(activeProfileProvider)?.conditionIds.contains('diabetes') ?? false) {
+      final go = await showDiabetesCheck(context);
+      if (!mounted) return;
+      if (!go) {
+        Navigator.of(context).maybePop();
+        return;
+      }
+    }
     final lighter = await showMoodCheck(context, ref);
     if (!mounted) return;
     setState(() {
@@ -470,7 +479,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
             ),
           );
       final hcId = ref.read(settingsProvider).healthProfileId;
-      if (hcId != null && hcId == ref.read(activeProfileProvider)?.id) {
+      if (healthConnectAllowed(ref.read(activeProfileProvider), hcId)) {
         HealthService.instance.writeSession(
           _started,
           DateTime.now(),

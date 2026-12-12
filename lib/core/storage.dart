@@ -37,7 +37,15 @@ class Storage {
     }
     try {
       final box = await Hive.openBox<dynamic>(_boxName, encryptionCipher: HiveAesCipher(key));
+      final v = box.get(dataVersionKey);
+      if (v is int && v > dataVersion) {
+        await box.close();
+        throw const StorageProblem(StorageProblemKind.newerData);
+      }
+      if (v != dataVersion) await box.put(dataVersionKey, dataVersion);
       return Storage._(box, key);
+    } on StorageProblem {
+      rethrow;
     } catch (e) {
       debugPrint('Could not open data: $e');
       throw const StorageProblem(StorageProblemKind.unreadable);
@@ -104,8 +112,11 @@ class Storage {
   /// Every saved value, for an encrypted backup.
   Map<String, dynamic> exportAll() => {for (final k in _box.keys) k.toString(): _box.get(k)};
 
-  /// Replaces everything with a restored backup.
+  /// Replaces everything with a restored backup. Refuses (changing nothing) a backup made by a newer
+  /// version of the app, whose data this version may not understand.
   Future<void> importAll(Map<String, dynamic> data) async {
+    final v = data[dataVersionKey];
+    if (v is int && v > dataVersion) throw const StorageProblem(StorageProblemKind.newerData);
     await _box.clear();
     await _box.putAll(data);
   }
@@ -118,7 +129,12 @@ class Storage {
   Future<void> clear() => _box.clear();
 }
 
-enum StorageProblemKind { keyUnavailable, unreadable }
+/// Version of the saved data's layout. Raise it whenever a change means older app versions could
+/// misread the data; older versions then refuse to open it instead of damaging it.
+const dataVersion = 1;
+const dataVersionKey = '_dataVersion';
+
+enum StorageProblemKind { keyUnavailable, unreadable, newerData }
 
 class StorageProblem implements Exception {
   const StorageProblem(this.kind);
@@ -131,5 +147,8 @@ class StorageProblem implements Exception {
     StorageProblemKind.unreadable =>
       'Your saved data couldn\'t be opened. Nothing has been deleted. You can try again, or start fresh: '
           'the old data file is kept on the phone, not deleted.',
+    StorageProblemKind.newerData =>
+      'This data was saved by a newer version of AI Exercise. Nothing has been changed. '
+          'Install the latest version to open it.',
   };
 }

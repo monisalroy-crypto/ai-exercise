@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/backup.dart';
+import '../../core/storage.dart';
 import '../../state/providers.dart';
 
 /// "Backup and restore" in Settings: an encrypted file the person keeps.
@@ -120,11 +121,15 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
         swapsProvider,
         waterProvider,
         dayModeProvider,
+        illnessProvider,
+        pacingProvider,
       ]) {
         ref.invalidate(p);
       }
       _say('Restored.');
     } on BackupError catch (e) {
+      _say(e.message);
+    } on StorageProblem catch (e) {
       _say(e.message);
     } catch (e) {
       _say('Restore failed: $e');

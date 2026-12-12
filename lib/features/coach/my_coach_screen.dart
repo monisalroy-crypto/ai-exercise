@@ -20,6 +20,12 @@ class MyCoachScreen extends ConsumerWidget {
 
   Future<void> _import(BuildContext context, WidgetRef ref, String? text) async {
     if (text == null) return;
+    if (needsNewerApp(text)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This plan was made by a newer version of AI Exercise. Update the app first.')),
+      );
+      return;
+    }
     final plan = planFromText(text);
     if (plan == null) {
       ScaffoldMessenger.of(context)
@@ -30,7 +36,23 @@ class MyCoachScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That plan has no exercises.')));
       return;
     }
-    final ok = await previewPlan(context, ref, plan);
+    var ok = await previewPlan(context, ref, plan);
+    if (ok == true && (ref.read(activeProfileProvider)?.age ?? 18) < 18 && context.mounted) {
+      ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Ask a parent or guardian'),
+          content: const Text(
+            'A parent or guardian needs to agree before you follow a plan from a coach. '
+            'Show them this screen.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('A parent agrees')),
+          ],
+        ),
+      );
+    }
     if (ok == true) {
       await ref.read(coachPlanProvider.notifier).set(plan);
       await ref
@@ -58,6 +80,19 @@ class MyCoachScreen extends ConsumerWidget {
           else ...[
             Text('Plan from $who', style: t.titleLarge),
             Text('Made ${DateFormat.yMMMd().format(plan.created)}'),
+            if (DateTime.now().difference(plan.created) > planStaleAfter)
+              Text(
+                'This plan is over 12 weeks old. Ask $who if it needs an update.',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            if ((ref.watch(activeProfileProvider)?.age ?? 18) < 18)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Chip(
+                  avatar: const Icon(Icons.visibility_outlined, size: 18),
+                  label: Text('$who sees only the progress you send'),
+                ),
+              ),
             if (plan.note.isNotEmpty)
               Padding(padding: const EdgeInsets.only(top: 8), child: Text('Note: ${plan.note}')),
             const SizedBox(height: 8),
@@ -73,8 +108,8 @@ class MyCoachScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Sends a file with your sessions since you got this plan: exercises, sets, reps, weights, effort, '
-              'form scores and pain check-ins. You choose who to send it to. No food, photos or other health details.',
+              'Sends a file with your sessions since you got this plan. You see what\'s in it first, can leave out '
+              'weights, form scores or pain check-ins, and can add a password. No food, photos or other health details.',
               style: t.bodySmall,
             ),
             TextButton(onPressed: () => context.push('/reports'), child: const Text('Or make a PDF report instead')),
@@ -125,8 +160,11 @@ class MyCoachScreen extends ConsumerWidget {
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('Stop using this plan?'),
-                    content: const Text('Your days go back to the app\'s own plan. Your history stays.'),
+                    title: const Text('Remove your coach\'s plan?'),
+                    content: const Text(
+                      'The plan is deleted from this phone and your days go back to the app\'s own plan. '
+                      'Your history stays. Your coach only ever had what you sent them.',
+                    ),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
                       FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Stop')),
@@ -135,7 +173,7 @@ class MyCoachScreen extends ConsumerWidget {
                 );
                 if (ok == true) await ref.read(coachPlanProvider.notifier).set(null);
               },
-              child: const Text('Stop using this plan'),
+              child: const Text('Remove my coach and this plan'),
             ),
           ],
         ],
@@ -159,7 +197,21 @@ class MyCoachScreen extends ConsumerWidget {
           .showSnackBar(const SnackBar(content: Text('No sessions since you got this plan yet. Do a workout first.')));
       return;
     }
-    await shareProgress(report, plan.coachName);
+    if ((ref.read(activeProfileProvider)?.age ?? 18) < 18) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Show a parent first'),
+          content: const Text('A parent or guardian should see what you\'re sending before it goes.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('A parent has seen it')),
+          ],
+        ),
+      );
+      if (ok != true || !context.mounted) return;
+    }
+    if (context.mounted) await sendProgressWithChoices(context, report, plan.coachName);
   }
 }
 

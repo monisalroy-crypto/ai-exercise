@@ -82,4 +82,21 @@ void main() {
     expect(storage.read<List<dynamic>>('workouts:bbb'), [1]);
     expect(container.read(profilesProvider).map((p) => p.id), ['bbb']);
   });
+
+  test('Health Connect is never used for under-18s, even if linked earlier', () {
+    Profile who(int age) => Profile(
+      id: 'k',
+      name: 'Kid',
+      age: age,
+      sex: Sex.female,
+      heightCm: 150,
+      weightKg: 40,
+      goal: Goal.generalFitness,
+    );
+    expect(healthConnectAllowed(who(15), 'k'), isFalse);
+    expect(healthConnectAllowed(who(17), 'k'), isFalse);
+    expect(healthConnectAllowed(who(18), 'k'), isTrue);
+    expect(healthConnectAllowed(who(40), 'other'), isFalse);
+    expect(healthConnectAllowed(null, 'k'), isFalse);
+  });
 }

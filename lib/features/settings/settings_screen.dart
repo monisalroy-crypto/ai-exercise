@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/health_service.dart';
 import '../../core/notifications.dart';
 import '../../domain/exercise_library.dart';
+import '../../core/update_check.dart';
 import '../../state/providers.dart';
+import '../safety/recovery_widgets.dart';
 import 'backup_section.dart';
 import 'feedback.dart';
 import 'lock_screen.dart';
@@ -163,6 +166,27 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
           if (settings.remindersOn)
+            FutureBuilder<bool?>(
+              future: Reminders.instance.enabled(),
+              builder: (context, snap) => ListTile(
+                leading: Icon(snap.data == false ? Icons.notifications_off_outlined : Icons.check_circle_outline),
+                title: Text(snap.data == false ? 'Reminders are blocked' : 'Reminder health'),
+                subtitle: Text(
+                  snap.data == false
+                      ? 'Notifications are turned off for this app. Tap to allow them.'
+                      : 'Notifications are allowed. If a reminder doesn\'t arrive, set battery use for AI Exercise '
+                            'to "Unrestricted" in phone Settings > Apps.',
+                ),
+                onTap: snap.data == false
+                    ? () async {
+                        await Reminders.instance.requestPermission();
+                        await syncReminder(ref);
+                        (context as Element).markNeedsBuild();
+                      }
+                    : null,
+              ),
+            ),
+          if (settings.remindersOn)
             ListTile(
               leading: const Icon(Icons.schedule),
               title: const Text('Reminder time'),
@@ -192,7 +216,14 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           const _Header('Watch and Health Connect'),
-          if (active != null && active.age >= 13)
+          if (active != null && active.age < healthConnectMinAge)
+            const ListTile(
+              enabled: false,
+              leading: Icon(Icons.watch_outlined),
+              title: Text('Use my watch data'),
+              subtitle: Text('For adults (18+) only. Children\'s health data never goes to Health Connect.'),
+            ),
+          if (active != null && active.age >= healthConnectMinAge)
             SwitchListTile(
               secondary: const Icon(Icons.watch_outlined),
               title: const Text('Use my watch data'),
@@ -240,6 +271,24 @@ class SettingsScreen extends ConsumerWidget {
                       await ref.read(healthProvider.notifier).refresh();
                     },
             ),
+          const _Header('Safety'),
+          ListTile(
+            leading: const Icon(Icons.medical_information_outlined),
+            title: const Text('Emergency info'),
+            subtitle: const Text('Who to call, conditions, medicines. Shown on the "Stop and get help" screen.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmergencyInfoScreen())),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.battery_3_bar_outlined),
+            title: const Text('Pacing mode'),
+            subtitle: const Text(
+              'For people who feel much worse a day or two after doing too much (for example long COVID). '
+              'The plan stops getting harder by itself, sessions stay short, and the app checks on you the next day.',
+            ),
+            value: ref.watch(pacingProvider).on,
+            onChanged: (v) => ref.read(pacingProvider.notifier).setOn(v),
+          ),
           const _Header('For coaches and physios'),
           ListTile(
             leading: const Icon(Icons.groups_outlined),
@@ -258,6 +307,12 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => showFeedbackSheet(context),
           ),
           const ListTile(leading: Icon(Icons.info_outline), title: Text('App build'), subtitle: Text(appBuild)),
+          ListTile(
+            leading: const Icon(Icons.system_update_outlined),
+            title: const Text('Check for updates'),
+            subtitle: const Text('Asks GitHub for the newest version. Nothing about you is sent.'),
+            onTap: () => _checkUpdates(context),
+          ),
           const _Header('Backup and restore'),
           const BackupSection(),
           const _Header('Privacy'),
@@ -326,3 +381,39 @@ class _Header extends StatelessWidget {
 }
 
 String _fmt(BuildContext context, int minutes) => TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);
+
+Future<void> _checkUpdates(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.showSnackBar(const SnackBar(content: Text('Checking...')));
+  final newer = await newerBuildThan(appBuild);
+  messenger.hideCurrentSnackBar();
+  if (!context.mounted) return;
+  if (newer == null) {
+    messenger.showSnackBar(const SnackBar(content: Text('Couldn\'t check. Are you online?')));
+    return;
+  }
+  if (newer == 0) {
+    messenger.showSnackBar(const SnackBar(content: Text('You have the newest version.')));
+    return;
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Version $newer is ready'),
+      content: const Text(
+        'Make a backup first (Settings > Backup and restore). Then download the APK from the page that opens '
+        'and install it over this one. Your data stays.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Later')),
+        FilledButton(
+          onPressed: () {
+            Navigator.pop(ctx);
+            launchUrl(Uri.parse(releasesPage), mode: LaunchMode.externalApplication);
+          },
+          child: const Text('Open download page'),
+        ),
+      ],
+    ),
+  );
+}

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/sealed_file.dart';
 import '../../domain/coach.dart';
 import '../../domain/exercise_library.dart';
 import '../../domain/history.dart';
@@ -76,6 +77,36 @@ class CoachHomeScreen extends ConsumerWidget {
             },
           ),
           const Divider(),
+          if (inactiveClients(clients, DateTime.now()) case final quiet when quiet.isNotEmpty)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.cleaning_services_outlined),
+                title: Text('${quiet.length} client${quiet.length == 1 ? '' : 's'} quiet for 6+ months'),
+                subtitle: Text(
+                  '${quiet.map((c) => c.plan.clientName).join(', ')}. Remove their health data from this phone?',
+                ),
+                trailing: TextButton(
+                  child: const Text('Remove'),
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Remove quiet clients?'),
+                        content: const Text('Their plans and progress are deleted from this phone.'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+                        ],
+                      ),
+                    );
+                    if (ok != true) return;
+                    for (final c in quiet) {
+                      await ref.read(coachClientsProvider.notifier).remove(c.id);
+                    }
+                  },
+                ),
+              ),
+            ),
           if (clients.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -100,6 +131,14 @@ class CoachHomeScreen extends ConsumerWidget {
     );
   }
 }
+
+/// Clients with no plan change or progress file for 6 months: their data shouldn't sit on the coach's phone.
+List<CoachClient> inactiveClients(List<CoachClient> clients, DateTime now) => [
+  for (final c in clients)
+    if (now.difference([c.plan.created, for (final r in c.reports) r.made].reduce((a, b) => a.isAfter(b) ? a : b)) >
+        const Duration(days: 182))
+      c,
+];
 
 /// One client: their weekly plan, sending it, and their progress.
 class CoachClientScreen extends ConsumerStatefulWidget {
@@ -177,11 +216,27 @@ class _CoachClientScreenState extends ConsumerState<CoachClientScreen> {
   Future<void> _importProgress() async {
     final file = await FilePicker.pickFile();
     if (file == null || !mounted) return;
-    final text = await file.xFile.readAsString();
+    var text = await file.xFile.readAsString();
+    if (isSealed(text)) {
+      if (!mounted) return;
+      final pw = await askText(context, 'Password for this file', '');
+      if (pw == null || pw.isEmpty) return;
+      final opened = await openSealed(text, pw);
+      if (opened == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('Wrong password, or the file was changed.')));
+        }
+        return;
+      }
+      text = opened;
+    }
     final r = reportFromText(text);
     final c = _client!;
     String msg;
-    if (r == null) {
+    if (needsNewerApp(text)) {
+      msg = 'That file was made by a newer version of AI Exercise. Update the app, then open it again.';
+    } else if (r == null) {
       msg = 'That file isn\'t a progress report from AI Exercise.';
     } else if (r.planId != c.id) {
       msg = 'That progress file is for a different plan${r.clientName.isEmpty ? '' : ' (${r.clientName})'}.';

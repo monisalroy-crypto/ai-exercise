@@ -49,6 +49,17 @@ class Reminders {
     }
   }
 
+  /// Whether Android currently lets this app show notifications. Null if it can't tell.
+  Future<bool?> enabled() async {
+    if (!await _init()) return null;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      return await android?.areNotificationsEnabled();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Replaces any existing reminder with one a day at [hour]:[minute].
   /// Uses an inexact alarm, so Android may shift it by a few minutes to save
   /// battery, and no special alarm permission is needed.

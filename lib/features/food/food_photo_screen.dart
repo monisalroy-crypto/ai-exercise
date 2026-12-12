@@ -10,11 +10,15 @@ import '../../core/online_food.dart';
 import '../../domain/food_library.dart';
 import '../../state/providers.dart';
 
-/// Online photo checks need the person's own key, the switch on, and an adult profile (Google's terms are 18+).
+/// Online photo checks need the person's own key, the switch on, an adult profile (Google's terms are 18+),
+/// and, in the EEA, Switzerland and UK, a paid key (Google allows only paid keys there).
 bool geminiAllowed(WidgetRef ref) {
   final s = ref.read(settingsProvider);
   final age = ref.read(activeProfileProvider)?.age ?? 0;
-  return s.onlinePhoto && s.geminiKey.trim().isNotEmpty && age >= 18;
+  return s.onlinePhoto &&
+      s.geminiKey.trim().isNotEmpty &&
+      age >= 18 &&
+      geminiRegionAllowed(ref.read(regionCodeProvider), paidKey: s.geminiPaidKey);
 }
 
 /// Take a photo of a meal; the phone guesses the dish (no internet, photo not kept).
@@ -174,7 +178,7 @@ class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
           Center(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.memory(_photo!, height: 180, fit: BoxFit.cover),
+              child: Image.memory(_photo!, height: 180, fit: BoxFit.cover, semanticLabel: 'Your food photo'),
             ),
           ),
         const SizedBox(height: 16),

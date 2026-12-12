@@ -7,7 +7,7 @@ import 'package:image/image.dart' as img;
 import '../domain/food_library.dart';
 
 /// Results of an online food check.
-enum OnlineResult { found, notFound, offline, badKey, limit }
+enum OnlineResult { found, notFound, offline, badKey, limit, badPhoto }
 
 String onlineProblem(OnlineResult r, {required String service}) => switch (r) {
   OnlineResult.offline => 'Couldn\'t reach $service. Check your internet and try again.',
@@ -16,6 +16,7 @@ String onlineProblem(OnlineResult r, {required String service}) => switch (r) {
     'The free limit for $service is used up for now. Try again later'
         '${service == 'USDA' ? ', or add your own free key in Settings > Online food checks.' : '.'}',
   OnlineResult.notFound => 'Nothing found.',
+  OnlineResult.badPhoto => 'Couldn\'t prepare the photo safely, so nothing was sent. Try taking it again.',
   OnlineResult.found => '',
 };
 
@@ -26,7 +27,8 @@ typedef OnlineFetch = Future<(int, String)> Function(
   String? body,
 });
 
-Future<(int, String)> _httpFetch(String method, Uri uri, {Map<String, String> headers = const {}, String? body}) async {
+/// Plain HTTPS request used by the app's optional online features.
+Future<(int, String)> httpFetch(String method, Uri uri, {Map<String, String> headers = const {}, String? body}) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
     final req = await client.openUrl(method, uri);
@@ -45,7 +47,7 @@ Future<(int, String)> _httpFetch(String method, Uri uri, {Map<String, String> he
 
 /// Tests replace this.
 @visibleForTesting
-OnlineFetch onlineFetch = _httpFetch;
+OnlineFetch onlineFetch = httpFetch;
 
 // ---------------- USDA FoodData Central ----------------
 
@@ -160,16 +162,36 @@ Use common English food names. If there is no food in the photo, reply {"foods":
 ''';
 
 /// Shrinks the photo to at most 1024 px wide or high and re-encodes it, to send less data.
-Uint8List _shrink(Uint8List photo) {
+/// Hidden photo data (EXIF: GPS location, phone model, time) is removed. Returns null if the photo
+/// can't be read, so the original (with its hidden data) is never sent.
+Uint8List? shrinkPhotoForUpload(Uint8List photo) {
   final d = img.decodeImage(photo);
-  if (d == null) return photo;
+  if (d == null) return null;
   final up = img.bakeOrientation(d);
   final big = up.width > up.height ? up.width : up.height;
   final out = big > 1024
       ? img.copyResize(up, width: up.width >= up.height ? 1024 : null, height: up.height > up.width ? 1024 : null)
-      : up;
+      : img.Image.from(up);
+  out.exif = img.ExifData();
   return Uint8List.fromList(img.encodeJpg(out, quality: 85));
 }
+
+/// Countries where Google allows only paid Gemini keys in apps (EEA, Switzerland, UK), from the
+/// Gemini API Additional Terms. Checked against the phone's region setting.
+const geminiPaidOnlyRegions = {
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', //
+  'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'CH', 'GB',
+};
+
+/// Whether the free Gemini service may be used here. In the EEA, Switzerland and the UK only a key
+/// with billing turned on (paid) is allowed.
+bool geminiRegionAllowed(String? countryCode, {required bool paidKey}) =>
+    paidKey || !geminiPaidOnlyRegions.contains((countryCode ?? '').toUpperCase());
+
+/// Google's own wording, shown before anyone turns the photo option on.
+const geminiFreeTierWarning =
+    'Google\'s free plan: Google may use the photos you send to improve its products, and '
+    '"human reviewers may read" them. Send only food, with no people, faces or papers in the picture.';
 
 /// Sends the photo to Google Gemini with the person's own key and returns its estimate of each food.
 /// Each result is one portion as Gemini judged it.
@@ -189,7 +211,8 @@ Future<(OnlineResult, List<LibraryFood>)> askGeminiAboutPhoto(Uint8List photo, {
       if (code != 200) return (OnlineResult.offline, const <LibraryFood>[]);
       _geminiModel = pickGeminiModel(jsonDecode(body) as Map<String, dynamic>) ?? 'models/gemini-2.5-flash';
     }
-    final small = await compute(_shrink, photo);
+    final small = await compute(shrinkPhotoForUpload, photo);
+    if (small == null) return (OnlineResult.badPhoto, const <LibraryFood>[]);
     final request = jsonEncode({
       'contents': [
         {

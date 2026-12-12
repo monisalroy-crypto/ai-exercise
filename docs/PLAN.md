@@ -191,12 +191,96 @@ hands-free voice commands, barcode, meal planning and grocery lists, tempo and r
 - Tester guide (docs/TESTING.md) and Settings > Send feedback (share sheet only).
 - Signing key switch: postponed by the owner until development is finished.
 
+### Approved 12 December 2026: gaps from the "missing ideas" research
+Source: /mnt/project-files/research/Missing fitness app ideas.md (owner said "plan all"). Build in this order.
+Items marked (check) need a source or phone test before they ship.
+
+**A. Safety, privacy and reliability first**
+1. Gemini food photos: off (or paid key only) in the UK, EU and Switzerland; show Google's "human reviewers may
+   read" sentence on the opt-in; blocked while a child profile is active; strip photo location and other hidden
+   data before sending, and never send the original if resizing fails (check that location is removed).
+2. Android developer verification (worldwide 2027): register a free limited-distribution account (up to 20
+   devices). Timing of the signing key switch stays the owner's call.
+3. Coach and physio files: preview of what is shared with per-item opt-out; optional password; check incoming
+   plans (version, no unknown fields, volume caps); "last updated" date; "remove my coach"; on the coach's phone,
+   PIN-locked client data, delete per client, auto clean-up of inactive clients. Under-18 coach links need a
+   parent's OK and show the child a "your coach can see your progress" badge.
+4. Children: never read or write Health Connect for a child profile (enforced in code).
+5. Red flags: heat illness signs and a 30-minute recheck timer; hot-day reminder before outdoor or hard sessions;
+   one-tap emergency call (opens the dialler); optional emergency info card readable without the PIN; child
+   warning signs, "stop and tell an adult" (check wording).
+6. Sick-day rule: wait 1 day after fever ends, rebuild over as many days as were missed, stop if fever or
+   breathing problems return.
+7. Pacing mode for people who crash after exertion: no automatic progression, capped sessions, "did you crash?"
+   check 24 to 48 hours later.
+8. Diabetes safety, type 1 and type 2: blood sugar range before exercise, fast sugar reminder, late lows, foot
+   checks (check thresholds against current ADA standards).
+9. Reliability: "reminder health" row in Settings; reschedule after updates and time-zone changes; background rest
+   timer; "new version available" check against GitHub with a backup first; refuse to open data from a newer version.
+10. Wording check for medical-device rules (no "abnormal", "diagnose", disease names next to numbers).
+11. Clean tester feedback of health data before sharing.
+12. Confirm whether the 4 to 6 weekly over-training and under-eating check from the first report was built.
+
+**Status of A (12 December 2026):** built: 1 (Gemini region rule, hidden photo data removed, warning, adults
+only), 3 (preview with opt-out, optional password, version and volume checks, plan age, remove coach, parent OK
+and badge for under-18s, quiet-client clean-up; the coach's data sits behind the app PIN), 4, 5 (emergency call,
+heat help with 30-minute recheck time, child signs, emergency info card optionally on the PIN screen),
+6, 7, 8 (type 1 and 2, thresholds from ADA Standards of Care 2025), 9 (reminder health row, update check,
+newer-data guard; reboot and app-update rescheduling already existed), 10 (no risky wording found), 11 (feedback
+hint), 12 (energy check was not built before; now built). Still open: 2 (registration is the owner's step,
+needs their Google account), automatic hot-day reminder (needs weather data; heat help is on the Stop card),
+background rest timer that runs with the app closed, password-locked plan files (progress files can be locked).
+
+**B. High-value features**
+1. Bone-builder programme (osteoporosis and low bone density) and a "bone day" tag for kids (WHO: 3 days a week).
+2. "Sitting less" line on the weekly meter with an optional stand-up nudge inside the one-reminder-a-day limit.
+3. Coach upgrades: check-in questions (up to 10), adherence % with pain and low-engagement flags, comments per
+   exercise, plan templates, weekly coach note on Today, daily physio reminder on by default.
+4. Physio scores: Patient-Specific Functional Scale, grip strength (typed in), timed 5 chair rises, with "talk to
+   your doctor" below published cut-offs; added to the doctor PDF.
+5. Tendon programme (Achilles, kneecap, elbow, hip, shoulder) with its own pain allowance.
+6. Gym logging: supersets and circuits, warm-up and drop sets, plate calculator, warm-up ramps, per-set rest
+   times, exercise notes, favourite routines, fix the camera's rep count after a set, lighter weight suggestion
+   when form slips.
+7. "Goal reached, what next?" for every programme: maintain, new goal, or try a different style.
+8. Nutrition: vitamins and minerals from bundled data, protein per meal, weekly calorie budget (adults), recipe
+   builder, nutrition-label photo scan (check on-device feasibility).
+9. Blood pressure pathway (home BP log, sodium in food log, breathing cues) and cancer-survivor pathway.
+10. Breathing and wind-down sessions, saved to Health Connect as mindfulness.
+11. Quick Settings tile, long-press app shortcuts, weekly plan export to calendar.
+12. Caregiver mode: a relative sets up a parent's plan; the parent shares a weekly progress card back.
+
+**D. Design consistency (DESIGN.md, approved 12 December 2026)**
+DESIGN.md (repo root) is the rulebook; `.claude/skills/design-check/SKILL.md` is the checklist every new screen
+must pass. First check (12 December): all 4 main tabs fit a 360 dp phone at 2x text (new test), every icon button
+has a tooltip, tap targets pass. Fixed: photo labels for screen readers, "Show full macros" renamed to plain words.
+To do:
+1. Error screens in main.dart use fixed font sizes; switch to the theme's text styles.
+2. Camera overlay colours (form check, photo compare) are fixed; keep (they sit on a live camera image) but add
+   an icon or words wherever colour carries meaning (form check dot already has a cue line).
+3. Kids' food colours are fixed food colours with labels; keep, check contrast in dark mode.
+4. Extend the 2x text test to Settings, workout session, coach mode and the safety sheets.
+5. Watch a grandparent and a child use the app once (owner's job), then fix what trips them up.
+6. Replace remaining jargon on first view (search for "RPE", "1RM", "macros", "deficit" in visible text).
+
+**C. Nice-to-haves**
+Audio-story walks; spoken pep talks using real stats; companion pet for kids' mode (capped notifications, no shop);
+fresh-start offers for lapsed users; shift-worker day rollover and travel week; training load and per-muscle
+freshness; "make me a 20-minute session now"; minimum-dose and power options (ACSM 2026); period and menopause
+symptom notes (no phase plans); Pixel Watch auto-detected activities and intensity minutes (check what Google
+Health shares); planned workouts to Health Connect (check); per-type notification controls; adults-only supplement
+evidence card; sleep target by age, hot-weather drinking, effort targets for people on beta-blockers, teen
+head-knock flag (all check sources first).
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.
 - Photo calorie numbers presented as accurate.
 - Plans that depend on heart-rate variability.
 - Cloud AI with a key inside the app (health data would leave the phone).
+- Fasting timer (clashes with eating-disorder safeguards); peer comparison scores; coach chat (needs a server);
+  Strava sync for now; machine weight-stack photo AI; glucose-monitor integration; generic "you're crushing it"
+  praise; pet shops or in-app currency; sending symptoms to Gemini.
 
 ## Honest limits
 

@@ -33,7 +33,7 @@ class _VaultImageState extends ConsumerState<VaultImage> {
             ? const Center(child: Text('Photo unavailable'))
             : const Center(child: CircularProgressIndicator());
       }
-      return Image.memory(b, fit: BoxFit.cover, gaplessPlayback: true);
+      return Image.memory(b, fit: BoxFit.cover, gaplessPlayback: true, semanticLabel: 'Progress photo');
     },
   );
 }
