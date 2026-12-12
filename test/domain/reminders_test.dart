@@ -80,4 +80,15 @@ void main() {
     );
     expect(pepTalk([for (var i = 1; i <= 10; i++) log(DateTime(2026, 12, i))], n), contains('number 10'));
   });
+
+  test('kids pet grows with workouts and is never sad', () {
+    expect(petStage(0), PetStage.egg);
+    expect(petStage(3), PetStage.baby);
+    expect(petStage(60), PetStage.champion);
+    expect(workoutsToNextStage(10), 2);
+    expect(workoutsToNextStage(99), isNull);
+    for (final d in [null, 0, 1, 5, 40]) {
+      expect(petMood('Sprout', d), isNot(matches(RegExp('sad|hungry|miss|cry', caseSensitive: false))));
+    }
+  });
 }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../kids/pet_card.dart';
 import '../../domain/models.dart';
 import '../../domain/readiness.dart';
 import '../../domain/reminders.dart';
@@ -257,6 +258,7 @@ class TodayTab extends ConsumerWidget {
         const SizedBox(height: 8),
         if (ref.watch(programChoiceProvider) case final c? when ref.watch(activeProgramProvider) == null)
           if (programById(c.id) case final done?) WhatNextCard(finished: done),
+        const PetCard(),
         const _FavouritesCard(),
         const CrashCheckCard(),
         const EnergyCheckCard(),

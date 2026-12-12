@@ -128,3 +128,32 @@ String _ordinal(int n) {
         };
   return 'your $n$s';
 }
+
+/// Kids' mode companion: grows with every workout, never sad and never sends notifications (no guilt, no shop).
+enum PetStage { egg, baby, kid, grown, champion }
+
+PetStage petStage(int workouts) => workouts >= 60
+    ? PetStage.champion
+    : workouts >= 30
+    ? PetStage.grown
+    : workouts >= 12
+    ? PetStage.kid
+    : workouts >= 3
+    ? PetStage.baby
+    : PetStage.egg;
+
+/// Workouts needed to reach the next stage, or null at the top.
+int? workoutsToNextStage(int workouts) {
+  for (final n in const [3, 12, 30, 60]) {
+    if (workouts < n) return n - workouts;
+  }
+  return null;
+}
+
+/// What the pet is doing: bouncy after recent moving, otherwise just napping (never sad or hungry).
+String petMood(String name, int? daysSinceLastWorkout) => switch (daysSinceLastWorkout) {
+  null => '$name is waiting to hatch. Your first workout will wake it up!',
+  0 => '$name is bouncing around. You moved today!',
+  1 || 2 => '$name is happy and full of energy.',
+  _ => '$name is having a cosy nap. Move together any time to wake it up.',
+};
