@@ -93,6 +93,8 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
               maxLines: 6,
               decoration: const InputDecoration(
                 labelText: 'What happened, or what would you like?',
+                helperText: 'Please leave out health details, and don\'t attach screenshots that show them.',
+                helperMaxLines: 2,
                 border: OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() {}),
