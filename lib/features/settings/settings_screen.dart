@@ -289,11 +289,11 @@ class SettingsScreen extends ConsumerWidget {
             value: ref.watch(pacingProvider).on,
             onChanged: (v) => ref.read(pacingProvider.notifier).setOn(v),
           ),
-          const _Header('For coaches and physios'),
+          const _Header('For coaches, physios and family helpers'),
           ListTile(
             leading: const Icon(Icons.groups_outlined),
             title: const Text('Coach mode'),
-            subtitle: const Text('Make plans for your clients and see their progress'),
+            subtitle: const Text('Make plans for clients or a relative you help, and see their progress'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/coach'),
           ),

@@ -15,6 +15,7 @@ class CoachPlan {
     required this.days,
     this.note = '',
     this.questions = const [],
+    this.family = false,
   });
 
   final String id;
@@ -29,6 +30,13 @@ class CoachPlan {
   /// Weekly check-in questions the coach wants answered (at most [maxCheckInQuestions]).
   final List<String> questions;
 
+  /// Made by a relative helping out (caregiver mode), not a coach or physio: the app uses family words and a
+  /// simpler weekly card.
+  final bool family;
+
+  /// What the app calls the plan's author: "coach or physio", or "family helper".
+  String get helperWord => family ? 'family helper' : 'coach or physio';
+
   bool get isEmpty => days.values.every((d) => d.isEmpty);
   int get exerciseCount => days.values.fold(0, (s, d) => s + d.length);
 
@@ -38,6 +46,7 @@ class CoachPlan {
     Map<int, List<Prescribed>>? days,
     String? note,
     List<String>? questions,
+    bool? family,
   }) => CoachPlan(
     id: id,
     coachName: coachName ?? this.coachName,
@@ -46,6 +55,7 @@ class CoachPlan {
     days: days ?? this.days,
     note: note ?? this.note,
     questions: questions ?? this.questions,
+    family: family ?? this.family,
   );
 
   /// Days a week with exercises: the sessions the client is asked to do.
@@ -60,6 +70,7 @@ class CoachPlan {
     'created': created.toIso8601String(),
     'note': note,
     if (questions.isNotEmpty) 'questions': questions,
+    if (family) 'family': true,
     'days': {
       for (final e in days.entries)
         if (e.value.isNotEmpty) '${e.key}': [for (final x in e.value) x.toJson()],
@@ -90,6 +101,7 @@ class CoachPlan {
         for (final q in ((j['questions'] as List?) ?? const []).take(maxCheckInQuestions))
           if ('$q'.trim().isNotEmpty) _clip('$q'.trim(), 200),
       ],
+      family: j['family'] == true,
     );
   }
 }
@@ -121,7 +133,12 @@ int? adherencePercent(CoachPlan plan, List<WorkoutLog> sessions, {required DateT
 /// Things a coach should look at first in a progress report.
 List<String> coachFlags(CoachPlan plan, ProgressReport r) {
   final since = r.sessions.isEmpty ? r.made : r.sessions.map((s) => s.date).reduce((a, b) => a.isBefore(b) ? a : b);
-  final adh = adherencePercent(plan, r.sessions, since: plan.created.isBefore(since) ? plan.created : since, now: r.made);
+  final adh = adherencePercent(
+    plan,
+    r.sessions,
+    since: plan.created.isBefore(since) ? plan.created : since,
+    now: r.made,
+  );
   return [
     if (r.pain.any((p) => p.$2 >= 6)) 'Pain of 6 or more out of 10 reported',
     if (adh != null && adh < 50) 'Did $adh% of the asked-for sessions',
@@ -386,4 +403,28 @@ WeeklyPlan applyCoachPlan(WeeklyPlan base, CoachPlan coach, Profile p, {bool pau
     gentleOnly: base.gentleOnly,
     maxLevel: base.maxLevel,
   );
+}
+
+/// Caregiver mode: a short, plain message about the past 7 days that a parent can send to the relative who set up
+/// their plan. Readable in any chat app, so the relative doesn't need to open a file. Pain shows only if [withPain].
+String weeklyCardText(ProgressReport r, {required int sessionsAsked, required DateTime now, bool withPain = true}) {
+  final from = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 6));
+  final week = r.sessions.where((s) => !s.date.isBefore(from) && !s.date.isAfter(now)).toList();
+  final minutes = week.fold<int>(0, (a, s) => a + s.minutes);
+  final pains = withPain ? r.pain.where((p) => !p.$1.isBefore(from) && !p.$1.isAfter(now)).toList() : const [];
+  final name = r.clientName.trim().isEmpty ? 'My' : '${r.clientName.trim()}\'s';
+  final lines = <String>[
+    '$name week in AI Exercise',
+    if (week.isEmpty)
+      'No workouts this week.'
+    else
+      '${week.length} workout${week.length == 1 ? '' : 's'}'
+          '${sessionsAsked > 0 ? ' of $sessionsAsked planned' : ''}, $minutes minutes in total.',
+    if (pains.isNotEmpty) 'Highest pain: ${pains.map((p) => p.$2).reduce((a, b) => a > b ? a : b)} out of 10.',
+    for (final e in r.feedback.entries)
+      if (e.value == ExerciseFeedback.hurt || e.value == ExerciseFeedback.unclear)
+        '${_exerciseName(e.key)}: ${exerciseFeedbackLabel(e.value).toLowerCase()}.',
+    for (final (q, a) in r.checkIn) '$q $a',
+  ];
+  return lines.join('\n');
 }

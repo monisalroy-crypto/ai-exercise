@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/notifications.dart';
@@ -88,7 +89,9 @@ class MyCoachScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final plan = ref.watch(coachPlanProvider);
     final t = Theme.of(context).textTheme;
-    final who = plan == null || plan.coachName.isEmpty ? 'your coach' : plan.coachName;
+    final who = plan == null || plan.coachName.isEmpty
+        ? 'your ${plan?.family == true ? 'helper' : 'coach'}'
+        : plan.coachName;
     return Scaffold(
       appBar: AppBar(title: const Text('My coach or physio')),
       body: ListView(
@@ -123,11 +126,27 @@ class MyCoachScreen extends ConsumerWidget {
             _FeedbackSection(plan: plan),
             if (plan.questions.isNotEmpty) _CheckInSection(plan: plan),
             const SizedBox(height: 12),
+            if (plan.family) ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.favorite_outline),
+                  label: Text('Send my week to $who'),
+                  onPressed: () => _sendWeek(context, ref, plan),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'A short message: workouts and minutes this week, plus anything that hurt. You see it before it goes.',
+                style: t.bodySmall,
+              ),
+              const SizedBox(height: 8),
+            ],
             SizedBox(
               width: double.infinity,
-              child: FilledButton.icon(
+              child: (plan.family ? OutlinedButton.icon : FilledButton.icon)(
                 icon: const Icon(Icons.send),
-                label: Text('Send my progress to $who'),
+                label: Text(plan.family ? 'Send the full details file' : 'Send my progress to $who'),
                 onPressed: () => _sendProgress(context, ref, plan),
               ),
             ),
@@ -206,11 +225,11 @@ class MyCoachScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _sendProgress(BuildContext context, WidgetRef ref, CoachPlan plan) async {
+  ProgressReport _report(WidgetRef ref, CoachPlan plan) {
     final pid = ref.read(activeProfileProvider)?.id;
     final since =
         DateTime.tryParse(ref.read(storageProvider).read<String>('coachPlanSince:$pid') ?? '') ?? plan.created;
-    final report = buildProgressReport(
+    return buildProgressReport(
       plan,
       clientName: ref.read(activeProfileProvider)?.name ?? '',
       logs: ref.read(workoutLogProvider),
@@ -227,6 +246,27 @@ class MyCoachScreen extends ConsumerWidget {
             (q, a.trim()),
       ],
     );
+  }
+
+  /// Caregiver mode: share a plain weekly message the family helper can read in any chat app.
+  Future<void> _sendWeek(BuildContext context, WidgetRef ref, CoachPlan plan) async {
+    final text = weeklyCardText(_report(ref, plan), sessionsAsked: plan.sessionsPerWeek, now: DateTime.now());
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Your week'),
+        content: SingleChildScrollView(child: Text(text)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
+        ],
+      ),
+    );
+    if (ok == true) await SharePlus.instance.share(ShareParams(text: text));
+  }
+
+  Future<void> _sendProgress(BuildContext context, WidgetRef ref, CoachPlan plan) async {
+    final report = _report(ref, plan);
     if (report.sessions.isEmpty) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('No sessions since you got this plan yet. Do a workout first.')));

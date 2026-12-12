@@ -35,8 +35,25 @@ class CoachHomeScreen extends ConsumerWidget {
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Add client'),
         onPressed: () async {
-          final name = await askText(context, 'Client\'s name', '');
+          final name = await askText(context, 'Who is this plan for? Their name', '');
           if (name == null || name.trim().isEmpty || !context.mounted) return;
+          final family = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: Text('Who is ${name.trim()} to you?'),
+              children: [
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('A client (I\'m their coach or physio)'),
+                ),
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Family, like a parent I help (simple weekly message back)'),
+                ),
+              ],
+            ),
+          );
+          if (family == null || !context.mounted) return;
           final templates = [...?storage.read<List<dynamic>>(coachTemplatesKey)].whereType<Map>().toList();
           Map<dynamic, dynamic>? from;
           if (templates.isNotEmpty) {
@@ -64,6 +81,7 @@ class CoachHomeScreen extends ConsumerWidget {
             days: base?.days ?? const {},
             note: base?.note ?? '',
             questions: base?.questions ?? const [],
+            family: family,
           );
           await ref.read(coachClientsProvider.notifier).upsert(CoachClient(plan: plan));
           if (context.mounted) context.push('/coach/${plan.id}');
@@ -73,7 +91,8 @@ class CoachHomeScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           const Text(
-            'For gym coaches and physios. Build a weekly plan for each client and send it as a QR code, message '
+            'For gym coaches, physios, and anyone helping a parent or relative. Build a weekly plan for each person and '
+            'send it as a QR code, message '
             'or file. Clients send back a progress file with every set, rep and weight. No accounts, nothing goes '
             'through a server, and it\'s free.',
           ),
@@ -142,6 +161,7 @@ class CoachHomeScreen extends ConsumerWidget {
                 title: Text(c.plan.clientName),
                 subtitle: Text(
                   [
+                    if (c.plan.family) 'Family',
                     '${c.plan.exerciseCount} exercises on ${c.plan.days.values.where((d) => d.isNotEmpty).length} days',
                     if (c.reports.isNotEmpty) 'Last progress ${DateFormat.MMMd().format(c.reports.last.made)}',
                   ].join(' · '),

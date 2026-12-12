@@ -3,8 +3,14 @@ import 'package:ai_exercise/domain/nutrition.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  FoodEntry f(String meal, int kcal, double p, {DateTime? d}) =>
-      FoodEntry(id: '$meal$kcal', date: d ?? DateTime(2026, 12, 10), name: meal, calories: kcal, proteinG: p, meal: meal);
+  FoodEntry f(String meal, int kcal, double p, {DateTime? d}) => FoodEntry(
+    id: '$meal$kcal',
+    date: d ?? DateTime(2026, 12, 10),
+    name: meal,
+    calories: kcal,
+    proteinG: p,
+    meal: meal,
+  );
 
   test('protein by meal', () {
     final m = proteinByMeal([f('Breakfast', 300, 8), f('Lunch', 500, 25), f('Lunch', 100, 5)]);
@@ -16,10 +22,11 @@ void main() {
 
   test('weekly calories since Monday', () {
     final now = DateTime(2026, 12, 10); // Thursday
-    final (eaten, budget) = weeklyCalories([
-      f('Lunch', 2000, 0, d: DateTime(2026, 12, 8)),
-      f('Lunch', 1000, 0, d: DateTime(2026, 12, 6)),
-    ], 1800, now: now);
+    final (eaten, budget) = weeklyCalories(
+      [f('Lunch', 2000, 0, d: DateTime(2026, 12, 8)), f('Lunch', 1000, 0, d: DateTime(2026, 12, 6))],
+      1800,
+      now: now,
+    );
     expect(eaten, 2000);
     expect(budget, 12600);
   });
