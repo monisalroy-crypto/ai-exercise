@@ -10,6 +10,7 @@ import '../../domain/models.dart';
 import '../../domain/readiness.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
+import '../../domain/guidelines.dart';
 import '../../domain/streaks.dart';
 import '../../domain/symptoms.dart';
 import '../../domain/programs.dart' show programById;
@@ -571,6 +572,10 @@ Future<void> _askReadiness(BuildContext context, WidgetRef ref) async {
             children: [
               Text('How are you today?', style: Theme.of(ctx).textTheme.titleLarge),
               row('Sleep last night', const ['Poor', 'Okay', 'Good'], sleep, (v) => setState(() => sleep = v)),
+              Text(
+                'Aim for ${sleepTargetText(ref.read(activeProfileProvider)?.age ?? 30)} a night.',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
               row(
                 'Muscle soreness',
                 const ['Very sore', 'A bit sore', 'Not sore'],

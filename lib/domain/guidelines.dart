@@ -70,3 +70,13 @@ int moveBreaksToday(List<DateTime> breaks, {DateTime? now}) {
   final n = now ?? DateTime.now();
   return breaks.where((b) => b.year == n.year && b.month == n.month && b.day == n.day).length;
 }
+
+/// Sleep to aim for, by age. Children and teens: AASM consensus (2016). Adults: AASM and Sleep Research Society
+/// (2015), 7 hours or more.
+String sleepTargetText(int age) => age < 6
+    ? '10 to 13 hours, naps included'
+    : age <= 12
+    ? '9 to 12 hours'
+    : age <= 17
+    ? '8 to 10 hours'
+    : '7 hours or more';

@@ -58,14 +58,18 @@ const conditions = <Condition>[
     id: 'high_bp',
     label: 'High blood pressure',
     avoid: {Trait.highIntensity, Trait.breathHoldRisk},
-    note: 'Breathe steadily; never hold your breath while straining.',
+    note:
+        'Breathe steadily; never hold your breath while straining. On a beta blocker, your heart rate stays lower: '
+        'go by how hard it feels (you can talk but not sing), not heart-rate zones.',
   ),
   Condition(
     id: 'heart',
     label: 'Heart condition',
     avoid: {Trait.highIntensity, Trait.highImpact, Trait.breathHoldRisk},
     gentleOnly: true,
-    note: 'Get your doctor\'s OK before starting and stop if you feel chest pain or dizziness.',
+    note:
+        'Get your doctor\'s OK before starting and stop if you feel chest pain or dizziness. On a beta blocker, go by '
+        'how hard it feels (you can talk but not sing), not heart-rate zones.',
   ),
   Condition(
     id: 'diabetes',
