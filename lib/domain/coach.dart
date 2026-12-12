@@ -1,0 +1,248 @@
+import 'dart:convert';
+import 'dart:io' show gzip;
+
+import 'exercise_library.dart';
+import 'models.dart';
+
+/// A weekly plan a coach or physio writes for one client. Shared as a QR code, a file or a text code:
+/// no accounts and no server.
+class CoachPlan {
+  CoachPlan({
+    required this.id,
+    required this.coachName,
+    required this.clientName,
+    required this.created,
+    required this.days,
+    this.note = '',
+  });
+
+  final String id;
+  final String coachName;
+  final String clientName;
+  final DateTime created;
+
+  /// Weekday (1 = Monday ... 7 = Sunday) -> exercises with the coach's dose.
+  final Map<int, List<Prescribed>> days;
+  final String note;
+
+  bool get isEmpty => days.values.every((d) => d.isEmpty);
+  int get exerciseCount => days.values.fold(0, (s, d) => s + d.length);
+
+  CoachPlan copyWith({String? clientName, String? coachName, Map<int, List<Prescribed>>? days, String? note}) =>
+      CoachPlan(
+        id: id,
+        coachName: coachName ?? this.coachName,
+        clientName: clientName ?? this.clientName,
+        created: DateTime.now(),
+        days: days ?? this.days,
+        note: note ?? this.note,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'format': coachPlanFormat,
+    'v': 1,
+    'id': id,
+    'coach': coachName,
+    'client': clientName,
+    'created': created.toIso8601String(),
+    'note': note,
+    'days': {
+      for (final e in days.entries)
+        if (e.value.isNotEmpty) '${e.key}': [for (final x in e.value) x.toJson()],
+    },
+  };
+
+  /// Reads a plan, keeping only exercises this version of the app knows. Throws [FormatException] if it isn't one.
+  factory CoachPlan.fromJson(Map<dynamic, dynamic> j) {
+    if (j['format'] != coachPlanFormat) throw const FormatException('Not a coach plan');
+    final days = <int, List<Prescribed>>{};
+    for (final e in ((j['days'] as Map?) ?? const {}).entries) {
+      final wd = int.tryParse('${e.key}');
+      if (wd == null || wd < 1 || wd > 7) continue;
+      days[wd] = [
+        for (final x in (e.value as List).whereType<Map>())
+          if (_safeDose(x) case final p? when exercisesById.containsKey(p.exerciseId)) p,
+      ];
+    }
+    return CoachPlan(
+      id: '${j['id'] ?? ''}',
+      coachName: _clip('${j['coach'] ?? ''}', 60),
+      clientName: _clip('${j['client'] ?? ''}', 60),
+      created: DateTime.tryParse('${j['created']}') ?? DateTime.now(),
+      days: days,
+      note: _clip('${j['note'] ?? ''}', 500),
+    );
+  }
+}
+
+const coachPlanFormat = 'ai-exercise-coach-plan';
+const progressFormat = 'ai-exercise-progress';
+const _codePrefix = 'AIEX-PLAN:';
+
+String _clip(String s, int n) => s.length > n ? s.substring(0, n) : s;
+
+Prescribed? _safeDose(Map<dynamic, dynamic> x) {
+  try {
+    final p = Prescribed.fromJson(x);
+    if (p.sets < 1 || p.sets > 10) return null;
+    if (p.reps != null && (p.reps! < 1 || p.reps! > 200)) return null;
+    if (p.seconds != null && (p.seconds! < 1 || p.seconds! > 600)) return null;
+    return Prescribed(
+      exerciseId: p.exerciseId,
+      sets: p.sets,
+      reps: p.reps,
+      seconds: p.seconds,
+      note: _clip(p.note, 200),
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Short text code for a QR code or a message: compressed so a week's plan fits in one QR code.
+String planToCode(CoachPlan plan) =>
+    _codePrefix + base64Url.encode(gzip.encode(utf8.encode(jsonEncode(plan.toJson())))).replaceAll('=', '');
+
+/// Finds a plan in a QR code, a pasted message or a file's text. Null if there isn't one.
+CoachPlan? planFromText(String text) {
+  try {
+    final i = text.indexOf(_codePrefix);
+    if (i >= 0) {
+      var b = RegExp(r'[A-Za-z0-9_-]+').matchAsPrefix(text, i + _codePrefix.length)?.group(0) ?? '';
+      b += '=' * ((4 - b.length % 4) % 4);
+      return CoachPlan.fromJson(jsonDecode(utf8.decode(gzip.decode(base64Url.decode(b)))) as Map);
+    }
+    final j = jsonDecode(text.trim());
+    if (j is Map && j['format'] == coachPlanFormat) return CoachPlan.fromJson(j);
+  } catch (_) {}
+  return null;
+}
+
+/// QR codes hold up to about 2,900 bytes; leave room for error correction.
+bool fitsInQr(String code) => code.length <= 2000;
+
+/// What a client sends back: sessions done since the plan arrived, set by set.
+class ProgressReport {
+  ProgressReport({
+    required this.planId,
+    required this.clientName,
+    required this.made,
+    required this.sessions,
+    this.pain = const [],
+  });
+  final String planId;
+  final String clientName;
+  final DateTime made;
+  final List<WorkoutLog> sessions;
+
+  /// (date, 0-10 score, kind) pain check-ins.
+  final List<(DateTime, int, String)> pain;
+
+  Map<String, dynamic> toJson() => {
+    'format': progressFormat,
+    'v': 1,
+    'plan': planId,
+    'client': clientName,
+    'made': made.toIso8601String(),
+    'sessions': [
+      for (final s in sessions)
+        {
+          'date': s.date.toIso8601String(),
+          'minutes': s.minutes,
+          'rpe': s.rpe,
+          'exercises': s.exerciseIds,
+          'amounts': s.amounts,
+          'setReps': s.setReps,
+          'loadsKg': s.loadsKg,
+          'form': s.formScores,
+          'effort': s.effort,
+        },
+    ],
+    'pain': [
+      for (final p in pain) {'date': p.$1.toIso8601String(), 'score': p.$2, 'kind': p.$3},
+    ],
+  };
+
+  factory ProgressReport.fromJson(Map<dynamic, dynamic> j) {
+    if (j['format'] != progressFormat) throw const FormatException('Not a progress report');
+    return ProgressReport(
+      planId: '${j['plan'] ?? ''}',
+      clientName: _clip('${j['client'] ?? ''}', 60),
+      made: DateTime.tryParse('${j['made']}') ?? DateTime.now(),
+      sessions: [
+        for (final (i, s) in ((j['sessions'] as List?) ?? const []).whereType<Map>().indexed)
+          WorkoutLog.fromJson({
+            'id': 'r$i',
+            'date': s['date'],
+            'exerciseIds': s['exercises'] ?? const [],
+            'minutes': s['minutes'],
+            'rpe': s['rpe'],
+            'amounts': s['amounts'],
+            'setReps': s['setReps'],
+            'loadsKg': s['loadsKg'],
+            'formScores': s['form'],
+            'effort': s['effort'],
+          }),
+      ],
+      pain: [
+        for (final p in ((j['pain'] as List?) ?? const []).whereType<Map>())
+          if (DateTime.tryParse('${p['date']}') case final d?)
+            (d, ((p['score'] as num?) ?? 0).toInt(), _clip('${p['kind'] ?? ''}', 40)),
+      ],
+    );
+  }
+}
+
+/// Reads a progress report file's text. Null if it isn't one.
+ProgressReport? reportFromText(String text) {
+  try {
+    final j = jsonDecode(text.trim());
+    if (j is Map) return ProgressReport.fromJson(j);
+  } catch (_) {}
+  return null;
+}
+
+/// The client's week with the coach's exercises on the coach's days. Other days, warm-ups, cool-downs and the
+/// app's safety rules stay. Exercises the person has paused because of pain are left out.
+WeeklyPlan applyCoachPlan(WeeklyPlan base, CoachPlan coach, Profile p, {bool pauseForPain = false}) {
+  final who = coach.coachName.isEmpty ? 'your coach' : coach.coachName;
+  if (base.blocked || p.safeMode) return base;
+  if (pauseForPain) {
+    return WeeklyPlan(
+      days: base.days,
+      notes: ['The plan from $who is paused while you have pain or a flare-up. Tell them how you feel.', ...base.notes],
+      gentleOnly: base.gentleOnly,
+      maxLevel: base.maxLevel,
+    );
+  }
+  final days = [
+    for (final d in base.days)
+      if (coach.days[d.weekday] case final list? when list.isNotEmpty)
+        PlanDay(
+          weekday: d.weekday,
+          type: DayType.workout,
+          title: 'From $who',
+          warmUp: d.warmUp,
+          main: [
+            for (final x in list)
+              if (exercisesById[x.exerciseId] case final e? when !p.pausedExercises.contains(e.id))
+                PlannedExercise(e, sets: x.sets, reps: x.reps, seconds: x.seconds),
+          ],
+          physio: d.physio,
+          coolDown: d.coolDown,
+        )
+      else
+        d,
+  ];
+  return WeeklyPlan(
+    days: days,
+    notes: [
+      'Days marked "From $who" follow the plan they sent. '
+          'Stop if anything causes sharp pain and tell them.',
+      if (coach.note.isNotEmpty) 'Note from $who: ${coach.note}',
+      ...base.notes,
+    ],
+    gentleOnly: base.gentleOnly,
+    maxLevel: base.maxLevel,
+  );
+}

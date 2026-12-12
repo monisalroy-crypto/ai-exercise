@@ -8,6 +8,8 @@ import 'features/food/meal_plan_screen.dart';
 import 'features/family/family_screen.dart';
 import 'features/physio/physio_screen.dart';
 import 'features/help/help.dart';
+import 'features/coach/coach_screen.dart';
+import 'features/coach/my_coach_screen.dart';
 import 'features/progress/exercise_log_screen.dart';
 import 'features/progress/history_screen.dart';
 import 'features/progress/trends_screen.dart';
@@ -74,6 +76,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => ExerciseLogScreen(exerciseId: s.pathParameters['id']!),
       ),
       GoRoute(path: '/trends', builder: (_, _) => const TrendsScreen()),
+      GoRoute(path: '/coach', builder: (_, _) => const CoachHomeScreen()),
+      GoRoute(
+        path: '/coach/:id',
+        builder: (_, s) => CoachClientScreen(clientId: s.pathParameters['id']!),
+      ),
+      GoRoute(path: '/my-coach', builder: (_, _) => const MyCoachScreen()),
       GoRoute(path: '/physio', builder: (_, _) => const PhysioScreen()),
       GoRoute(path: '/family', builder: (_, _) => const FamilyScreen()),
       GoRoute(path: '/meal-plan', builder: (_, _) => const MealPlanScreen()),

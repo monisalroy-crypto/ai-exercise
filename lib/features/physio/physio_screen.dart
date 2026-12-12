@@ -65,7 +65,7 @@ class PhysioScreen extends ConsumerWidget {
                 ].join(' · '),
               ),
               onTap: () async {
-                final edited = await _editPrescribed(context, x.exerciseId, x);
+                final edited = await editPrescribed(context, x.exerciseId, x);
                 if (edited != null) {
                   await save(p.copyWith(physioProgramme: [...p.physioProgramme]..[i] = edited));
                 }
@@ -84,7 +84,7 @@ class PhysioScreen extends ConsumerWidget {
               onPressed: () async {
                 final id = await _pickExercise(context, p.physioProgramme.map((x) => x.exerciseId).toSet());
                 if (id == null || !context.mounted) return;
-                final x = await _editPrescribed(context, id, null);
+                final x = await editPrescribed(context, id, null);
                 if (x != null) await save(p.copyWith(physioProgramme: [...p.physioProgramme, x]));
               },
             ),
@@ -178,7 +178,13 @@ Future<String?> _pickExercise(BuildContext context, Set<String> already) {
 }
 
 /// Sets and reps (or hold seconds, for hold exercises), plus a note from the physio.
-Future<Prescribed?> _editPrescribed(BuildContext context, String id, Prescribed? old) {
+/// Sets, reps or hold time, and a note, for one exercise in a programme.
+Future<Prescribed?> editPrescribed(
+  BuildContext context,
+  String id,
+  Prescribed? old, {
+  String noteLabel = 'Physio\'s note (optional)',
+}) {
   final e = exercisesById[id]!;
   final hold = e.reps == null;
   var sets = (old?.sets ?? e.sets).toDouble();
@@ -210,7 +216,7 @@ Future<Prescribed?> _editPrescribed(BuildContext context, String id, Prescribed?
               ),
               TextField(
                 controller: note,
-                decoration: const InputDecoration(labelText: 'Physio\'s note (optional)'),
+                decoration: InputDecoration(labelText: noteLabel),
                 textCapitalization: TextCapitalization.sentences,
               ),
               const SizedBox(height: 12),

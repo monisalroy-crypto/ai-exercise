@@ -8,6 +8,7 @@ import '../core/health_service.dart';
 import '../core/storage.dart';
 import '../domain/family.dart';
 import '../domain/meal_plan.dart';
+import '../domain/coach.dart';
 import '../domain/models.dart';
 import '../domain/nutrition.dart';
 import '../domain/plan_builder.dart';
@@ -108,7 +109,8 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
   final p = ref.watch(activeProfileProvider);
   if (p == null) return null;
   final easier = recentPainNeedsEasier(ref.watch(painProvider));
-  return PlanBuilder().build(
+  final coach = ref.watch(coachPlanProvider);
+  final base = PlanBuilder().build(
     p,
     easier: easier,
     swaps: ref.watch(swapsProvider),
@@ -118,7 +120,84 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
     program: ref.watch(activeProgramProvider)?.$1,
     programWeek: ref.watch(activeProgramProvider)?.$2 ?? 1,
   );
+  if (coach == null || coach.isEmpty) return base;
+  return applyCoachPlan(base, coach, p, pauseForPain: easier || ref.watch(dayModeProvider) == DayMode.flareUp);
 });
+
+/// The plan this person's coach or physio sent (client side).
+class CoachPlanNotifier extends Notifier<CoachPlan?> {
+  String get _key => 'coachPlan:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  CoachPlan? build() {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key);
+    if (raw == null) return null;
+    try {
+      return CoachPlan.fromJson(raw);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> set(CoachPlan? plan) async {
+    state = plan;
+    plan == null
+        ? await ref.read(storageProvider).delete(_key)
+        : await ref.read(storageProvider).write(_key, plan.toJson());
+  }
+}
+
+final coachPlanProvider = NotifierProvider<CoachPlanNotifier, CoachPlan?>(CoachPlanNotifier.new);
+
+/// Coach side: the people this phone's owner coaches. One plan and the progress reports received for each.
+class CoachClient {
+  CoachClient({required this.plan, this.reports = const []});
+  final CoachPlan plan;
+  final List<ProgressReport> reports;
+
+  String get id => plan.id;
+
+  Map<String, dynamic> toJson() => {
+    'plan': plan.toJson(),
+    'reports': [for (final r in reports) r.toJson()],
+  };
+
+  factory CoachClient.fromJson(Map<dynamic, dynamic> j) => CoachClient(
+    plan: CoachPlan.fromJson(j['plan'] as Map),
+    reports: [for (final r in ((j['reports'] as List?) ?? const []).whereType<Map>()) ProgressReport.fromJson(r)],
+  );
+}
+
+class CoachClientsNotifier extends Notifier<List<CoachClient>> {
+  static const _key = 'coachClients';
+
+  @override
+  List<CoachClient> build() {
+    final raw = ref.read(storageProvider).read<List<dynamic>>(_key) ?? const [];
+    return [for (final r in raw.whereType<Map>()) ?_tryClient(r)];
+  }
+
+  static CoachClient? _tryClient(Map<dynamic, dynamic> r) {
+    try {
+      return CoachClient.fromJson(r);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> upsert(CoachClient c) async {
+    final i = state.indexWhere((x) => x.id == c.id);
+    state = i < 0 ? [...state, c] : [...state.sublist(0, i), c, ...state.sublist(i + 1)];
+    await ref.read(storageProvider).write(_key, [for (final x in state) x.toJson()]);
+  }
+
+  Future<void> remove(String id) async {
+    state = state.where((x) => x.id != id).toList();
+    await ref.read(storageProvider).write(_key, [for (final x in state) x.toJson()]);
+  }
+}
+
+final coachClientsProvider = NotifierProvider<CoachClientsNotifier, List<CoachClient>>(CoachClientsNotifier.new);
 
 /// The person's chosen ready-made program and when they started it.
 class ProgramChoiceNotifier extends Notifier<({String id, DateTime start})?> {

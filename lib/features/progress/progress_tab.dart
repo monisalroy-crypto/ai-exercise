@@ -132,6 +132,20 @@ class ProgressTab extends ConsumerWidget {
         Card(
           margin: const EdgeInsets.only(top: 12),
           child: ListTile(
+            leading: const Icon(Icons.sports_outlined),
+            title: const Text('My coach or physio'),
+            subtitle: Text(
+              ref.watch(coachPlanProvider) == null
+                  ? 'Get a plan from them and send your progress back'
+                  : 'Following a plan from ${ref.watch(coachPlanProvider)!.coachName.isEmpty ? 'your coach' : ref.watch(coachPlanProvider)!.coachName}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/my-coach'),
+          ),
+        ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
             leading: const Icon(Icons.insights_outlined),
             title: const Text('Trends and charts'),
             subtitle: const Text('Food, workouts, body weight and weights lifted over time'),

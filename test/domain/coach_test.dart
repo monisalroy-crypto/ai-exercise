@@ -1,0 +1,133 @@
+import 'dart:convert';
+
+import 'package:ai_exercise/domain/coach.dart';
+import 'package:ai_exercise/domain/exercise_library.dart';
+import 'package:ai_exercise/domain/models.dart';
+import 'package:ai_exercise/domain/plan_builder.dart';
+import 'package:ai_exercise/features/coach/my_coach_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Profile person({Set<String> paused = const {}}) => Profile(
+  id: 'p',
+  name: 'Asha',
+  age: 35,
+  sex: Sex.female,
+  heightCm: 160,
+  weightKg: 60,
+  goal: Goal.buildStrength,
+  daysPerWeek: 3,
+  pausedExercises: paused,
+);
+
+CoachPlan plan({Map<int, List<Prescribed>>? days}) => CoachPlan(
+  id: 'plan1',
+  coachName: 'Coach Ravi',
+  clientName: 'Asha',
+  created: DateTime(2026, 12, 12),
+  note: 'Rest 90 seconds between sets',
+  days:
+      days ??
+      {
+        1: const [
+          Prescribed(exerciseId: 'squat', sets: 3, reps: 12),
+          Prescribed(exerciseId: 'plank', sets: 3, seconds: 30, note: 'Squeeze your glutes'),
+        ],
+        4: const [Prescribed(exerciseId: 'pushup', sets: 4, reps: 8)],
+      },
+);
+
+void main() {
+  test('plan survives a QR or message code, inside other text', () {
+    final code = planToCode(plan());
+    final back = planFromText('Hi Asha, here is your plan:\n$code\nSee you Monday!')!;
+    expect(back.coachName, 'Coach Ravi');
+    expect(back.days[1]!.length, 2);
+    expect(back.days[1]![1].note, 'Squeeze your glutes');
+    expect(back.days[4]!.single.reps, 8);
+    expect(back.note, 'Rest 90 seconds between sets');
+    // The file version (plain JSON) works too.
+    expect(planFromText(jsonEncode(plan().toJson()))!.id, 'plan1');
+    expect(planFromText('nothing here'), isNull);
+    expect(planFromText('AIEX-PLAN:not-valid'), isNull);
+  });
+
+  test('a full week of 8 exercises a day still fits in one QR code', () {
+    final ids = exerciseLibrary.take(8).map((e) => e.id).toList();
+    final big = plan(
+      days: {
+        for (var d = 1; d <= 7; d++)
+          d: [for (final id in ids) Prescribed(exerciseId: id, sets: 3, reps: 10, note: 'Slow on the way down')],
+      },
+    );
+    expect(fitsInQr(planToCode(big)), isTrue);
+  });
+
+  test('unknown exercises and silly doses are dropped when reading a plan', () {
+    final j = plan().toJson();
+    (j['days'] as Map)['2'] = [
+      {'exerciseId': 'made_up', 'sets': 3, 'reps': 10},
+      {'exerciseId': 'squat', 'sets': 99, 'reps': 10},
+      {'exerciseId': 'lunge', 'sets': 2, 'reps': 10},
+    ];
+    (j['days'] as Map)['9'] = [
+      {'exerciseId': 'squat', 'sets': 2, 'reps': 10},
+    ];
+    final p = CoachPlan.fromJson(j);
+    expect(p.days[2]!.map((x) => x.exerciseId), ['lunge']);
+    expect(p.days.containsKey(9), isFalse);
+    expect(() => CoachPlan.fromJson({'format': 'other'}), throwsFormatException);
+  });
+
+  test('coach days replace the app\'s days; paused moves left out; pain pauses the plan', () {
+    final base = PlanBuilder().build(person());
+    final p = applyCoachPlan(base, plan(), person(paused: {'plank'}));
+    final mon = p.forWeekday(1);
+    expect(mon.title, 'From Coach Ravi');
+    expect(mon.main.map((x) => x.exercise.id), ['squat']);
+    expect(mon.main.single.sets, 3);
+    expect(mon.main.single.reps, 12);
+    expect(p.forWeekday(4).main.single.exercise.id, 'pushup');
+    expect(p.forWeekday(2).title, base.forWeekday(2).title); // untouched
+    expect(p.notes.first, contains('Coach Ravi'));
+    expect(p.notes, contains('Note from Coach Ravi: Rest 90 seconds between sets'));
+
+    final paused = applyCoachPlan(base, plan(), person(), pauseForPain: true);
+    expect(paused.forWeekday(1).title, base.forWeekday(1).title);
+    expect(paused.notes.first, contains('paused'));
+  });
+
+  test('progress report: only sessions since the plan, set by set, and back again', () {
+    final logs = [
+      WorkoutLog(id: 'old', date: DateTime(2026, 12, 1), exerciseIds: const ['squat']),
+      WorkoutLog(
+        id: 'new',
+        date: DateTime(2026, 12, 14),
+        exerciseIds: const ['squat'],
+        minutes: 30,
+        rpe: 3,
+        setReps: const {
+          'squat': [12, 12, 10],
+        },
+        loadsKg: const {
+          'squat': [10, 10, 12],
+        },
+        formScores: const {'squat': 88},
+      ),
+    ];
+    final r = buildProgressReport(
+      plan(),
+      clientName: 'Asha',
+      logs: logs,
+      pain: [PainCheck(date: DateTime(2026, 12, 14), level: 3)],
+      since: DateTime(2026, 12, 12),
+    );
+    expect(r.sessions.length, 1);
+    final back = reportFromText(jsonEncode(r.toJson()))!;
+    expect(back.planId, 'plan1');
+    expect(back.sessions.single.setReps['squat'], [12, 12, 10]);
+    expect(back.sessions.single.heaviestKg('squat'), 12);
+    expect(back.sessions.single.formScores['squat'], 88);
+    expect(back.pain.single.$2, 3);
+    expect(reportFromText(jsonEncode(plan().toJson())), isNull);
+  });
+}
