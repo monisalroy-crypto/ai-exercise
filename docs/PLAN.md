@@ -221,6 +221,16 @@ Items marked (check) need a source or phone test before they ship.
 11. Clean tester feedback of health data before sharing.
 12. Confirm whether the 4 to 6 weekly over-training and under-eating check from the first report was built.
 
+**Status of A (12 December 2026):** built: 1 (Gemini region rule, hidden photo data removed, warning, adults
+only), 3 (preview with opt-out, optional password, version and volume checks, plan age, remove coach, parent OK
+and badge for under-18s, quiet-client clean-up; the coach's data sits behind the app PIN), 4, 5 (emergency call,
+heat help with 30-minute recheck time, child signs, emergency info card optionally on the PIN screen),
+6, 7, 8 (type 1 and 2, thresholds from ADA Standards of Care 2025), 9 (reminder health row, update check,
+newer-data guard; reboot and app-update rescheduling already existed), 10 (no risky wording found), 11 (feedback
+hint), 12 (energy check was not built before; now built). Still open: 2 (registration is the owner's step,
+needs their Google account), automatic hot-day reminder (needs weather data; heat help is on the Stop card),
+background rest timer that runs with the app closed, password-locked plan files (progress files can be locked).
+
 **B. High-value features**
 1. Bone-builder programme (osteoporosis and low bone density) and a "bone day" tag for kids (WHO: 3 days a week).
 2. "Sitting less" line on the weekly meter with an optional stand-up nudge inside the one-reminder-a-day limit.
