@@ -255,3 +255,55 @@ Map<MuscleGroup, int> muscleSets(List<WorkoutLog> logs, DateTime from, DateTime 
   }
   return out;
 }
+
+/// Muscle groups still recovering: 2 or more strength sets in the past 48 hours. Stretches and gentle moves don't
+/// count. A rough guide, not a rule: sore or not, light movement is fine.
+Set<MuscleGroup> recoveringMuscles(List<WorkoutLog> logs, DateTime now) {
+  final from = now.subtract(const Duration(hours: 48));
+  final sets = {for (final m in MuscleGroup.values) m: 0};
+  for (final l in logs) {
+    if (l.date.isBefore(from) || l.date.isAfter(now)) continue;
+    for (final id in l.exerciseIds) {
+      final e = exercisesById[id];
+      if (e == null || e.category != ExerciseCategory.strength) continue;
+      final n = l.setReps[id]?.length ?? e.sets;
+      for (final m in musclesFor[id] ?? const <MuscleGroup>{}) {
+        sets[m] = sets[m]! + n;
+      }
+    }
+  }
+  return {
+    for (final e in sets.entries)
+      if (e.value >= 2) e.key,
+  };
+}
+
+/// Training load for one session: minutes times effort (0 to 10; 5 if not given). The "session effort" method.
+int sessionLoad(WorkoutLog l) => l.minutes * (l.rpe ?? 5);
+
+/// This week's load against the weekly average of the past 4 weeks (1.0 = the same). Null until there are 4 weeks
+/// of history with at least 4 sessions, so new users aren't judged.
+double? loadRatio(List<WorkoutLog> logs, DateTime now) {
+  if (logs.isEmpty) return null;
+  final first = logs.map((l) => l.date).reduce((a, b) => a.isBefore(b) ? a : b);
+  if (now.difference(first).inDays < 28) return null;
+  final week = now.subtract(const Duration(days: 7));
+  final month = now.subtract(const Duration(days: 28));
+  final inMonth = logs.where((l) => !l.date.isBefore(month) && !l.date.isAfter(now)).toList();
+  if (inMonth.length < 4) return null;
+  final avg = inMonth.fold<int>(0, (a, l) => a + sessionLoad(l)) / 4;
+  if (avg == 0) return null;
+  final thisWeek = inMonth.where((l) => !l.date.isBefore(week)).fold<int>(0, (a, l) => a + sessionLoad(l));
+  return thisWeek / avg;
+}
+
+/// Plain words for [loadRatio], or null when there's nothing worth saying.
+String? loadMessage(double? ratio) {
+  if (ratio == null) return null;
+  if (ratio > 1.5) {
+    return 'This week is a lot harder than your usual. Sudden jumps can raise the risk of injury, so keep the next few '
+        'sessions easier.';
+  }
+  if (ratio < 0.5) return 'A lighter week than your usual. Fine for a rest week; ease back in rather than catching up.';
+  return null;
+}
