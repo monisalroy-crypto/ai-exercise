@@ -96,7 +96,12 @@ class PhysioScreen extends ConsumerWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(e.key),
-              subtitle: Text(_trend(e.value)),
+              subtitle: Text(
+                [
+                  _trend(e.value),
+                  ?measurementNote(e.key, e.value.last.value, sex: p.sex),
+                ].join('\n'),
+              ),
               trailing: Text('${_num(e.value.last.value)} ${e.value.last.unit}', style: text.titleMedium),
             ),
           Align(
@@ -106,6 +111,21 @@ class PhysioScreen extends ConsumerWidget {
               label: const Text('Add a measurement'),
               onPressed: () => _addMeasurement(context, ref),
             ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.checklist),
+              label: const Text('Rate an activity you find hard'),
+              onPressed: () => _rateActivity(context, ref),
+            ),
+          ),
+          Text(
+            'Pick up to 5 everyday things that are hard right now, like climbing stairs or lifting a grandchild. '
+            'Rate each one every 2 weeks: 0 = can\'t do it, 10 = as well as before. Physios call this the '
+            'Patient-Specific Functional Scale.',
+            style: text.bodySmall,
           ),
           const SizedBox(height: 24),
           Text(
@@ -305,4 +325,77 @@ Future<void> _addMeasurement(BuildContext context, WidgetRef ref) async {
   await ref
       .read(measurementsProvider.notifier)
       .add(Measurement(id: uuid.v4(), date: DateTime.now(), name: n, value: v, unit: unit));
+}
+
+Future<void> _rateActivity(BuildContext context, WidgetRef ref) async {
+  final known = {
+    for (final m in ref.read(measurementsProvider))
+      if (m.name.startsWith(activityScorePrefix)) m.name.substring(activityScorePrefix.length),
+  }.toList();
+  final name = TextEditingController(text: known.isEmpty ? '' : known.first);
+  var score = 5.0;
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Text('Rate an activity', style: Theme.of(ctx).textTheme.titleLarge),
+              if (known.isNotEmpty)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final k in known)
+                      ChoiceChip(
+                        label: Text(k),
+                        selected: name.text == k,
+                        onSelected: (_) => setState(() => name.text = k),
+                      ),
+                  ],
+                ),
+              TextField(
+                controller: name,
+                decoration: const InputDecoration(labelText: 'Activity, for example "climb the stairs"'),
+                onChanged: (_) => setState(() {}),
+              ),
+              Text('How well can you do it today? ${score.round()} out of 10'),
+              Slider(
+                value: score,
+                max: 10,
+                divisions: 10,
+                label: '${score.round()}',
+                onChanged: (v) => setState(() => score = v),
+              ),
+              const Text('0 = can\'t do it at all. 10 = as well as before the problem.'),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  final n = name.text.trim();
+  if (ok != true || n.isEmpty) return;
+  await ref
+      .read(measurementsProvider.notifier)
+      .add(
+        Measurement(
+          id: uuid.v4(),
+          date: DateTime.now(),
+          name: '$activityScorePrefix$n',
+          value: score.roundToDouble(),
+          unit: 'of 10',
+        ),
+      );
 }

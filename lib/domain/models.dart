@@ -660,7 +660,38 @@ const measurementIdeas = [
   ('Toe touch reach', 'cm'),
   ('Single-leg stand', 'seconds'),
   ('Walk without pain', 'minutes'),
+  ('Grip strength', 'kg'),
+  ('5 chair rises', 'seconds'),
+  ('Blood pressure, top number', 'mmHg'),
+  ('Blood pressure, bottom number', 'mmHg'),
 ];
+
+/// Prefix for Patient-Specific Functional Scale ratings: "Activity: climb stairs", 0 (can't) to 10 (as before).
+const activityScorePrefix = 'Activity: ';
+
+/// A "talk to your doctor" note for a reading, or null. Wellness guidance, not a diagnosis.
+/// Grip and chair-rise cut-offs: European sarcopenia group (EWGSOP2, 2019).
+/// Blood pressure: 2025 AHA/ACC guideline home target below 130/80; 180/120 or more is an emergency level.
+String? measurementNote(String name, double v, {required Sex sex}) {
+  switch (name) {
+    case 'Grip strength':
+      final low = sex == Sex.male ? 27 : 16;
+      return v < low ? 'Below $low kg: weaker grip can mean lower muscle strength. Talk to your doctor.' : null;
+    case '5 chair rises':
+      return v > 15 ? 'Over 15 seconds: legs may be getting weaker. Talk to your doctor or physio.' : null;
+    case 'Blood pressure, top number':
+      if (v >= 180) return _bpUrgent;
+      return v >= 130 ? 'At or above 130: if your readings often look like this, talk to your doctor.' : null;
+    case 'Blood pressure, bottom number':
+      if (v >= 120) return _bpUrgent;
+      return v >= 80 ? 'At or above 80: if your readings often look like this, talk to your doctor.' : null;
+  }
+  return null;
+}
+
+const _bpUrgent =
+    'Very high. Rest 5 minutes and measure again. If it is still this high, call your doctor today. With chest '
+    'pain, shortness of breath, weakness, trouble speaking or seeing, call the emergency number now.';
 
 /// A body weight reading.
 class WeightEntry {
