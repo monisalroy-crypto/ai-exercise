@@ -33,4 +33,13 @@ void main() {
     expect(recentCrash([DateTime(2026, 12, 10)], DateTime(2026, 12, 12)), isTrue);
     expect(recentCrash([DateTime(2026, 12, 1)], DateTime(2026, 12, 12)), isFalse);
   });
+
+  test('energy check: monthly, for active people 13+', () {
+    final now = DateTime(2026, 12, 12);
+    final busy = [for (var i = 0; i < 14; i++) now.subtract(Duration(days: i * 2))];
+    expect(energyCheckDue(age: 30, sessions: busy, now: now), isTrue);
+    expect(energyCheckDue(age: 11, sessions: busy, now: now), isFalse);
+    expect(energyCheckDue(age: 30, sessions: busy.take(5).toList(), now: now), isFalse);
+    expect(energyCheckDue(age: 30, sessions: busy, lastDone: DateTime(2026, 12, 1), now: now), isFalse);
+  });
 }

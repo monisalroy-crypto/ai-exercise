@@ -126,3 +126,29 @@ const diabetesPreExerciseTips = <String>[
   'Check your feet every day for redness or sores, and wear cushioned shoes and socks.',
   'If you have eye (retinopathy), nerve or heart problems, get your doctor\'s OK before hard exercise.',
 ];
+
+/// Every 4 weeks, for active people aged 13+: a short check for over-training and not eating enough
+/// for the training (signs linked to low energy availability, RED-S). Not a diagnosis.
+const energyCheckQuestions = <String>[
+  'Do you feel tired most of the time, even after rest days?',
+  'Have you been ill or injured more often than usual?',
+  'Are you skipping meals or eating less so you can train or lose weight?',
+  'Is your training going worse, even though you\'re working hard?',
+];
+
+/// Asked only of people who menstruate.
+const energyCheckPeriodQuestion = 'Have your periods stopped, or become much less regular?';
+
+/// Due when the person trains at least 3 times a week (over the last 4 weeks), is 13 or older, and
+/// hasn't answered for 28 days.
+bool energyCheckDue({required int age, required List<DateTime> sessions, DateTime? lastDone, required DateTime now}) {
+  if (age < 13) return false;
+  if (lastDone != null && now.difference(lastDone) < const Duration(days: 28)) return false;
+  final recent = sessions.where((d) => now.difference(d) < const Duration(days: 28)).length;
+  return recent >= 12;
+}
+
+const energyCheckAdvice =
+    'Some of your answers can be signs that your body isn\'t getting enough energy for your training. '
+    'Please talk to your doctor. Meanwhile the app has stopped any calorie cut, and it\'s fine to eat more '
+    'and train a bit less.';

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../domain/models.dart' show Sex;
 import '../../domain/recovery_rules.dart';
 import '../../state/providers.dart';
 
@@ -322,3 +323,82 @@ Future<bool> showDiabetesCheck(BuildContext context) async =>
       },
     ) ??
     false;
+
+/// Today card: the 4-weekly energy and over-training check.
+class EnergyCheckCard extends ConsumerStatefulWidget {
+  const EnergyCheckCard({super.key});
+
+  @override
+  ConsumerState<EnergyCheckCard> createState() => _EnergyCheckCardState();
+}
+
+class _EnergyCheckCardState extends ConsumerState<EnergyCheckCard> {
+  bool _answered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = ref.watch(activeProfileProvider);
+    if (p == null || _answered) return const SizedBox.shrink();
+    final key = 'energyCheck:${p.id}';
+    final storage = ref.watch(storageProvider);
+    final last = DateTime.tryParse(storage.read<String>(key) ?? '');
+    final due = energyCheckDue(
+      age: p.age,
+      sessions: [for (final l in ref.watch(workoutLogProvider)) l.date],
+      lastDone: last,
+      now: DateTime.now(),
+    );
+    if (!due) return const SizedBox.shrink();
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.battery_alert_outlined),
+        title: const Text('Quick energy check'),
+        subtitle: const Text('You\'ve trained a lot this month. Four short questions, once a month.'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () async {
+          final questions = [...energyCheckQuestions, if (p.sex == Sex.female) energyCheckPeriodQuestion];
+          final yes = <int>{};
+          final done = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => StatefulBuilder(
+              builder: (ctx, set) => AlertDialog(
+                title: const Text('Energy check'),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (i, q) in questions.indexed)
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(q),
+                          value: yes.contains(i),
+                          onChanged: (v) => set(() => v == true ? yes.add(i) : yes.remove(i)),
+                        ),
+                    ],
+                  ),
+                ),
+                actions: [FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Done'))],
+              ),
+            ),
+          );
+          if (done != true) return;
+          await storage.write(key, DateTime.now().toIso8601String());
+          setState(() => _answered = true);
+          if (yes.isNotEmpty) {
+            await ref.read(profilesProvider.notifier).upsert(p.copyWith(pauseDeficit: true));
+            if (mounted) {
+              await showDialog<void>(
+                context: this.context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Look after your energy'),
+                  content: const Text(energyCheckAdvice),
+                  actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+                ),
+              );
+            }
+          }
+        },
+      ),
+    );
+  }
+}
