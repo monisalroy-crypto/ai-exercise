@@ -40,6 +40,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!hasProfile && state.matchedLocation != '/setup') return '/setup';
       // Workouts stay on hold until a doctor's OK is confirmed.
       final loc = state.matchedLocation;
+      // Links from shortcuts or the Quick Settings tile never skip a profile PIN.
+      if (ref.read(lockedProvider) && loc != '/') return '/';
       final exercising = loc.startsWith('/workout') || loc.startsWith('/snack') || loc.startsWith('/form-check');
       if (exercising && (ref.read(planProvider)?.blocked ?? false)) return '/';
       return null;
