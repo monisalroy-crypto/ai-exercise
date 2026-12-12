@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/health_service.dart';
 import '../core/storage.dart';
+import '../domain/symptoms.dart';
 import '../domain/family.dart';
 import '../domain/meal_plan.dart';
 import '../domain/coach.dart';
@@ -669,6 +670,20 @@ class PainNotifier extends ProfileListNotifier<PainCheck> {
 }
 
 final painProvider = NotifierProvider<PainNotifier, List<PainCheck>>(PainNotifier.new);
+
+class SymptomNotifier extends ProfileListNotifier<SymptomNote> {
+  @override
+  String get prefix => 'symptoms';
+  @override
+  SymptomNote fromJson(Map<dynamic, dynamic> j) => SymptomNote.fromJson(j);
+  @override
+  Map<String, dynamic> toJson(SymptomNote item) => item.toJson();
+  @override
+  String idOf(SymptomNote item) => item.id;
+}
+
+/// Period, menopause and other symptom notes (kept on this phone, encrypted, never in coach reports).
+final symptomProvider = NotifierProvider<SymptomNotifier, List<SymptomNote>>(SymptomNotifier.new);
 
 class OtherActivityNotifier extends ProfileListNotifier<OtherActivity> {
   @override

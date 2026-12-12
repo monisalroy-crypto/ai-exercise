@@ -11,6 +11,7 @@ import '../../domain/readiness.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../domain/streaks.dart';
+import '../../domain/symptoms.dart';
 import '../../domain/programs.dart' show programById;
 import '../../state/providers.dart';
 import '../help/help.dart';
@@ -258,6 +259,14 @@ class TodayTab extends ConsumerWidget {
         const SizedBox(height: 8),
         if (ref.watch(programChoiceProvider) case final c? when ref.watch(activeProgramProvider) == null)
           if (programById(c.id) case final done?) WhatNextCard(finished: done),
+        if (symptomAdvice(ref.watch(symptomProvider), now) case final tip?)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.spa_outlined),
+              title: Text(tip),
+              onTap: () => context.push('/symptoms'),
+            ),
+          ),
         const PetCard(),
         const _FavouritesCard(),
         const CrashCheckCard(),

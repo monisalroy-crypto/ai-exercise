@@ -153,6 +153,17 @@ class ProgressTab extends ConsumerWidget {
             onTap: () => context.push('/trends'),
           ),
         ),
+        if ((ref.watch(activeProfileProvider)?.age ?? 18) >= 12)
+          Card(
+            margin: const EdgeInsets.only(top: 12),
+            child: ListTile(
+              leading: const Icon(Icons.edit_calendar_outlined),
+              title: const Text('Symptom notes'),
+              subtitle: const Text('Periods, menopause or anything else. Private to this phone'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/symptoms'),
+            ),
+          ),
         Card(
           margin: const EdgeInsets.only(top: 12),
           child: ListTile(

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'features/symptoms/symptoms_screen.dart';
 import 'features/breathe/breathe_screen.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -81,6 +82,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => ExerciseLogScreen(exerciseId: s.pathParameters['id']!),
       ),
       GoRoute(path: '/trends', builder: (_, _) => const TrendsScreen()),
+      GoRoute(path: '/symptoms', builder: (_, _) => const SymptomsScreen()),
       GoRoute(path: '/coach', builder: (_, _) => const CoachHomeScreen()),
       GoRoute(
         path: '/coach/:id',
