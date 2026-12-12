@@ -75,4 +75,34 @@ void main() {
     expect(container.read(workoutLogProvider).first.lighter, isTrue);
     expect(container.read(workoutLogProvider).first.rpe, 3);
   });
+
+  testWidgets('stretch routine: Today shows it, it starts with no mood check and only stretches', (tester) async {
+    final storage = (await tester.runAsync(Storage.memory))!;
+    final p = Profile(
+      id: 'a',
+      name: 'Sam',
+      age: 40,
+      sex: Sex.female,
+      heightCm: 165,
+      weightKg: 65,
+      goal: Goal.generalFitness,
+    );
+    await tester.runAsync(() => storage.write('profiles', [p.toJson()]));
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+
+    final container = ProviderContainer(overrides: [storageProvider.overrideWithValue(storage)]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const AiExerciseApp()));
+    await tester.pumpAndSettle();
+
+    final chip = find.text('Desk break · 4 min');
+    await tester.scrollUntilVisible(chip, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(chip);
+    await settle(tester);
+    expect(find.text('How are you feeling today?'), findsNothing);
+    expect(find.text('Chin tuck'), findsWidgets);
+    expect(find.textContaining('1 of 9'), findsOneWidget);
+  });
 }

@@ -16,6 +16,7 @@ import '../../domain/models.dart';
 import '../../domain/progression.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
+import '../../domain/stretching.dart';
 import '../../domain/trends.dart';
 import '../../state/providers.dart';
 import '../safety/recovery_widgets.dart';
@@ -34,7 +35,7 @@ List<PlannedExercise> lighterSession(PlanDay day) {
 /// Steps through today's exercises set by set, with a rest timer, effort
 /// check, pain check and a saved summary.
 class WorkoutSessionScreen extends ConsumerStatefulWidget {
-  const WorkoutSessionScreen({super.key, this.starter = false, this.favourite, this.minutes});
+  const WorkoutSessionScreen({super.key, this.starter = false, this.favourite, this.minutes, this.routine});
 
   /// Short 5-minute version, for busy days and coming back after a break.
   final bool starter;
@@ -44,6 +45,9 @@ class WorkoutSessionScreen extends ConsumerStatefulWidget {
 
   /// Fit today's plan into this many minutes ("make me a 20-minute session").
   final int? minutes;
+
+  /// Id of a ready-made stretch and mobility routine to do instead of today's plan.
+  final String? routine;
 
   @override
   ConsumerState<WorkoutSessionScreen> createState() => _WorkoutSessionScreenState();
@@ -88,6 +92,21 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   }
 
   Future<void> _begin() async {
+    if (widget.routine case final id?) {
+      final r = stretchRoutineById(id);
+      final p = ref.read(activeProfileProvider);
+      if (r != null && p != null) {
+        setState(() {
+          _items = routineFor(r, suitsPerson(p), age: p.age);
+          _ready = true;
+        });
+        if (_items.isNotEmpty) {
+          _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
+          _speakCurrent();
+        }
+        return;
+      }
+    }
     if (widget.favourite case final i?) {
       final favs = readFavourites(ref);
       final p = ref.read(activeProfileProvider);
@@ -184,7 +203,14 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   String get _progressKey => 'session:${ref.read(activeProfileProvider)?.id}';
 
   /// Saves where the person is, so the workout can be resumed later today.
-  Future<void> _saveProgress() => ref.read(storageProvider).write(_progressKey, {
+  /// Favourites and stretch routines are short and aren't resumed, so they
+  /// don't overwrite a saved place in today's plan.
+  Future<void> _saveProgress() async {
+    if (widget.favourite != null || widget.routine != null) return;
+    await _saveToday();
+  }
+
+  Future<void> _saveToday() => ref.read(storageProvider).write(_progressKey, {
     'date': DateTime.now().toIso8601String(),
     'index': _index,
     'done': [..._done],
@@ -520,7 +546,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
   Future<void> _finish() async {
     _ticker?.cancel();
-    await ref.read(storageProvider).delete(_progressKey);
+    if (widget.favourite == null && widget.routine == null) await ref.read(storageProvider).delete(_progressKey);
     final minutes = (DateTime.now().difference(_started) - _pausedTotal).inMinutes;
     final rpe = _done.isEmpty ? null : await _askRpe();
     if (!mounted) return;
