@@ -215,6 +215,11 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     if (_pausedAt != null) _tts.stop();
   }
 
+  bool get _powerOn {
+    final p = ref.read(activeProfileProvider);
+    return p != null && powerAllowedFor(p) && (ref.read(storageProvider).read<bool>('powerCues:${p.id}') ?? false);
+  }
+
   bool get _readAloud => ref.read(settingsProvider).readAloud || (ref.read(activeProfileProvider)?.simpleMode ?? false);
 
   /// Reads the exercise name, amount and steps aloud, for simple mode.
@@ -769,6 +774,11 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                         else if (hasMedia(e.id))
                           ExerciseMedia(key: ValueKey(e.id), exerciseId: e.id, height: 200),
                         const SizedBox(height: 12),
+                        if (_powerOn && powerSuits(e))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(powerCue, style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                          ),
                         for (final s in e.steps)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),

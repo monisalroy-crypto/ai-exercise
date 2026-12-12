@@ -783,6 +783,10 @@ Future<void> pickSessionLength(BuildContext context) async {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text('How much time do you have?', style: Theme.of(ctx).textTheme.titleMedium),
           ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text('Any amount counts. Over the week, aim to work every major muscle at least twice.'),
+          ),
           for (final m in const [5, 10, 15, 20, 30])
             ListTile(
               leading: const Icon(Icons.timer_outlined),
