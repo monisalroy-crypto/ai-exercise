@@ -96,12 +96,7 @@ class PhysioScreen extends ConsumerWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(e.key),
-              subtitle: Text(
-                [
-                  _trend(e.value),
-                  ?measurementNote(e.key, e.value.last.value, sex: p.sex),
-                ].join('\n'),
-              ),
+              subtitle: Text([_trend(e.value), ?measurementNote(e.key, e.value.last.value, sex: p.sex)].join('\n')),
               trailing: Text('${_num(e.value.last.value)} ${e.value.last.unit}', style: text.titleMedium),
             ),
           Align(

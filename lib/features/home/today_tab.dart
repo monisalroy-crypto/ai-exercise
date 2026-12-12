@@ -10,8 +10,10 @@ import '../../domain/readiness.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../domain/streaks.dart';
+import '../../domain/programs.dart' show programById;
 import '../../state/providers.dart';
 import '../help/help.dart';
+import '../programs/programs_screen.dart' show WhatNextCard;
 import '../safety/recovery_widgets.dart';
 import '../safety/safety_widgets.dart';
 import '../workout/snack_screen.dart';
@@ -250,6 +252,8 @@ class TodayTab extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 8),
+        if (ref.watch(programChoiceProvider) case final c? when ref.watch(activeProgramProvider) == null)
+          if (programById(c.id) case final done?) WhatNextCard(finished: done),
         const _FavouritesCard(),
         const CrashCheckCard(),
         const EnergyCheckCard(),
