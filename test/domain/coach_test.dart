@@ -161,7 +161,9 @@ void main() {
         exerciseIds: const ['squat'],
         minutes: 20,
         formScores: const {'squat': 80},
-        loadsKg: const {'squat': [20.0]},
+        loadsKg: const {
+          'squat': [20.0],
+        },
       );
       final r = ProgressReport(
         planId: 'p',
@@ -191,8 +193,7 @@ void main() {
 
     test('clients quiet for 6 months are offered for clean-up', () {
       final now = DateTime(2026, 12, 12);
-      CoachPlan at(DateTime d) =>
-          CoachPlan(id: '$d', coachName: '', clientName: 'X', created: d, days: const {});
+      CoachPlan at(DateTime d) => CoachPlan(id: '$d', coachName: '', clientName: 'X', created: d, days: const {});
       final old = CoachClient(plan: at(DateTime(2026, 1, 1)));
       final fresh = CoachClient(plan: at(DateTime(2026, 11, 1)));
       expect(inactiveClients([old, fresh], now).map((c) => c.plan.created), [DateTime(2026, 1, 1)]);

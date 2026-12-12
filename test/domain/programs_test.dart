@@ -77,6 +77,21 @@ void main() {
     }
   });
 
+  test('chair program: three seated sessions that work without equipment', () {
+    final chair = programById('chair')!;
+    expect(chair.sessions.length, 3);
+    final seated = person(seated: true, gear: const {Equipment.none});
+    final plan = PlanBuilder().build(seated, program: chair);
+    final days = plan.days.where((d) => d.type == DayType.workout).toList();
+    expect(days.length, 3);
+    for (final d in days) {
+      expect(d.main.length, greaterThanOrEqualTo(5), reason: d.title);
+      for (final x in d.all) {
+        expect(x.exercise.seated, isTrue, reason: x.exercise.id);
+      }
+    }
+  });
+
   test('program week counts from the start date', () {
     expect(programWeek(DateTime(2026, 12, 7), DateTime(2026, 12, 7)), 1);
     expect(programWeek(DateTime(2026, 12, 7), DateTime(2026, 12, 13, 23)), 1);

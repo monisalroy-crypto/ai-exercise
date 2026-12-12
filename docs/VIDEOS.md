@@ -225,3 +225,22 @@ Exercises without a video keep their animation.
 | `decline_plank.mp4` | Feet-up plank |
 | `rope_step_over.mp4` | Rope step-overs |
 | `rope_side_swing_step.mp4` | Rope swing and step |
+| `seated_band_leg_press.mp4` | Seated band leg press |
+| `seated_leg_raise.mp4` | Seated straight leg raise |
+| `seated_knee_tuck.mp4` | Seated knee tuck |
+| `seated_lean_back.mp4` | Seated lean-back hold |
+| `seated_elbow_to_knee.mp4` | Seated elbow to knee |
+| `seated_bottle_twist.mp4` | Seated twist with a bottle |
+| `seated_jacks.mp4` | Seated jumping jacks |
+| `seated_uppercuts.mp4` | Seated uppercuts |
+| `seated_fast_feet.mp4` | Seated fast feet |
+| `seated_arm_circles.mp4` | Seated arm circles |
+| `seated_chest_opener.mp4` | Seated chest opener |
+| `seated_neck_side_stretch.mp4` | Seated neck side stretch |
+| `seated_forward_reach.mp4` | Seated forward reach |
+| `seated_cat_cow.mp4` | Seated cat-cow |
+| `seated_db_curl.mp4` | Seated biceps curl |
+| `seated_overhead_triceps.mp4` | Seated overhead triceps press |
+| `seated_lateral_raise.mp4` | Seated side arm raise |
+| `seated_front_raise.mp4` | Seated front arm raise |
+| `seated_band_pull_apart.mp4` | Seated band pull-apart |

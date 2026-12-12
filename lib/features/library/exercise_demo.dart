@@ -216,6 +216,140 @@ final Map<String, List<DemoPose>> _demos = {
       'wr2': Offset(0.69, 0.41),
     }),
   ],
+  'seated_db_curl': [
+    _with(_seated, const {'el': Offset(0.43, 0.55), 'wr': Offset(0.47, 0.67)}),
+    _with(_seated, const {'el': Offset(0.43, 0.55), 'wr': Offset(0.50, 0.43)}),
+  ],
+  'seated_overhead_triceps': [
+    _with(_seated, const {'el': Offset(0.45, 0.27), 'wr': Offset(0.37, 0.37)}),
+    _with(_seated, const {'el': Offset(0.45, 0.27), 'wr': Offset(0.46, 0.14)}),
+  ],
+  'seated_front_raise': [
+    _with(_seated, const {'el': Offset(0.43, 0.55), 'wr': Offset(0.45, 0.67)}),
+    _with(_seated, const {'el': Offset(0.53, 0.42), 'wr': Offset(0.65, 0.42)}),
+  ],
+  'seated_band_leg_press': [
+    _with(_seated, const {
+      'el': Offset(0.48, 0.53),
+      'wr': Offset(0.56, 0.54),
+      'kn': Offset(0.56, 0.52),
+      'an': Offset(0.62, 0.66),
+    }),
+    _with(_seated, const {
+      'el': Offset(0.50, 0.53),
+      'wr': Offset(0.58, 0.56),
+      'kn': Offset(0.66, 0.62),
+      'an': Offset(0.85, 0.60),
+    }),
+  ],
+  'seated_leg_raise': [
+    _with(_seated, const {'el': Offset(0.43, 0.55), 'wr': Offset(0.45, 0.66)}),
+    _with(_seated, const {
+      'el': Offset(0.43, 0.55),
+      'wr': Offset(0.45, 0.66),
+      'kn': Offset(0.63, 0.63),
+      'an': Offset(0.82, 0.58),
+    }),
+  ],
+  'seated_knee_tuck': [
+    _with(_seated, const {
+      'head': Offset(0.41, 0.30),
+      'sh': Offset(0.40, 0.42),
+      'el': Offset(0.42, 0.55),
+      'wr': Offset(0.45, 0.66),
+    }),
+    _with(_seated, const {
+      'head': Offset(0.37, 0.31),
+      'sh': Offset(0.37, 0.43),
+      'el': Offset(0.41, 0.55),
+      'wr': Offset(0.45, 0.66),
+      'kn': Offset(0.55, 0.52),
+      'an': Offset(0.66, 0.68),
+    }),
+  ],
+  'seated_lean_back': [
+    _with(_seated, const {'el': Offset(0.50, 0.50), 'wr': Offset(0.45, 0.46)}),
+    _with(_seated, const {
+      'head': Offset(0.35, 0.32),
+      'sh': Offset(0.36, 0.44),
+      'el': Offset(0.45, 0.51),
+      'wr': Offset(0.40, 0.47),
+    }),
+  ],
+  'seated_elbow_to_knee': [
+    _with(_seated, const {'el': Offset(0.50, 0.30), 'wr': Offset(0.44, 0.29)}),
+    _with(_seated, const {
+      'head': Offset(0.49, 0.34),
+      'sh': Offset(0.46, 0.45),
+      'el': Offset(0.56, 0.50),
+      'wr': Offset(0.49, 0.37),
+      'kn': Offset(0.58, 0.55),
+      'an': Offset(0.63, 0.80),
+    }),
+  ],
+  'seated_uppercuts': [
+    _with(_seated, const {
+      'el': Offset(0.47, 0.53),
+      'wr': Offset(0.52, 0.43),
+      'el2': Offset(0.46, 0.53),
+      'wr2': Offset(0.51, 0.43),
+    }),
+    _with(_seated, const {
+      'el': Offset(0.50, 0.40),
+      'wr': Offset(0.55, 0.27),
+      'el2': Offset(0.46, 0.53),
+      'wr2': Offset(0.51, 0.43),
+    }),
+    _with(_seated, const {
+      'el': Offset(0.47, 0.53),
+      'wr': Offset(0.52, 0.43),
+      'el2': Offset(0.50, 0.40),
+      'wr2': Offset(0.55, 0.27),
+    }),
+  ],
+  'seated_fast_feet': [
+    _with(_seated, const {
+      'el': Offset(0.43, 0.55),
+      'wr': Offset(0.46, 0.66),
+      'kn': Offset(0.62, 0.63),
+      'an': Offset(0.63, 0.86),
+      'kn2': Offset(0.62, 0.66),
+      'an2': Offset(0.62, 0.90),
+    }),
+    _with(_seated, const {
+      'el': Offset(0.43, 0.55),
+      'wr': Offset(0.46, 0.66),
+      'kn2': Offset(0.62, 0.63),
+      'an2': Offset(0.63, 0.86),
+    }),
+  ],
+  'seated_chest_opener': [
+    _with(_seated, const {'el': Offset(0.51, 0.29), 'wr': Offset(0.44, 0.27)}),
+    _with(_seated, const {'head': Offset(0.43, 0.29), 'el': Offset(0.36, 0.31), 'wr': Offset(0.42, 0.26)}),
+  ],
+  'seated_forward_reach': [
+    _with(_seated, const {'el': Offset(0.52, 0.46), 'wr': Offset(0.62, 0.48)}),
+    _with(_seated, const {
+      'head': Offset(0.60, 0.47),
+      'sh': Offset(0.53, 0.50),
+      'el': Offset(0.60, 0.65),
+      'wr': Offset(0.64, 0.80),
+    }),
+  ],
+  'seated_cat_cow': [
+    _with(_seated, const {
+      'head': Offset(0.42, 0.28),
+      'sh': Offset(0.40, 0.41),
+      'el': Offset(0.51, 0.53),
+      'wr': Offset(0.60, 0.63),
+    }),
+    _with(_seated, const {
+      'head': Offset(0.50, 0.36),
+      'sh': Offset(0.46, 0.44),
+      'el': Offset(0.53, 0.55),
+      'wr': Offset(0.60, 0.63),
+    }),
+  ],
   // ---------- Physio ----------
   'quad_set': [
     _with(_lying, const {'kn': Offset(0.70, 0.85)}),
@@ -875,6 +1009,25 @@ const _aliases = {
 
 /// Props drawn behind the figure, such as a wall or chair.
 const _props = {
+  'seated_db_curl': 'chair',
+  'seated_overhead_triceps': 'chair',
+  'seated_lateral_raise': 'chair',
+  'seated_front_raise': 'chair',
+  'seated_band_pull_apart': 'chair',
+  'seated_band_leg_press': 'chair',
+  'seated_leg_raise': 'chair',
+  'seated_knee_tuck': 'chair',
+  'seated_lean_back': 'chair',
+  'seated_elbow_to_knee': 'chair',
+  'seated_bottle_twist': 'chair',
+  'seated_jacks': 'chair',
+  'seated_uppercuts': 'chair',
+  'seated_fast_feet': 'chair',
+  'seated_arm_circles': 'chair',
+  'seated_chest_opener': 'chair',
+  'seated_neck_side_stretch': 'chair',
+  'seated_forward_reach': 'chair',
+  'seated_cat_cow': 'chair',
   'wall_pushup': 'wall',
   'wall_sit': 'wallLeft',
   'calf_stretch': 'wall',
@@ -911,6 +1064,9 @@ bool hasDemo(String exerciseId) =>
 /// Moves done with one arm or leg at a time: the other limb stays where it
 /// was in the first frame (on the floor, on the chair, by the side).
 const _oneSided = {
+  'seated_band_leg_press',
+  'seated_leg_raise',
+  'seated_elbow_to_knee',
   'seated_knee_extension',
   'heel_slide',
   'prone_quad_stretch',
@@ -966,6 +1122,8 @@ const _bandStyles = {
   'seated_hamstring_curl': BandStyle.foot,
   'band_knee_extension': BandStyle.foot,
   'band_kickback': BandStyle.footToHand,
+  'seated_band_leg_press': BandStyle.footToHand,
+  'seated_band_pull_apart': BandStyle.hands,
 };
 
 /// What equipment the demo draws for an exercise, or null for none.
@@ -990,6 +1148,81 @@ BandStyle bandStyleFor(String exerciseId) => _bandStyles[exerciseId] ?? BandStyl
 
 /// Hand-made front views where the side view can't show the move.
 final Map<String, List<DemoPose>> _frontDemos = {
+  'seated_lateral_raise': [
+    _seatedFront(),
+    _seatedFront({
+      'elR': Offset(0.32, 0.44),
+      'wrR': Offset(0.22, 0.43),
+      'elL': Offset(0.68, 0.44),
+      'wrL': Offset(0.78, 0.43),
+    }),
+  ],
+  'seated_band_pull_apart': [
+    _seatedFront({
+      'elR': Offset(0.43, 0.47),
+      'wrR': Offset(0.47, 0.46),
+      'elL': Offset(0.57, 0.47),
+      'wrL': Offset(0.53, 0.46),
+    }),
+    _seatedFront({
+      'elR': Offset(0.31, 0.44),
+      'wrR': Offset(0.21, 0.44),
+      'elL': Offset(0.69, 0.44),
+      'wrL': Offset(0.79, 0.44),
+    }),
+  ],
+  'seated_bottle_twist': [
+    _seatedFront({
+      'head': Offset(0.48, 0.30),
+      'elR': Offset(0.37, 0.53),
+      'wrR': Offset(0.36, 0.62),
+      'elL': Offset(0.50, 0.55),
+      'wrL': Offset(0.38, 0.62),
+    }),
+    _seatedFront({
+      'head': Offset(0.52, 0.30),
+      'elR': Offset(0.50, 0.55),
+      'wrR': Offset(0.62, 0.62),
+      'elL': Offset(0.63, 0.53),
+      'wrL': Offset(0.64, 0.62),
+    }),
+  ],
+  'seated_jacks': [
+    _seatedFront({
+      'knR': Offset(0.47, 0.66),
+      'anR': Offset(0.47, 0.90),
+      'knL': Offset(0.53, 0.66),
+      'anL': Offset(0.53, 0.90),
+    }),
+    _seatedFront({
+      'elR': Offset(0.35, 0.26),
+      'wrR': Offset(0.38, 0.14),
+      'elL': Offset(0.65, 0.26),
+      'wrL': Offset(0.62, 0.14),
+      'knR': Offset(0.42, 0.66),
+      'anR': Offset(0.34, 0.90),
+      'knL': Offset(0.58, 0.66),
+      'anL': Offset(0.66, 0.90),
+    }),
+  ],
+  'seated_arm_circles': [
+    _seatedFront({
+      'elR': Offset(0.32, 0.42),
+      'wrR': Offset(0.22, 0.40),
+      'elL': Offset(0.68, 0.42),
+      'wrL': Offset(0.78, 0.40),
+    }),
+    _seatedFront({
+      'elR': Offset(0.32, 0.43),
+      'wrR': Offset(0.23, 0.46),
+      'elL': Offset(0.68, 0.43),
+      'wrL': Offset(0.77, 0.46),
+    }),
+  ],
+  'seated_neck_side_stretch': [
+    _seatedFront({'wrR': Offset(0.38, 0.66), 'elR': Offset(0.39, 0.55)}),
+    _seatedFront({'head': Offset(0.45, 0.31), 'wrR': Offset(0.38, 0.66), 'elR': Offset(0.39, 0.55)}),
+  ],
   'jumping_jacks': [
     _front(),
     _front(
@@ -1102,6 +1335,18 @@ DemoPose _frontFromSide(DemoPose s) {
     anL: Offset(0.56, y('an2')),
   );
 }
+
+/// Seated on a chair, seen from the front, with some joints moved.
+DemoPose _seatedFront([Map<String, Offset> changes = const {}]) => {
+  ..._frontFromSide({
+    ..._seated,
+    'el2': _seated['el']!,
+    'wr2': _seated['wr']!,
+    'kn2': _seated['kn']!,
+    'an2': _seated['an']!,
+  }),
+  ...changes,
+};
 
 bool _upright(List<DemoPose> frames) => frames.every((f) => f['head']!.dy < f['hip']!.dy - 0.12);
 

@@ -49,6 +49,7 @@ List<Exercise> filterLibrary({
   ExerciseCategory? category,
   GearFilter gear = GearFilter.any,
   int? level,
+  bool seatedOnly = false,
   bool Function(Exercise)? suits,
   List<Exercise>? library,
 }) => [
@@ -57,6 +58,7 @@ List<Exercise> filterLibrary({
         (category == null || e.category == category) &&
         gearMatches(gear, e.equipment) &&
         (level == null || e.level == level) &&
+        (!seatedOnly || e.seated) &&
         (suits == null || suits(e)))
       e,
 ];
@@ -109,6 +111,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   ExerciseCategory? _category;
   GearFilter _gear = GearFilter.any;
   int? _level;
+  bool _chair = false;
   bool _onlySafe = true;
   bool _showBody = true;
 
@@ -122,20 +125,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       category: _category,
       gear: _gear,
       level: _level,
+      seatedOnly: _chair,
       suits: _onlySafe ? suits : null,
     );
-    final anyFilter = _muscle != null || _category != null || _gear != GearFilter.any || _level != null;
+    final anyFilter = _muscle != null || _category != null || _gear != GearFilter.any || _level != null || _chair;
 
     // Each chip shows how many moves it would give with the other filters
     // kept, so dead ends are visible before tapping.
-    int countWith({Object? muscle = _keep, Object? category = _keep, Object? gear = _keep, Object? level = _keep}) =>
-        filterLibrary(
-          muscle: muscle == _keep ? _muscle : muscle as MuscleGroup?,
-          category: category == _keep ? _category : category as ExerciseCategory?,
-          gear: gear == _keep ? _gear : gear as GearFilter,
-          level: level == _keep ? _level : level as int?,
-          suits: _onlySafe ? suits : null,
-        ).length;
+    int countWith({
+      Object? muscle = _keep,
+      Object? category = _keep,
+      Object? gear = _keep,
+      Object? level = _keep,
+      bool? chair,
+    }) => filterLibrary(
+      muscle: muscle == _keep ? _muscle : muscle as MuscleGroup?,
+      category: category == _keep ? _category : category as ExerciseCategory?,
+      gear: gear == _keep ? _gear : gear as GearFilter,
+      level: level == _keep ? _level : level as int?,
+      seatedOnly: chair ?? _chair,
+      suits: _onlySafe ? suits : null,
+    ).length;
 
     Widget chips<T>(
       List<T> values,
@@ -181,6 +191,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 _category = null;
                 _gear = GearFilter.any;
                 _level = null;
+                _chair = false;
               }),
               child: const Text('Clear'),
             ),
@@ -234,6 +245,19 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             (l) => setState(() => _level = l),
             (l) => countWith(level: l),
           ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                avatar: const Icon(Icons.chair_outlined, size: 18),
+                label: Text('Sitting on a chair (${countWith(chair: true)})'),
+                selected: _chair,
+                onSelected: (v) => setState(() => _chair = v),
+              ),
+            ),
+          ),
           if (profile != null)
             SwitchListTile(
               title: const Text('Only moves that suit me'),
@@ -248,9 +272,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           if (results.isEmpty)
             _EmptyHelp(
               hiddenBySafety: _onlySafe
-                  ? filterLibrary(muscle: _muscle, category: _category, gear: _gear, level: _level).length
+                  ? filterLibrary(
+                      muscle: _muscle,
+                      category: _category,
+                      gear: _gear,
+                      level: _level,
+                      seatedOnly: _chair,
+                    ).length
                   : 0,
               fixes: [
+                if (_chair) ('Standing moves too (${countWith(chair: false)})', () => setState(() => _chair = false)),
                 if (_level != null) ('Any difficulty (${countWith(level: null)})', () => setState(() => _level = null)),
                 if (_gear != GearFilter.any)
                   ('Any equipment (${countWith(gear: GearFilter.any)})', () => setState(() => _gear = GearFilter.any)),

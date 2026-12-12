@@ -44,6 +44,18 @@ void main() {
     );
   });
 
+  test('chair filter finds seated moves in every area', () {
+    final chair = filterLibrary(seatedOnly: true);
+    expect(chair.every((e) => e.seated), isTrue);
+    expect(chair.length, greaterThanOrEqualTo(55));
+    for (final c in [ExerciseCategory.strength, ExerciseCategory.cardio, ExerciseCategory.mobility]) {
+      expect(filterLibrary(seatedOnly: true, category: c).length, greaterThanOrEqualTo(5), reason: c.name);
+    }
+    for (final m in [MuscleGroup.chest, MuscleGroup.shoulders, MuscleGroup.arms, MuscleGroup.core, MuscleGroup.legs]) {
+      expect(filterLibrary(seatedOnly: true, muscle: m).length, greaterThanOrEqualTo(2), reason: m.name);
+    }
+  });
+
   test('"suits me" uses the same safety checks as the plan', () {
     final child = suitsPerson(person(age: 9));
     expect(child(exercisesById['pushup']!), isFalse); // minimum age 12
