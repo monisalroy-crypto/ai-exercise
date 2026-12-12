@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/health_service.dart';
 import '../core/storage.dart';
+import '../domain/symptoms.dart';
 import '../domain/family.dart';
 import '../domain/meal_plan.dart';
 import '../domain/coach.dart';
@@ -159,6 +160,28 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
     pauseForPain: easier || resting || ref.watch(dayModeProvider) == DayMode.flareUp,
   );
 });
+
+/// Breaks from sitting the person logged ("I stood up and moved"), last 30 days.
+class MoveBreaksNotifier extends Notifier<List<DateTime>> {
+  String get _key => 'moveBreaks:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  List<DateTime> build() => [
+    for (final s in ref.read(storageProvider).read<List<dynamic>>(_key) ?? const []) ?DateTime.tryParse('$s'),
+  ];
+
+  Future<void> add() async {
+    final now = DateTime.now();
+    state = [
+      for (final d in state)
+        if (now.difference(d) < const Duration(days: 30)) d,
+      now,
+    ];
+    await ref.read(storageProvider).write(_key, [for (final d in state) d.toIso8601String()]);
+  }
+}
+
+final moveBreaksProvider = NotifierProvider<MoveBreaksNotifier, List<DateTime>>(MoveBreaksNotifier.new);
 
 /// "I'm ill" record for the active person (returning-after-illness rule).
 class IllnessNotifier extends Notifier<IllnessRecord?> {
@@ -648,6 +671,20 @@ class PainNotifier extends ProfileListNotifier<PainCheck> {
 
 final painProvider = NotifierProvider<PainNotifier, List<PainCheck>>(PainNotifier.new);
 
+class SymptomNotifier extends ProfileListNotifier<SymptomNote> {
+  @override
+  String get prefix => 'symptoms';
+  @override
+  SymptomNote fromJson(Map<dynamic, dynamic> j) => SymptomNote.fromJson(j);
+  @override
+  Map<String, dynamic> toJson(SymptomNote item) => item.toJson();
+  @override
+  String idOf(SymptomNote item) => item.id;
+}
+
+/// Period, menopause and other symptom notes (kept on this phone, encrypted, never in coach reports).
+final symptomProvider = NotifierProvider<SymptomNotifier, List<SymptomNote>>(SymptomNotifier.new);
+
 class OtherActivityNotifier extends ProfileListNotifier<OtherActivity> {
   @override
   String get prefix => 'other';
@@ -819,15 +856,20 @@ class DayModeNotifier extends Notifier<DayMode> {
     return DayMode.values.byName(raw['mode'] as String);
   }
 
-  Future<void> set(DayMode mode) async {
+  /// The end of the current mode, or null when normal.
+  DateTime? get until {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key);
+    return raw == null ? null : DateTime.tryParse(raw['until'] as String? ?? '');
+  }
+
+  /// Turns a mode on for [length] (a day by default; a travel week is 7 days).
+  Future<void> set(DayMode mode, {Duration length = const Duration(hours: 24)}) async {
     state = mode;
     await ref
         .read(storageProvider)
         .write(
           _key,
-          mode == DayMode.normal
-              ? null
-              : {'mode': mode.name, 'until': DateTime.now().add(const Duration(hours: 24)).toIso8601String()},
+          mode == DayMode.normal ? null : {'mode': mode.name, 'until': DateTime.now().add(length).toIso8601String()},
         );
   }
 }
@@ -920,3 +962,41 @@ class CuisinesNotifier extends Notifier<Set<Cuisine>> {
 }
 
 final cuisinesProvider = NotifierProvider<CuisinesNotifier, Set<Cuisine>>(CuisinesNotifier.new);
+
+/// A saved list of exercises the person likes to do together.
+class Favourite {
+  const Favourite(this.name, this.ids);
+  final String name;
+  final List<String> ids;
+}
+
+String _favKey(WidgetRef ref) => 'favourites:${ref.read(activeProfileProvider)?.id}';
+
+List<Favourite> readFavourites(WidgetRef ref) => [
+  for (final f in (ref.read(storageProvider).read<List<dynamic>>(_favKey(ref)) ?? const []).whereType<Map>())
+    Favourite('${f['name']}', [for (final i in (f['ids'] as List?) ?? const []) '$i']),
+];
+
+Future<void> saveFavourite(WidgetRef ref, Favourite f) => ref.read(storageProvider).write(_favKey(ref), [
+  for (final x in [...readFavourites(ref), f]) {'name': x.name, 'ids': x.ids},
+]);
+
+Future<void> removeFavourite(WidgetRef ref, int index) {
+  final all = readFavourites(ref)..removeAt(index);
+  return ref.read(storageProvider).write(_favKey(ref), [
+    for (final x in all) {'name': x.name, 'ids': x.ids},
+  ]);
+}
+
+/// The person's own note on an exercise ("seat height 4").
+String exerciseNote(WidgetRef ref, String id) =>
+    '${(ref.read(storageProvider).read<Map<dynamic, dynamic>>('exNotes:${ref.read(activeProfileProvider)?.id}') ?? const {})[id] ?? ''}';
+
+Future<void> setExerciseNote(WidgetRef ref, String id, String note) {
+  final key = 'exNotes:${ref.read(activeProfileProvider)?.id}';
+  final all = Map<String, String>.from(
+    (ref.read(storageProvider).read<Map<dynamic, dynamic>>(key) ?? const {}).map((k, v) => MapEntry('$k', '$v')),
+  );
+  note.isEmpty ? all.remove(id) : all[id] = note;
+  return ref.read(storageProvider).write(key, all);
+}

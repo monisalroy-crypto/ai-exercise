@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_workout">Start workout</string>
+    <string name="shortcut_workout_short">Workout</string>
+    <string name="shortcut_workout_long">Start today\'s workout</string>
+    <string name="shortcut_quick_short">5-minute</string>
+    <string name="shortcut_quick_long">Do a 5-minute workout</string>
+    <string name="shortcut_breathe_short">Breathe</string>
+    <string name="shortcut_breathe_long">Slow breathing, 2 minutes</string>
+</resources>

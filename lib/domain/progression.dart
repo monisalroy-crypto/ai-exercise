@@ -1,3 +1,4 @@
+import 'conditions.dart';
 import 'models.dart';
 
 /// Step for next week's plan, from how hard recent sessions felt.
@@ -24,3 +25,19 @@ Progress progressFor(List<WorkoutLog> logs, {DateTime? now}) {
 }
 
 const rpeLabels = ['Very easy', 'Easy', 'Just right', 'Hard', 'Too hard'];
+
+/// ACSM 2026 resistance training update: for power, use moderate loads and lift as fast as you can in the lifting
+/// phase. Adults only, never in safe mode or with conditions that call for gentle or steady moves.
+const powerCue = 'Power: lift up fast but controlled, then lower slowly over 2 to 3 seconds.';
+
+const _noPowerConditions = {'heart', 'high_bp', 'osteoporosis', 'spine_fracture', 'pregnancy'};
+
+bool powerAllowedFor(Profile p) =>
+    p.age >= 18 &&
+    !p.safeMode &&
+    !p.conditionIds.any(_noPowerConditions.contains) &&
+    !p.conditionIds.any((id) => conditionById(id)?.gentleOnly ?? false);
+
+/// Strength moves done for reps that suit a fast lifting phase.
+bool powerSuits(Exercise e) =>
+    e.category == ExerciseCategory.strength && e.reps != null && !e.traits.contains(Trait.highImpact);

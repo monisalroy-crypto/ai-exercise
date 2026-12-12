@@ -246,8 +246,180 @@ const programs = <Program>[
       ]),
     ],
   ),
+  Program(
+    id: 'bone_builder',
+    title: 'Bone builder',
+    blurb:
+        'Impact, strength and back-strengthening moves that load your bones, 3 days a week. Build up to 50 heel '
+        'drops a session. If you have had a spinal (vertebral) fracture, pick that condition first: the app '
+        'then swaps impact for brisk walking.',
+    forWho: 'Osteoporosis or low bone density, after menopause, or anyone wanting stronger bones.',
+    weeks: 12,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Bones: impact and legs', [
+        ['heel_thump', 'stomp_march', 'march'],
+        ['goblet_squat', 'squat', 'sit_to_stand'],
+        ['step_up', 'low_step_up'],
+        ['wall_back_press'],
+        ['single_leg_stand'],
+      ]),
+      ProgramSession('Bones: impact and upper body', [
+        ['heel_thump', 'stomp_march', 'march'],
+        ['band_row', 'seated_row_squeeze'],
+        ['wall_pushup', 'incline_pushup'],
+        ['prone_y_raise', 'wall_back_press'],
+        ['heel_toe_walk'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'tendon_achilles',
+    title: 'Tendon care: Achilles',
+    blurb:
+        'Holds first, then slow heel lowering, 3 days a week. Pain up to 4 or 5 out of 10 during these is OK '
+        'if it has settled by the next morning.',
+    forWho: 'Achilles tendon pain at the back of the heel.',
+    weeks: 12,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Achilles loading', [
+        ['heel_drop', 'calf_raise_hold'],
+        ['bent_knee_calf_raise', 'calf_raise'],
+        ['calf_stretch'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'tendon_knee',
+    title: 'Tendon care: kneecap',
+    blurb:
+        'Wall-sit holds first, then slow squats, 3 days a week. Pain up to 4 or 5 out of 10 is OK if it has '
+        'settled by the next morning.',
+    forWho: 'Pain just below the kneecap (patellar tendon), common in jumping sports.',
+    weeks: 12,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Kneecap tendon loading', [
+        ['wall_sit'],
+        ['split_squat', 'mini_squat'],
+        ['band_knee_extension', 'seated_knee_extension'],
+        ['standing_quad_stretch'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'tendon_elbow',
+    title: 'Tendon care: elbow',
+    blurb:
+        'Wrist holds first, then slow wrist lifts, 3 days a week. Pain up to 4 or 5 out of 10 is OK if it has '
+        'settled by the next morning.',
+    forWho: 'Pain on the outside of the elbow (tennis elbow).',
+    weeks: 12,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Elbow tendon loading', [
+        ['wrist_extension_lift', 'wrist_extension_hold'],
+        ['forearm_turns'],
+        ['grip_squeeze'],
+        ['wrist_flex_stretch'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'tendon_shoulder',
+    title: 'Tendon care: shoulder',
+    blurb:
+        'Turn-out holds first, then band work, 3 days a week. Pain up to 4 or 5 out of 10 is OK if it has '
+        'settled by the next morning.',
+    forWho: 'Shoulder pain when lifting the arm (rotator cuff tendon).',
+    weeks: 12,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Shoulder tendon loading', [
+        ['band_external_rotation', 'shoulder_turnout_hold'],
+        ['band_row', 'scap_squeeze'],
+        ['wall_slide', 'wall_finger_walk'],
+        ['cross_body_stretch'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'tendon_hip',
+    title: 'Tendon care: outer hip',
+    blurb:
+        'Standing holds first, then bridges and side steps, 3 days a week. Avoid crossing your legs and '
+        'stretching the outer hip. Pain up to 4 or 5 out of 10 is OK if it has settled by the next morning.',
+    forWho: 'Pain on the outside of the hip, often worse lying on that side.',
+    weeks: 12,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Outer hip tendon loading', [
+        ['standing_hip_abduction', 'side_lying_hip_hold'],
+        ['glute_bridge'],
+        ['band_side_step', 'sit_to_stand'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'blood_pressure',
+    title: 'Blood pressure friendly',
+    blurb:
+        'Steady cardio, light strength and wall-sit holds, 4 days a week, about 150 minutes a week in all. '
+        'Breathe out on the effort and never hold your breath. Log your home blood pressure in Progress.',
+    forWho: 'High blood pressure, or wanting to keep it healthy (2025 AHA/ACC guideline).',
+    weeks: 8,
+    daysPerWeek: 4,
+    level: 1,
+    sessions: [
+      ProgramSession('Steady cardio and holds', [
+        ['march', 'step_touch'],
+        ['wall_sit', 'mini_squat'],
+        ['grip_squeeze'],
+        ['calf_raise'],
+      ]),
+      ProgramSession('Light strength', [
+        ['march'],
+        ['sit_to_stand', 'squat'],
+        ['wall_pushup', 'incline_pushup'],
+        ['band_row', 'seated_row_squeeze'],
+        ['glute_bridge'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'after_cancer',
+    title: 'After cancer treatment',
+    blurb:
+        'Gentle cardio 3 days a week and strength 2 days, building up slowly. Strength work does not raise the '
+        'risk of arm swelling (lymphoedema). Check with your care team first, and rest on bad days.',
+    forWho: 'Cancer survivors, to help with tiredness, mood and strength (ACSM 2019 roundtable).',
+    weeks: 12,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Cardio and balance', [
+        ['march', 'seated_march'],
+        ['step_touch', 'seated_jacks'],
+        ['single_leg_stand', 'heel_toe_walk'],
+        ['chest_stretch'],
+      ]),
+      ProgramSession('Strength', [
+        ['sit_to_stand'],
+        ['wall_pushup'],
+        ['band_row', 'seated_row_squeeze'],
+        ['glute_bridge'],
+        ['calf_raise'],
+      ]),
+    ],
+  ),
 ];
-
 Program? programById(String id) => programs.where((p) => p.id == id).firstOrNull;
 
 /// Which week of the program a date falls in (1-based), from its start.

@@ -82,3 +82,79 @@ NutritionTargets targetsFor(Profile p) {
         : 'Estimate only. A dietitian can give you exact targets.',
   );
 }
+
+/// Protein eaten at each meal of the day, in the order Breakfast, Lunch, Dinner, Snack.
+Map<String, double> proteinByMeal(List<FoodEntry> dayEntries) {
+  final out = <String, double>{};
+  for (final m in const ['Breakfast', 'Lunch', 'Dinner', 'Snack']) {
+    final g = dayEntries.where((e) => e.meal == m).fold<double>(0, (s, e) => s + e.proteinG);
+    if (g > 0 || m != 'Snack') out[m] = g;
+  }
+  return out;
+}
+
+/// Protein to aim for at each main meal (ISSN 2017: about 20 to 40 g, every 3 to 4 hours; older adults toward
+/// the top of that range).
+int proteinPerMealTarget(int age) => age >= 65 ? 30 : 20;
+
+/// Calories eaten since Monday and the week's budget (7 × the daily target), for adults with a calorie target.
+(int eaten, int budget) weeklyCalories(List<FoodEntry> entries, int dailyTarget, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final today = DateTime(n.year, n.month, n.day);
+  final monday = today.subtract(Duration(days: today.weekday - 1));
+  final eaten = entries.where((e) => !e.date.isBefore(monday)).fold<int>(0, (s, e) => s + e.calories);
+  return (eaten, dailyTarget * 7);
+}
+
+/// A recipe the person saved: totals per portion.
+class Recipe {
+  const Recipe({required this.name, required this.portions, required this.total});
+  final String name;
+  final int portions;
+
+  /// Whole-recipe totals.
+  final FoodEntry total;
+
+  FoodEntry portion({required String id, required DateTime date, required String meal}) => FoodEntry(
+    id: id,
+    date: date,
+    name: '$name (1 of $portions)',
+    calories: (total.calories / portions).round(),
+    proteinG: total.proteinG / portions,
+    carbsG: total.carbsG / portions,
+    fatG: total.fatG / portions,
+    fibreG: total.fibreG / portions,
+    sugarG: total.sugarG / portions,
+    meal: meal,
+  );
+
+  static Recipe fromEntries(String name, int portions, List<FoodEntry> parts) => Recipe(
+    name: name,
+    portions: portions < 1 ? 1 : portions,
+    total: FoodEntry(
+      id: 'recipe',
+      date: DateTime(2000),
+      name: name,
+      calories: parts.fold(0, (s, e) => s + e.calories),
+      proteinG: parts.fold(0, (s, e) => s + e.proteinG),
+      carbsG: parts.fold(0, (s, e) => s + e.carbsG),
+      fatG: parts.fold(0, (s, e) => s + e.fatG),
+      fibreG: parts.fold(0, (s, e) => s + e.fibreG),
+      sugarG: parts.fold(0, (s, e) => s + e.sugarG),
+    ),
+  );
+
+  Map<String, dynamic> toJson() => {'name': name, 'portions': portions, 'total': total.toJson()};
+
+  static Recipe? fromJson(Map<dynamic, dynamic> j) {
+    try {
+      return Recipe(
+        name: '${j['name']}',
+        portions: (j['portions'] as num).toInt(),
+        total: FoodEntry.fromJson(j['total'] as Map),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}

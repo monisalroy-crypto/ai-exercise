@@ -41,7 +41,11 @@ Future<bool> showGetHelp(BuildContext context, WidgetRef ref) async {
                     : 'Stop exercising straight away if you have any of these:',
               ),
               const SizedBox(height: 8),
-              for (final s in [...(child ? childWarningSigns : warningSigns), if (pregnant) ...pregnancyWarningSigns])
+              for (final s in [
+                ...(child ? childWarningSigns : warningSigns),
+                if (!child && (profile?.age ?? 18) < 18) headKnockSign,
+                if (pregnant) ...pregnancyWarningSigns,
+              ])
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(

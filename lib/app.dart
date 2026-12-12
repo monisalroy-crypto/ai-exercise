@@ -1,5 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import 'features/symptoms/symptoms_screen.dart';
+import 'features/breathe/breathe_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme.dart';
@@ -37,6 +41,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!hasProfile && state.matchedLocation != '/setup') return '/setup';
       // Workouts stay on hold until a doctor's OK is confirmed.
       final loc = state.matchedLocation;
+      // Links from shortcuts or the Quick Settings tile never skip a profile PIN.
+      if (ref.read(lockedProvider) && loc != '/') return '/';
       final exercising = loc.startsWith('/workout') || loc.startsWith('/snack') || loc.startsWith('/form-check');
       if (exercising && (ref.read(planProvider)?.blocked ?? false)) return '/';
       return null;
@@ -76,6 +82,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => ExerciseLogScreen(exerciseId: s.pathParameters['id']!),
       ),
       GoRoute(path: '/trends', builder: (_, _) => const TrendsScreen()),
+      GoRoute(path: '/symptoms', builder: (_, _) => const SymptomsScreen()),
       GoRoute(path: '/coach', builder: (_, _) => const CoachHomeScreen()),
       GoRoute(
         path: '/coach/:id',
@@ -87,8 +94,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/meal-plan', builder: (_, _) => const MealPlanScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeTourScreen()),
       GoRoute(
+        path: '/breathe',
+        builder: (_, s) => BreatheScreen(windDown: s.uri.queryParameters['wind'] == '1'),
+      ),
+      GoRoute(
         path: '/workout',
-        builder: (_, s) => WorkoutSessionScreen(starter: s.uri.queryParameters['starter'] == '1'),
+        builder: (_, s) => WorkoutSessionScreen(
+          starter: s.uri.queryParameters['starter'] == '1',
+          favourite: int.tryParse(s.uri.queryParameters['fav'] ?? ''),
+          minutes: int.tryParse(s.uri.queryParameters['min'] ?? ''),
+        ),
       ),
     ],
   );

@@ -35,7 +35,14 @@ const childWarningSigns = <String>[
   'Heart racing or thumping in a strange way',
   'Much more out of breath than friends doing the same thing',
   'Feeling dizzy, sick or very hot',
+  headKnockSign,
 ];
+
+/// Possible concussion, shown to everyone under 18 (CDC HEADS UP: no return to play the same day; a doctor decides
+/// when it's OK to play again).
+const headKnockSign =
+    'After a knock to the head: headache, dizziness, feeling sick, foggy or confused. No more sport today, and see '
+    'a doctor before playing again';
 
 /// The emergency number for a country (two-letter code). 112 works in the EU, India and on most mobiles.
 String emergencyNumberFor(String? countryCode) => switch ((countryCode ?? '').toUpperCase()) {

@@ -14,6 +14,8 @@ class CoachPlan {
     required this.created,
     required this.days,
     this.note = '',
+    this.questions = const [],
+    this.family = false,
   });
 
   final String id;
@@ -25,18 +27,39 @@ class CoachPlan {
   final Map<int, List<Prescribed>> days;
   final String note;
 
+  /// Weekly check-in questions the coach wants answered (at most [maxCheckInQuestions]).
+  final List<String> questions;
+
+  /// Made by a relative helping out (caregiver mode), not a coach or physio: the app uses family words and a
+  /// simpler weekly card.
+  final bool family;
+
+  /// What the app calls the plan's author: "coach or physio", or "family helper".
+  String get helperWord => family ? 'family helper' : 'coach or physio';
+
   bool get isEmpty => days.values.every((d) => d.isEmpty);
   int get exerciseCount => days.values.fold(0, (s, d) => s + d.length);
 
-  CoachPlan copyWith({String? clientName, String? coachName, Map<int, List<Prescribed>>? days, String? note}) =>
-      CoachPlan(
-        id: id,
-        coachName: coachName ?? this.coachName,
-        clientName: clientName ?? this.clientName,
-        created: DateTime.now(),
-        days: days ?? this.days,
-        note: note ?? this.note,
-      );
+  CoachPlan copyWith({
+    String? clientName,
+    String? coachName,
+    Map<int, List<Prescribed>>? days,
+    String? note,
+    List<String>? questions,
+    bool? family,
+  }) => CoachPlan(
+    id: id,
+    coachName: coachName ?? this.coachName,
+    clientName: clientName ?? this.clientName,
+    created: DateTime.now(),
+    days: days ?? this.days,
+    note: note ?? this.note,
+    questions: questions ?? this.questions,
+    family: family ?? this.family,
+  );
+
+  /// Days a week with exercises: the sessions the client is asked to do.
+  int get sessionsPerWeek => days.values.where((d) => d.isNotEmpty).length;
 
   Map<String, dynamic> toJson() => {
     'format': coachPlanFormat,
@@ -46,6 +69,8 @@ class CoachPlan {
     'client': clientName,
     'created': created.toIso8601String(),
     'note': note,
+    if (questions.isNotEmpty) 'questions': questions,
+    if (family) 'family': true,
     'days': {
       for (final e in days.entries)
         if (e.value.isNotEmpty) '${e.key}': [for (final x in e.value) x.toJson()],
@@ -72,9 +97,59 @@ class CoachPlan {
       created: DateTime.tryParse('${j['created']}') ?? DateTime.now(),
       days: days,
       note: _clip('${j['note'] ?? ''}', 500),
+      questions: [
+        for (final q in ((j['questions'] as List?) ?? const []).take(maxCheckInQuestions))
+          if ('$q'.trim().isNotEmpty) _clip('$q'.trim(), 200),
+      ],
+      family: j['family'] == true,
     );
   }
 }
+
+const maxCheckInQuestions = 10;
+
+/// How the client felt about one exercise, sent back to the coach.
+enum ExerciseFeedback { tooEasy, justRight, tooHard, hurt, unclear }
+
+String exerciseFeedbackLabel(ExerciseFeedback f) => switch (f) {
+  ExerciseFeedback.tooEasy => 'Too easy',
+  ExerciseFeedback.justRight => 'Just right',
+  ExerciseFeedback.tooHard => 'Too hard',
+  ExerciseFeedback.hurt => 'It hurt',
+  ExerciseFeedback.unclear => 'Not sure how',
+};
+
+/// Share of asked-for sessions done, week by week since [since] (0 to 100), or null with nothing asked.
+int? adherencePercent(CoachPlan plan, List<WorkoutLog> sessions, {required DateTime since, required DateTime now}) {
+  final perWeek = plan.sessionsPerWeek;
+  if (perWeek == 0) return null;
+  final days = now.difference(since).inDays;
+  final weeks = days < 7 ? 1 : days ~/ 7;
+  final asked = perWeek * weeks;
+  final done = sessions.where((s) => !s.date.isBefore(since) && !s.date.isAfter(now)).length;
+  return (done * 100 / asked).round().clamp(0, 100);
+}
+
+/// Things a coach should look at first in a progress report.
+List<String> coachFlags(CoachPlan plan, ProgressReport r) {
+  final since = r.sessions.isEmpty ? r.made : r.sessions.map((s) => s.date).reduce((a, b) => a.isBefore(b) ? a : b);
+  final adh = adherencePercent(
+    plan,
+    r.sessions,
+    since: plan.created.isBefore(since) ? plan.created : since,
+    now: r.made,
+  );
+  return [
+    if (r.pain.any((p) => p.$2 >= 6)) 'Pain of 6 or more out of 10 reported',
+    if (adh != null && adh < 50) 'Did $adh% of the asked-for sessions',
+    for (final e in r.feedback.entries)
+      if (e.value == ExerciseFeedback.hurt) 'Said ${_exerciseName(e.key)} hurt',
+    for (final e in r.feedback.entries)
+      if (e.value == ExerciseFeedback.unclear) 'Not sure how to do ${_exerciseName(e.key)}',
+  ];
+}
+
+String _exerciseName(String id) => exercisesById[id]?.name ?? id;
 
 const coachPlanFormat = 'ai-exercise-coach-plan';
 
@@ -176,6 +251,8 @@ class ProgressReport {
     required this.made,
     required this.sessions,
     this.pain = const [],
+    this.feedback = const {},
+    this.checkIn = const [],
   });
   final String planId;
   final String clientName;
@@ -184,6 +261,12 @@ class ProgressReport {
 
   /// (date, 0-10 score, kind) pain check-ins.
   final List<(DateTime, int, String)> pain;
+
+  /// Exercise id -> how the client felt about it.
+  final Map<String, ExerciseFeedback> feedback;
+
+  /// (question, answer) pairs from the coach's check-in questions.
+  final List<(String, String)> checkIn;
 
   Map<String, dynamic> toJson() => {
     'format': progressFormat,
@@ -208,6 +291,11 @@ class ProgressReport {
     'pain': [
       for (final p in pain) {'date': p.$1.toIso8601String(), 'score': p.$2, 'kind': p.$3},
     ],
+    if (feedback.isNotEmpty) 'feedback': {for (final e in feedback.entries) e.key: e.value.name},
+    if (checkIn.isNotEmpty)
+      'checkIn': [
+        for (final c in checkIn) {'q': c.$1, 'a': c.$2},
+      ],
   };
 
   /// A copy without the parts the person chose not to share.
@@ -220,6 +308,8 @@ class ProgressReport {
         WorkoutLog.fromJson({...s.toJson(), if (form) 'formScores': null, if (loads) 'loadsKg': null}),
     ],
     pain: pain ? const [] : this.pain,
+    feedback: feedback,
+    checkIn: checkIn,
   );
 
   factory ProgressReport.fromJson(Map<dynamic, dynamic> j) {
@@ -248,6 +338,14 @@ class ProgressReport {
         for (final p in ((j['pain'] as List?) ?? const []).whereType<Map>())
           if (DateTime.tryParse('${p['date']}') case final d?)
             (d, ((p['score'] as num?) ?? 0).toInt(), _clip('${p['kind'] ?? ''}', 40)),
+      ],
+      feedback: {
+        for (final e in ((j['feedback'] as Map?) ?? const {}).entries)
+          _clip('${e.key}', 60): ?ExerciseFeedback.values.where((f) => f.name == '${e.value}').firstOrNull,
+      },
+      checkIn: [
+        for (final c in ((j['checkIn'] as List?) ?? const []).whereType<Map>().take(maxCheckInQuestions))
+          (_clip('${c['q'] ?? ''}', 200), _clip('${c['a'] ?? ''}', 1000)),
       ],
     );
   }
@@ -305,4 +403,28 @@ WeeklyPlan applyCoachPlan(WeeklyPlan base, CoachPlan coach, Profile p, {bool pau
     gentleOnly: base.gentleOnly,
     maxLevel: base.maxLevel,
   );
+}
+
+/// Caregiver mode: a short, plain message about the past 7 days that a parent can send to the relative who set up
+/// their plan. Readable in any chat app, so the relative doesn't need to open a file. Pain shows only if [withPain].
+String weeklyCardText(ProgressReport r, {required int sessionsAsked, required DateTime now, bool withPain = true}) {
+  final from = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 6));
+  final week = r.sessions.where((s) => !s.date.isBefore(from) && !s.date.isAfter(now)).toList();
+  final minutes = week.fold<int>(0, (a, s) => a + s.minutes);
+  final pains = withPain ? r.pain.where((p) => !p.$1.isBefore(from) && !p.$1.isAfter(now)).toList() : const [];
+  final name = r.clientName.trim().isEmpty ? 'My' : '${r.clientName.trim()}\'s';
+  final lines = <String>[
+    '$name week in AI Exercise',
+    if (week.isEmpty)
+      'No workouts this week.'
+    else
+      '${week.length} workout${week.length == 1 ? '' : 's'}'
+          '${sessionsAsked > 0 ? ' of $sessionsAsked planned' : ''}, $minutes minutes in total.',
+    if (pains.isNotEmpty) 'Highest pain: ${pains.map((p) => p.$2).reduce((a, b) => a > b ? a : b)} out of 10.',
+    for (final e in r.feedback.entries)
+      if (e.value == ExerciseFeedback.hurt || e.value == ExerciseFeedback.unclear)
+        '${_exerciseName(e.key)}: ${exerciseFeedbackLabel(e.value).toLowerCase()}.',
+    for (final (q, a) in r.checkIn) '$q $a',
+  ];
+  return lines.join('\n');
 }

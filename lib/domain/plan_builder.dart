@@ -447,3 +447,30 @@ bool Function(Exercise) suitsPerson(Profile p) {
 /// Whether a ready-made program suits this person on a normal day.
 bool programFits(Profile p, Program program) =>
     PlanBuilder().build(p, program: program).notes.any((n) => n.startsWith('Program: '));
+
+/// The week's workout days as a calendar file (.ics) the person can add to Google Calendar or any calendar
+/// app. One weekly repeating event per workout day, for 8 weeks, at [hour]:[minute].
+String planToIcs(WeeklyPlan plan, {required DateTime from, int hour = 18, int minute = 0, int minutes = 30}) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  String local(DateTime d) => '${d.year}${two(d.month)}${two(d.day)}T${two(d.hour)}${two(d.minute)}00';
+  const days = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  final stamp = DateTime.now().toUtc();
+  final b = StringBuffer('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//AI Exercise//Plan//EN\r\nCALSCALE:GREGORIAN\r\n');
+  for (final d in plan.days.where((d) => d.all.isNotEmpty)) {
+    final first = from.add(Duration(days: (d.weekday - from.weekday) % 7));
+    final start = DateTime(first.year, first.month, first.day, hour, minute);
+    final end = start.add(Duration(minutes: minutes));
+    b
+      ..write('BEGIN:VEVENT\r\n')
+      ..write('UID:ai-exercise-${d.weekday}-${local(start)}@ai-exercise\r\n')
+      ..write('DTSTAMP:${local(stamp)}Z\r\n')
+      ..write('DTSTART:${local(start)}\r\n')
+      ..write('DTEND:${local(end)}\r\n')
+      ..write('RRULE:FREQ=WEEKLY;COUNT=8;BYDAY=${days[d.weekday - 1]}\r\n')
+      ..write('SUMMARY:Workout: ${d.title.replaceAll(RegExp(r'[,;\\]'), ' ')}\r\n')
+      ..write('DESCRIPTION:Open AI Exercise to start.\r\n')
+      ..write('END:VEVENT\r\n');
+  }
+  b.write('END:VCALENDAR\r\n');
+  return b.toString();
+}

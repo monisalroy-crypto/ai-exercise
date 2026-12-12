@@ -45,19 +45,7 @@ class ProgramsScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          if (finished != null)
-            Card(
-              margin: const EdgeInsets.only(top: 12),
-              child: ListTile(
-                leading: const Icon(Icons.emoji_events_outlined),
-                title: Text('You finished ${finished.title}!'),
-                subtitle: const Text('Your usual plan is back. Pick another program whenever you like.'),
-                trailing: TextButton(
-                  onPressed: () => ref.read(programChoiceProvider.notifier).stop(),
-                  child: const Text('OK'),
-                ),
-              ),
-            ),
+          if (finished != null) WhatNextCard(finished: finished),
           for (final pr in ordered)
             Card(
               margin: const EdgeInsets.only(top: 12),
@@ -101,6 +89,71 @@ class ProgramsScreen extends ConsumerWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Goal reached, what next?": finishing is a common moment to quit, so offer three ways on.
+class WhatNextCard extends ConsumerWidget {
+  const WhatNextCard({super.key, required this.finished});
+  final Program finished;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(activeProfileProvider);
+    if (p == null) return const SizedBox.shrink();
+    final n = ref.read(programChoiceProvider.notifier);
+    final fitting = [
+      for (final pr in programs)
+        if (pr.id != finished.id && programFits(p, pr)) pr,
+    ];
+    final harder = fitting.where((pr) => pr.level > finished.level).firstOrNull;
+    final different = fitting.where((pr) => pr.level <= finished.level).firstOrNull;
+    final text = Theme.of(context).textTheme;
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Row(
+              spacing: 8,
+              children: [
+                const Icon(Icons.emoji_events_outlined),
+                Expanded(child: Text('You finished ${finished.title}!', style: text.titleMedium)),
+              ],
+            ),
+            const Text('That took real effort. What would you like next?'),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonal(
+                onPressed: () => n.start(finished.id),
+                child: Text('Keep it up: do ${finished.title} again'),
+              ),
+            ),
+            if (harder != null)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(onPressed: () => n.start(harder.id), child: Text('Step up: ${harder.title}')),
+              ),
+            if (different != null)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => n.start(different.id),
+                  child: Text('Try something different: ${different.title}'),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(onPressed: () => n.stop(), child: const Text('Back to my usual plan')),
+            ),
+          ],
+        ),
       ),
     );
   }

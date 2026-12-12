@@ -1,3 +1,4 @@
+import 'package:ai_exercise/domain/exercise_library.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
 import 'package:ai_exercise/domain/progression.dart';
@@ -39,5 +40,25 @@ void main() {
     expect(upAmount, greaterThan(baseAmount));
     final gentle = PlanBuilder().build(p.copyWith(safeMode: true), progress: Progress.harder);
     expect(gentle.notes.any((n) => n.startsWith('Stepping up')), isFalse);
+  });
+
+  test('power cue is for adults without heart, bone or pregnancy conditions, on rep-based strength moves', () {
+    Profile who({int age = 40, Set<String> c = const {}}) => Profile(
+      id: 'a',
+      name: 'A',
+      age: age,
+      sex: Sex.female,
+      heightCm: 165,
+      weightKg: 65,
+      goal: Goal.generalFitness,
+      conditionIds: c,
+    );
+    expect(powerAllowedFor(who()), isTrue);
+    expect(powerAllowedFor(who(age: 16)), isFalse);
+    expect(powerAllowedFor(who(c: {'heart'})), isFalse);
+    expect(powerAllowedFor(who(c: {'osteoporosis'})), isFalse);
+    expect(powerAllowedFor(who(c: {'pregnancy'})), isFalse);
+    expect(powerSuits(exercisesById['squat']!), isTrue);
+    expect(powerSuits(exercisesById['plank']!), isFalse);
   });
 }

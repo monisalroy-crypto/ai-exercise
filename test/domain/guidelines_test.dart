@@ -24,4 +24,11 @@ void main() {
     expect(activeMinutesThisWeek(logs, now: now), 75);
     expect(strengthDaysThisWeek(logs, {'squat', 'pushup'}, now: now), 2);
   });
+
+  test('sleep target by age (AASM)', () {
+    expect(sleepTargetText(4), contains('10 to 13'));
+    expect(sleepTargetText(9), '9 to 12 hours');
+    expect(sleepTargetText(15), '8 to 10 hours');
+    expect(sleepTargetText(40), '7 hours or more');
+  });
 }

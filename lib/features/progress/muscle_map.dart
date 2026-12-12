@@ -21,6 +21,9 @@ class MuscleMapCard extends ConsumerWidget {
         if (sets[m] == 0) muscleLabel(m),
     ];
     final anything = sets.values.any((v) => v > 0);
+    final logs = ref.watch(workoutLogProvider);
+    final recovering = recoveringMuscles(logs, now);
+    final load = loadMessage(loadRatio(logs, now));
     final summary = [
       for (final m in MuscleGroup.values)
         if (sets[m]! > 0) '${muscleLabel(m)} ${sets[m]} ${sets[m] == 1 ? 'set' : 'sets'}',
@@ -59,6 +62,12 @@ class MuscleMapCard extends ConsumerWidget {
               Text('Not worked yet this week: ${missing.join(', ')}.')
             else
               const Text('Every muscle group got some work this week. Nicely balanced.'),
+            if (recovering.isNotEmpty)
+              Text(
+                'Still recovering from the last 2 days: ${recovering.map(muscleLabel).join(', ')}. '
+                'Fresh today: ${MuscleGroup.values.where((m) => !recovering.contains(m)).map(muscleLabel).join(', ')}.',
+              ),
+            if (load != null) Text(load, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
             Text('Darker means more sets. Stretches count too.', style: text.bodySmall),
           ],
         ),

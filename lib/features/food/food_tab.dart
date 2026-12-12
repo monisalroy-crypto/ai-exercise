@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
+import '../../domain/nutrition.dart';
 import '../../domain/trends.dart';
 import '../../state/providers.dart';
 import 'food_picker.dart';
@@ -55,6 +56,16 @@ class FoodTab extends ConsumerWidget {
           if (targets != null) ...[
             if (targets.calories != null)
               _Meter(label: 'Calories', value: cals.toDouble(), target: targets.calories!.toDouble(), unit: 'kcal'),
+            if (targets.calories != null && profile != null && profile.age >= 18)
+              Builder(
+                builder: (context) {
+                  final (eaten, budget) = weeklyCalories(entries, targets.calories!);
+                  return Text(
+                    'This week so far: $eaten of $budget kcal. A big day can be balanced by lighter ones.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  );
+                },
+              ),
             if (!full)
               _Meter(label: 'Protein', value: protein, target: targets.proteinG.toDouble(), unit: 'g')
             else ...[
@@ -76,6 +87,25 @@ class FoodTab extends ConsumerWidget {
                 ],
               ),
             ],
+            if (today.isNotEmpty && profile != null)
+              Builder(
+                builder: (context) {
+                  final byMeal = proteinByMeal(today);
+                  final aim = proteinPerMealTarget(profile.age);
+                  final low = [
+                    for (final e in byMeal.entries)
+                      if (e.key != 'Snack' && e.value > 0 && e.value < aim) e.key.toLowerCase(),
+                  ];
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Protein by meal: ${byMeal.entries.map((e) => '${e.key} ${e.value.round()} g').join(' · ')}'
+                      '${low.isEmpty ? '' : '. Try adding some protein to ${low.join(' and ')} (about $aim g a meal helps muscles).'}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  );
+                },
+              ),
             const SizedBox(height: 8),
             if (isToday) ...[
               Text('Water today', style: Theme.of(context).textTheme.titleMedium),
@@ -130,6 +160,7 @@ class FoodTab extends ConsumerWidget {
                 onChanged: (v) => ref.read(profilesProvider.notifier).upsert(profile.copyWith(pauseDeficit: v)),
               ),
           ],
+          const _RecipesCard(),
           const Divider(),
           if (today.isEmpty)
             const Padding(
@@ -372,6 +403,155 @@ class _Macro extends StatelessWidget {
               borderRadius: BorderRadius.circular(3),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Saved recipes: log a portion in one tap, or save today's foods as a new recipe.
+class _RecipesCard extends ConsumerStatefulWidget {
+  const _RecipesCard();
+
+  @override
+  ConsumerState<_RecipesCard> createState() => _RecipesCardState();
+}
+
+class _RecipesCardState extends ConsumerState<_RecipesCard> {
+  String get _key => 'recipes:${ref.read(activeProfileProvider)?.id}';
+
+  List<Recipe> _read() => [
+    for (final r in (ref.read(storageProvider).read<List<dynamic>>(_key) ?? const []).whereType<Map>())
+      ?Recipe.fromJson(r),
+  ];
+
+  Future<void> _write(List<Recipe> all) => ref.read(storageProvider).write(_key, [for (final r in all) r.toJson()]);
+
+  Future<void> _create(List<FoodEntry> dayFoods) async {
+    final picked = <String>{};
+    final name = TextEditingController();
+    var portions = 4.0;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: const Text('Save as a recipe'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: name,
+                  decoration: const InputDecoration(labelText: 'Recipe name'),
+                ),
+                const SizedBox(height: 8),
+                const Text('Tick the ingredients you logged for the whole pot or tray:'),
+                for (final e in dayFoods)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(e.name),
+                    subtitle: Text('${e.calories} kcal'),
+                    value: picked.contains(e.id),
+                    onChanged: (v) => set(() => v == true ? picked.add(e.id) : picked.remove(e.id)),
+                  ),
+                Text('It makes ${portions.round()} portions'),
+                Slider(
+                  value: portions,
+                  min: 1,
+                  max: 12,
+                  divisions: 11,
+                  label: '${portions.round()}',
+                  onChanged: (v) => set(() => portions = v),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    final parts = dayFoods.where((e) => picked.contains(e.id)).toList();
+    if (ok != true || parts.isEmpty || name.text.trim().isEmpty) return;
+    await _write([..._read(), Recipe.fromEntries(name.text.trim(), portions.round(), parts)]);
+    if (!mounted) return;
+    final remove = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Recipe saved'),
+        content: const Text('Remove those ingredients from today\'s log, so you only log the portion you ate?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep them')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (remove == true) {
+      for (final e in parts) {
+        await ref.read(foodProvider.notifier).remove(e.id);
+      }
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final recipes = _read();
+    final day = ref.watch(foodDayProvider);
+    final dayFoods = ref.watch(foodProvider).where((e) => sameDay(e.date, day)).toList();
+    return Card(
+      child: ExpansionTile(
+        leading: const Icon(Icons.menu_book_outlined),
+        title: const Text('My recipes'),
+        subtitle: Text(
+          recipes.isEmpty ? 'Save home cooking once, log a portion in one tap' : '${recipes.length} saved',
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+        children: [
+          for (final (i, r) in recipes.indexed)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(r.name),
+              subtitle: Text(
+                '${(r.total.calories / r.portions).round()} kcal and '
+                '${(r.total.proteinG / r.portions).round()} g protein a portion',
+              ),
+              onTap: () async {
+                final meal = await showDialog<String>(
+                  context: context,
+                  builder: (ctx) => SimpleDialog(
+                    title: Text('Log a portion of ${r.name}'),
+                    children: [
+                      for (final m in const ['Breakfast', 'Lunch', 'Dinner', 'Snack'])
+                        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, m), child: Text(m)),
+                    ],
+                  ),
+                );
+                if (meal == null) return;
+                await ref
+                    .read(foodProvider.notifier)
+                    .add(r.portion(id: uuid.v4(), date: foodTimeFor(ref.read(foodDayProvider), meal), meal: meal));
+              },
+              trailing: IconButton(
+                tooltip: 'Delete ${r.name}',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () async {
+                  await _write(_read()..removeAt(i));
+                  setState(() {});
+                },
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.add),
+              label: const Text('Save foods from this day as a recipe'),
+              onPressed: dayFoods.isEmpty ? null : () => _create(dayFoods),
+            ),
+          ),
         ],
       ),
     );

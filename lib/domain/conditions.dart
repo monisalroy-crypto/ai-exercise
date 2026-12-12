@@ -58,14 +58,18 @@ const conditions = <Condition>[
     id: 'high_bp',
     label: 'High blood pressure',
     avoid: {Trait.highIntensity, Trait.breathHoldRisk},
-    note: 'Breathe steadily; never hold your breath while straining.',
+    note:
+        'Breathe steadily; never hold your breath while straining. On a beta blocker, your heart rate stays lower: '
+        'go by how hard it feels (you can talk but not sing), not heart-rate zones.',
   ),
   Condition(
     id: 'heart',
     label: 'Heart condition',
     avoid: {Trait.highIntensity, Trait.highImpact, Trait.breathHoldRisk},
     gentleOnly: true,
-    note: 'Get your doctor\'s OK before starting and stop if you feel chest pain or dizziness.',
+    note:
+        'Get your doctor\'s OK before starting and stop if you feel chest pain or dizziness. On a beta blocker, go by '
+        'how hard it feels (you can talk but not sing), not heart-rate zones.',
   ),
   Condition(
     id: 'diabetes',
@@ -78,7 +82,18 @@ const conditions = <Condition>[
     avoid: {Trait.highIntensity},
     note: 'Keep your inhaler with you and warm up gradually.',
   ),
-  Condition(id: 'osteoporosis', label: 'Osteoporosis', avoid: {Trait.highImpact, Trait.spinalFlexion}),
+  Condition(
+    id: 'osteoporosis',
+    label: 'Osteoporosis or low bone density',
+    avoid: {Trait.highImpact, Trait.spinalFlexion},
+    note: 'Try the Bone builder program: impact and strength moves help keep bones strong.',
+  ),
+  Condition(
+    id: 'spine_fracture',
+    label: 'Spinal (vertebral) fracture',
+    avoid: {Trait.highImpact, Trait.boneImpact, Trait.spinalFlexion},
+    note: 'Brisk walking instead of impact moves, and no bending forward under load.',
+  ),
   Condition(
     id: 'arthritis',
     label: 'Arthritis',
