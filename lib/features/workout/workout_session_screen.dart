@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/voice.dart';
 import '../../domain/exercise_library.dart';
 import '../../domain/gym.dart';
+import '../../domain/questionnaires.dart' show oneSideAtATime;
 import '../../domain/plan_builder.dart' show suitsPerson;
 import '../../domain/voice_commands.dart';
 import '../../core/health_service.dart';
@@ -74,6 +75,10 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   double? _weightKg;
   String? _weightFor;
   final _rir = <String, List<int>>{};
+  final _sides = <String, Map<String, List<int>>>{};
+
+  /// Reps for the left side in the current set, when logging sides apart (the reps row holds the right side).
+  int? _leftNow;
   final _extra = <String, List<Map<String, dynamic>>>{};
   DateTime? _pausedAt;
   Duration _pausedTotal = Duration.zero;
@@ -211,6 +216,12 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
           for (final e in ((saved['setReps'] as Map?) ?? const {}).entries) {
             _setReps[e.key as String] = [for (final v in e.value as List) (v as num).toInt()];
           }
+          for (final e in ((saved['sideReps'] as Map?) ?? const {}).entries) {
+            _sides[e.key as String] = {
+              for (final s in (e.value as Map).entries)
+                '${s.key}': [for (final v in s.value as List) (v as num).toInt()],
+            };
+          }
           for (final e in ((saved['setRir'] as Map?) ?? const {}).entries) {
             _rir[e.key as String] = [for (final v in e.value as List) (v as num).toInt()];
           }
@@ -272,6 +283,12 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     'skipped': [..._skipped],
     'setRir': {
       for (final e in _rir.entries) e.key: [...e.value],
+    },
+    'sideReps': {
+      for (final e in _sides.entries)
+        e.key: {
+          for (final s in e.value.entries) s.key: [...s.value],
+        },
     },
     'extraSets': {
       for (final e in _extra.entries) e.key: [...e.value],
@@ -532,6 +549,20 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     return ref.read(gymPrefsProvider).rest[e.id] ?? mine ?? defaultRestSeconds(e);
   }
 
+  /// Left and right logged apart for this exercise (remembered per exercise).
+  bool _sidesOn(Exercise e) =>
+      oneSideAtATime(e) &&
+      (ref.read(storageProvider).read<List<dynamic>>('sides:${ref.read(activeProfileProvider)?.id}') ?? const [])
+          .contains(e.id);
+
+  Future<void> _setSidesOn(Exercise e, bool on) async {
+    final key = 'sides:${ref.read(activeProfileProvider)?.id}';
+    final now = {...?ref.read(storageProvider).read<List<dynamic>>(key)?.map((x) => '$x')};
+    on ? now.add(e.id) : now.remove(e.id);
+    await ref.read(storageProvider).write(key, now.toList());
+    setState(() => _leftNow = null);
+  }
+
   bool get _showRir =>
       _gymTools &&
       _current.exercise.category == ExerciseCategory.strength &&
@@ -579,7 +610,16 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       return;
     }
     if (_weighted && _weightNow != null) (_loads[id] ??= []).add(_weightKg!);
-    if (_reps != null) (_setReps[id] ??= []).add(_repsNow!);
+    if (_reps != null && _sidesOn(e)) {
+      final l = _leftNow ?? _repsNow!;
+      final m = _sides[id] ??= {'left': [], 'right': []};
+      m['left']!.add(l);
+      m['right']!.add(_repsNow!);
+      (_setReps[id] ??= []).add(l < _repsNow! ? l : _repsNow!);
+      _leftNow = null;
+    } else if (_reps != null) {
+      (_setReps[id] ??= []).add(_repsNow!);
+    }
     if (_showRir) (_rir[id] ??= []).add(_rirNow ?? rirUnknown);
     _rirNow = null;
     if (_wantDrop && _set >= _sets && _weighted && _weightKg != null) {
@@ -779,6 +819,10 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     },
     extraSets: {
       for (final e in _extra.entries)
+        if (_done.contains(e.key)) e.key: e.value,
+    },
+    sideReps: {
+      for (final e in _sides.entries)
         if (_done.contains(e.key)) e.key: e.value,
     },
   );
@@ -989,7 +1033,25 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                                 : ''}',
                             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                           ),
-                        if (_reps != null) _RepsRow(reps: _reps!, onChanged: (r) => setState(() => _repsNow = r)),
+                        if (_reps != null && oneSideAtATime(e) && _extraKind == null)
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Log left and right separately'),
+                            value: _sidesOn(e),
+                            onChanged: (v) => _setSidesOn(e, v),
+                          ),
+                        if (_reps != null && _sidesOn(e) && _extraKind == null)
+                          _RepsRow(
+                            label: 'Left side',
+                            reps: _leftNow ?? _reps!,
+                            onChanged: (r) => setState(() => _leftNow = r),
+                          ),
+                        if (_reps != null)
+                          _RepsRow(
+                            label: _sidesOn(e) && _extraKind == null ? 'Right side' : 'Reps this set',
+                            reps: _reps!,
+                            onChanged: (r) => setState(() => _repsNow = r),
+                          ),
                         if (_setReps[e.id]?.isNotEmpty ?? false)
                           Text(
                             'Done: ${[for (var i = 0; i < _setReps[e.id]!.length; i++) '${_setReps[e.id]![i]}${(_loads[e.id]?.length ?? 0) > i ? ' × ${formatWeight(_loads[e.id]![i], lb: ref.watch(settingsProvider).useLb)}' : ''}'].join(', ')}',
@@ -1258,7 +1320,8 @@ class _WeightRow extends StatelessWidget {
 
 /// Reps done in this set, with - and + buttons.
 class _RepsRow extends StatelessWidget {
-  const _RepsRow({required this.reps, required this.onChanged});
+  const _RepsRow({required this.reps, required this.onChanged, this.label = 'Reps this set'});
+  final String label;
   final int reps;
   final ValueChanged<int> onChanged;
 
@@ -1267,7 +1330,7 @@ class _RepsRow extends StatelessWidget {
     padding: const EdgeInsets.only(top: 8),
     child: Row(
       children: [
-        Text('Reps this set', style: Theme.of(context).textTheme.titleMedium),
+        Text(label, style: Theme.of(context).textTheme.titleMedium),
         const Spacer(),
         IconButton.outlined(
           tooltip: 'Fewer reps',

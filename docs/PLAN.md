@@ -390,6 +390,20 @@ matter if the app is published.
   within 500 kcal of the formula, never under the floor, and never lower while losing over 1% of body weight a week.
 - Not tested on a phone yet: label reading and voice logging.
 
+**Phase 4, rehab (done):** Physio mode.
+- Left and right: knee bend, knee straightening, shoulder lift, single-leg stand and grip can be saved for the left
+  or right side; physio mode shows "left 95, right 125 degrees: the left side is 24% behind" (under 10% counts as
+  about the same). Exercises done one side at a time (single-leg, one-arm, lunges, step-ups, clamshells, physio
+  moves) offer "Log left and right separately" in the workout, remembered per exercise; history shows each side.
+- Back questionnaire: Roland-Morris Disability Questionnaire, 24 sentences, public domain (no permission or fee),
+  score 0 to 24 with "a change people notice" at 3 points or 30%; saved as a measurement, so it goes in the
+  doctor or physio PDF.
+- Knee and hip: KOOS, HOOS (and their short forms) need permission from Mapi Research Trust with fees for
+  non-academic use, and the Oxford scores need a licence, so they are NOT included. Instead: "rate it as a
+  percentage of normal" (Single Assessment Numeric Evaluation) for any joint, left and right; the existing
+  activity ratings (Patient-Specific Functional Scale); and the OARSI tests as measurements: 30-second chair
+  stand, 40 m fast walk, stair climb.
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.
