@@ -109,16 +109,69 @@ class Storage {
     }
   }
 
+  /// Encrypts photos that versions before photo encryption saved as plain files, and points the saved data at
+  /// the encrypted copies. A plain file is deleted only after its encrypted copy is written and the data updated.
+  /// Returns how many photos were moved. A photo that can't be moved is left as it was and tried next time.
+  Future<int> encryptOldPhotos() async {
+    final plain = RegExp(r'\.(jpe?g|png)$', caseSensitive: false);
+    var count = 0;
+    for (final key in _box.keys.toList()) {
+      final value = _box.get(key);
+      final found = <String>{};
+      void collect(Object? v) {
+        if (v is String && plain.hasMatch(v) && File(v).existsSync()) {
+          found.add(v);
+        } else if (v is Map) {
+          v.values.forEach(collect);
+        } else if (v is List) {
+          v.forEach(collect);
+        }
+      }
+
+      collect(value);
+      if (found.isEmpty) continue;
+      final moved = <String, String>{};
+      for (final old in found) {
+        try {
+          moved[old] = await savePhotoBytes(await File(old).readAsBytes(), old.replaceAll(plain, ''));
+        } catch (_) {}
+      }
+      if (moved.isEmpty) continue;
+      Object? swap(Object? v) => switch (v) {
+        String() => moved[v] ?? v,
+        Map() => {for (final e in v.entries) e.key: swap(e.value)},
+        List() => [for (final x in v) swap(x)],
+        _ => v,
+      };
+      await _box.put(key, swap(value));
+      await _box.flush();
+      for (final old in moved.keys) {
+        try {
+          await File(old).delete();
+        } catch (_) {}
+      }
+      count += moved.length;
+    }
+    return count;
+  }
+
   /// Every saved value, for an encrypted backup.
   Map<String, dynamic> exportAll() => {for (final k in _box.keys) k.toString(): _box.get(k)};
 
   /// Replaces everything with a restored backup. Refuses (changing nothing) a backup made by a newer
-  /// version of the app, whose data this version may not understand.
+  /// version of the app, whose data this version may not understand, or one with no data in it.
+  ///
+  /// The backup is written first and only then are left-over keys removed, so if the phone dies part-way the
+  /// worst case is some extra old entries next to the restored ones: nothing is ever wiped before the new
+  /// data is safely written.
   Future<void> importAll(Map<String, dynamic> data) async {
     final v = data[dataVersionKey];
     if (v is int && v > dataVersion) throw const StorageProblem(StorageProblemKind.newerData);
-    await _box.clear();
+    if (data.isEmpty) throw const StorageProblem(StorageProblemKind.emptyBackup);
     await _box.putAll(data);
+    await _box.flush();
+    final stale = _box.keys.where((k) => !data.containsKey(k.toString())).toList();
+    await _box.deleteAll(stale);
   }
 
   Iterable<String> get keys => _box.keys.map((k) => k.toString());
@@ -134,7 +187,7 @@ class Storage {
 const dataVersion = 1;
 const dataVersionKey = '_dataVersion';
 
-enum StorageProblemKind { keyUnavailable, unreadable, newerData }
+enum StorageProblemKind { keyUnavailable, unreadable, newerData, emptyBackup }
 
 class StorageProblem implements Exception {
   const StorageProblem(this.kind);
@@ -147,6 +200,7 @@ class StorageProblem implements Exception {
     StorageProblemKind.unreadable =>
       'Your saved data couldn\'t be opened. Nothing has been deleted. You can try again, or start fresh: '
           'the old data file is kept on the phone, not deleted.',
+    StorageProblemKind.emptyBackup => 'This backup has no data in it. Nothing has been changed.',
     StorageProblemKind.newerData =>
       'This data was saved by a newer version of AI Exercise. Nothing has been changed. '
           'Install the latest version to open it.',

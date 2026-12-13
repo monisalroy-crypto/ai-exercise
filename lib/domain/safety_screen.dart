@@ -38,12 +38,28 @@ const safetyQuestions = <SafetyQuestion>[
   ),
 ];
 
+/// Every health question answered "no". For tests and for showing what a complete set looks like.
+const healthCheckAllNo = <String, bool>{
+  'heart': false,
+  'chest_pain': false,
+  'dizziness': false,
+  'chronic': false,
+  'medication': false,
+  'joint': false,
+  'supervised': false,
+};
+
+/// Questions the person hasn't answered yet.
+List<SafetyQuestion> unansweredSafety(Map<String, bool> answers) =>
+    safetyQuestions.where((q) => answers[q.id] == null).toList();
+
 class SafetyResult {
   const SafetyResult({
     required this.anyYes,
     required this.gentleOnly,
     required this.message,
     this.clearanceNeeded = false,
+    this.unanswered = 0,
   });
   final bool anyYes;
   final bool gentleOnly;
@@ -51,10 +67,36 @@ class SafetyResult {
 
   /// Workouts are held until the person confirms a doctor's OK.
   final bool clearanceNeeded;
+
+  /// How many questions have no answer. A missing answer is never read as "no": the plan stays gentle until
+  /// every question is answered.
+  final int unanswered;
+
+  /// Show [message] above the plan.
+  bool get worthShowing => anyYes || unanswered > 0;
 }
+
+const unansweredMessage =
+    'Please answer every question in the health check (Settings > Edit profile). Until then, your plan only has '
+    'gentle movement.';
 
 SafetyResult evaluateSafety(Map<String, bool> answers) {
   final yes = safetyQuestions.where((q) => answers[q.id] == true).toList();
+  final unanswered = unansweredSafety(answers).length;
+  if (yes.any((q) => q.blocking)) {
+    return SafetyResult(
+      anyYes: true,
+      gentleOnly: true,
+      clearanceNeeded: true,
+      unanswered: unanswered,
+      message:
+          'Please see your doctor before you start exercising. The app will hold workouts until you tell it '
+          'a doctor has said you can exercise. Then it starts gently.',
+    );
+  }
+  if (unanswered > 0) {
+    return SafetyResult(anyYes: yes.isNotEmpty, gentleOnly: true, unanswered: unanswered, message: unansweredMessage);
+  }
   if (yes.isEmpty) {
     return const SafetyResult(
       anyYes: false,
@@ -63,16 +105,6 @@ SafetyResult evaluateSafety(Map<String, bool> answers) {
     );
   }
   final serious = yes.any((q) => q.serious);
-  if (yes.any((q) => q.blocking)) {
-    return const SafetyResult(
-      anyYes: true,
-      gentleOnly: true,
-      clearanceNeeded: true,
-      message:
-          'Please see your doctor before you start exercising. The app will hold workouts until you tell it '
-          'a doctor has said you can exercise. Then it starts gently.',
-    );
-  }
   return SafetyResult(
     anyYes: true,
     gentleOnly: serious,

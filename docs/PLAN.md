@@ -309,6 +309,28 @@ today); hot-weather drinking reminder (needs weather data); creatine dose number
   works) and a cool-down of stretches for those muscles. Rest and physio days get whole-body stretches.
 - Not yet: real videos for these moves (expert videos later), a demo for open book.
 
+### Fixed 12 December 2026: two outside audits checked against the code
+
+Checked list: project files research/audit-check-2026-12-12.md. Fixed:
+- Coach and physio plans now go through safety checks (lib/domain/plan_builder.dart `suitsPrescribed`): minimum
+  age, equipment, seated-only, children's limits, gentle days, and the limits of "strict" conditions (heart, blood
+  pressure, bones, pregnancy, asthma, balance, surgery, after birth, blood thinners). Pain-area limits are left to
+  the professional. Left-out moves are named in the plan notes and in the import preview.
+- Every health question needs a yes or no; a missing answer keeps the plan gentle (existing profiles included).
+- Restore writes the backup before removing old entries; empty backups are refused; backup password-check
+  setting must be 100,000 to 2,000,000.
+- A workout is saved before its resume copy is deleted, even if the screen closes during the effort question.
+- Camera: losing sight of the person resets the half-done rep.
+- New stop-and-get-help items: back-pain emergency signs (stop list and sharp-pain advice), surgery warning signs.
+- New conditions: operation or broken bone in 6 months, had a baby in 6 months (tummy gap check), blood thinner,
+  insulin or low-sugar tablets.
+- A blood pressure reading of 180 over 110 or more in the last 2 days makes the day gentle until a lower reading.
+- Food photo screens say never to use estimates for insulin doses or allergies, and to add oil, ghee and sauces.
+- Old plain progress photos are encrypted once on start-up.
+Still open from the audits: screenshot blocking, two-people-in-frame warning, voice cue music ducking (test on a
+phone first), and the feature list in the audit-check file. iPhone, app-store and child-privacy-law items only
+matter if the app is published.
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.

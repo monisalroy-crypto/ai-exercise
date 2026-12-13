@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:ai_exercise/app.dart';
 import 'package:ai_exercise/core/storage.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Health check'), findsOneWidget);
+    // Skipping the questions is not allowed: every one needs a yes or no.
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Health check'), findsOneWidget);
+    expect(find.textContaining('Please answer'), findsOneWidget);
+    for (final q in safetyQuestions) {
+      final no = find.descendant(of: find.byKey(ValueKey('safety_${q.id}')), matching: find.text('No'));
+      await tester.ensureVisible(no);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 

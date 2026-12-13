@@ -3,6 +3,7 @@ import 'package:ai_exercise/domain/exercise_library.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/muscles.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/features/library/library_screen.dart';
 import 'package:ai_exercise/features/progress/muscle_map.dart';
 import 'package:ai_exercise/state/providers.dart';
@@ -12,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 Profile person({int age = 40, Set<String> conditions = const {}, Set<Equipment> gear = const {Equipment.none}}) =>
     Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'p',
       name: 'Sam',
       age: age,
@@ -125,6 +127,7 @@ void main() {
       person(age: 9),
       person(age: 75),
       Profile(
+        safetyAnswers: healthCheckAllNo,
         id: 's',
         name: 'Chair',
         age: 70,

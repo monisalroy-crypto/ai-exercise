@@ -4,6 +4,7 @@ import 'package:ai_exercise/domain/guidelines.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
 import 'package:ai_exercise/domain/programs.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -31,6 +32,7 @@ void main() {
 
   test('a spinal fracture rules out bone impact moves; osteoporosis allows heel drops', () {
     Profile p(Set<String> c) => Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'g',
       name: 'G',
       age: 70,

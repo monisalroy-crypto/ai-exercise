@@ -5,12 +5,16 @@ import 'package:ai_exercise/domain/coach.dart';
 import 'package:ai_exercise/domain/exercise_library.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/features/coach/coach_screen.dart' show inactiveClients;
 import 'package:ai_exercise/features/coach/my_coach_screen.dart';
 import 'package:ai_exercise/state/providers.dart' show CoachClient;
 import 'package:flutter_test/flutter_test.dart';
 
-Profile person({Set<String> paused = const {}}) => Profile(
+Profile person({Set<String> paused = const {}, Set<String> conditions = const {}, bool seated = false}) => Profile(
+  conditionIds: conditions,
+  seatedOnly: seated,
+  safetyAnswers: healthCheckAllNo,
   id: 'p',
   name: 'Asha',
   age: 35,
@@ -97,6 +101,25 @@ void main() {
     final paused = applyCoachPlan(base, plan(), person(), pauseForPain: true);
     expect(paused.forWeekday(1).title, base.forWeekday(1).title);
     expect(paused.notes.first, contains('paused'));
+  });
+
+  test('coach moves still go through the safety checks', () {
+    // Pregnancy: no lying on the back or front, so plank is left out and named; squat stays.
+    final pregnant = person(conditions: {'pregnancy'});
+    final p = applyCoachPlan(PlanBuilder().build(pregnant), plan(), pregnant);
+    expect(p.forWeekday(1).main.map((x) => x.exercise.id), ['squat']);
+    expect(p.notes.any((n) => n.startsWith('Left out of the plan from Coach Ravi') && n.contains('Plank')), isTrue);
+
+    // Seated only: standing squat is left out.
+    final seated = person(seated: true);
+    final s = applyCoachPlan(PlanBuilder().build(seated), plan(), seated);
+    expect(s.forWeekday(1).main.map((x) => x.exercise.id), isNot(contains('squat')));
+
+    // Pain in an area is the coach's call: knee pain doesn't remove the squat they chose.
+    final knee = person(conditions: {'knee_pain'});
+    final k = applyCoachPlan(PlanBuilder().build(knee), plan(), knee);
+    expect(k.forWeekday(1).main.map((x) => x.exercise.id), contains('squat'));
+    expect(k.notes.any((n) => n.startsWith('Left out')), isFalse);
   });
 
   test('progress report: only sessions since the plan, set by set, and back again', () {

@@ -2,6 +2,7 @@ import 'package:ai_exercise/domain/exercise_library.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
 import 'package:ai_exercise/domain/programs.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Profile person({
@@ -10,6 +11,7 @@ Profile person({
   bool seated = false,
   Goal goal = Goal.buildStrength,
 }) => Profile(
+  safetyAnswers: healthCheckAllNo,
   id: 'p',
   name: 'Sam',
   age: age,

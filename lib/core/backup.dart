@@ -11,11 +11,15 @@ import 'storage.dart';
 /// anywhere (Drive, Downloads, a computer) because it can't be read without
 /// the password. Nothing is uploaded by the app itself.
 class Backup {
-  Backup({this.iterations = 210000});
+  Backup({this.iterations = 210000, this.minIterations = 100000});
 
   /// PBKDF2-HMAC-SHA256 rounds (OWASP's 2023 suggestion is 600,000 for
   /// SHA-256; this is lower so older phones finish in a few seconds).
   final int iterations;
+
+  /// Range of password-check settings a backup file may ask for. Backups made by the app use 210,000.
+  final int minIterations;
+  static const maxIterations = 2000000;
 
   static const _format = 'ai-exercise-backup';
   final _cipher = AesGcm.with256bits();
@@ -85,11 +89,17 @@ class Backup {
       throw const BackupError('This file isn\'t an AI Exercise backup.');
     }
     if (outer['format'] != _format) throw const BackupError('This file isn\'t an AI Exercise backup.');
+    // The file says how slow its password check is. A damaged or tampered file could ask for a weak setting or
+    // one so slow the app freezes, so only sensible values are accepted.
+    final iterations = outer['iterations'];
+    if (iterations is! int || iterations < minIterations || iterations > maxIterations) {
+      throw const BackupError('This backup file is damaged.');
+    }
     final List<int> plain;
     try {
       final key = await Pbkdf2(
         macAlgorithm: Hmac.sha256(),
-        iterations: outer['iterations'] as int,
+        iterations: iterations,
         bits: 256,
       ).deriveKeyFromPassword(password: password, nonce: base64Decode(outer['salt'] as String));
       plain = await _cipher.decrypt(

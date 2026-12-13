@@ -336,11 +336,18 @@ List<Widget> _planDays(CoachPlan plan) => [
 Future<bool?> previewPlan(BuildContext context, WidgetRef ref, CoachPlan plan) {
   final p = ref.read(activeProfileProvider);
   final suits = p == null ? (Exercise _) => true : suitsPerson(p);
-  final flagged = {
+  final prescribedOk = p == null ? (Exercise _) => true : suitsPrescribed(p);
+  final all = {
     for (final list in plan.days.values)
-      for (final x in list)
-        if (exercisesById[x.exerciseId] case final e? when !suits(e) || (p?.pausedExercises.contains(e.id) ?? false))
-          e.name,
+      for (final x in list) ?exercisesById[x.exerciseId],
+  };
+  final leftOut = {
+    for (final e in all)
+      if (!prescribedOk(e)) e.name,
+  };
+  final flagged = {
+    for (final e in all)
+      if (prescribedOk(e) && !suits(e)) e.name,
   };
   final who = plan.coachName.isEmpty ? 'your coach' : plan.coachName;
   return showDialog<bool>(
@@ -355,11 +362,16 @@ Future<bool?> previewPlan(BuildContext context, WidgetRef ref, CoachPlan plan) {
           children: [
             if (plan.clientName.isNotEmpty) Text('For ${plan.clientName}'),
             ..._planDays(plan),
+            if (leftOut.isNotEmpty)
+              Text(
+                'Left out for safety: ${leftOut.join(', ')}. These don\'t suit your health answers, age, '
+                'equipment or settings, or you paused them after pain. Ask $who for a different move.',
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+              ),
             if (flagged.isNotEmpty)
               Text(
-                'Check with $who: the app would normally avoid ${flagged.join(', ')} for you, because of your '
-                'age, conditions, equipment or a pause after pain. Moves you paused for pain are left out.',
-                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                'Check with $who: the app would normally avoid ${flagged.join(', ')} for you, because of '
+                'pain in that area or the difficulty level. They are kept because $who chose them.',
               ),
             const Text('These days replace the app\'s plan. Warm-ups, cool-downs and safety checks stay.'),
           ],

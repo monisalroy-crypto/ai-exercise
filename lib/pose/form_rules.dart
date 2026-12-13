@@ -142,6 +142,12 @@ abstract class FormRule {
     final j = bestSide(s);
     final missing = requiredJoints(j).any((x) => (s[x]?.likelihood ?? 0) < 0.5);
     if (missing) {
+      // Tracking was lost part-way: forget the half-done rep, so stepping back into view can't finish a rep the
+      // camera didn't see. Counted reps and the score stay.
+      _down = false;
+      _repFault = null;
+      _minThisRep = double.infinity;
+      _smoothed = double.nan;
       return FormFeedback(reps: reps, cue: 'Step back so your whole body is in view', score: score, inFrame: false);
     }
 

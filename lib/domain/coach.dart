@@ -3,6 +3,7 @@ import 'dart:io' show gzip;
 
 import 'exercise_library.dart';
 import 'models.dart';
+import 'plan_builder.dart';
 
 /// A weekly plan a coach or physio writes for one client. Shared as a QR code, a file or a text code:
 /// no accounts and no server.
@@ -361,7 +362,8 @@ ProgressReport? reportFromText(String text) {
 }
 
 /// The client's week with the coach's exercises on the coach's days. Other days, warm-ups, cool-downs and the
-/// app's safety rules stay. Exercises the person has paused because of pain are left out.
+/// app's safety rules stay. Exercises the person has paused because of pain, and any that fail the safety checks
+/// for prescribed moves ([suitsPrescribed]), are left out; the notes name the second kind.
 WeeklyPlan applyCoachPlan(WeeklyPlan base, CoachPlan coach, Profile p, {bool pauseForPain = false}) {
   final who = coach.coachName.isEmpty ? 'your coach' : coach.coachName;
   if (base.blocked || p.safeMode) return base;
@@ -373,6 +375,12 @@ WeeklyPlan applyCoachPlan(WeeklyPlan base, CoachPlan coach, Profile p, {bool pau
       maxLevel: base.maxLevel,
     );
   }
+  final ok = suitsPrescribed(p, gentle: base.gentleOnly);
+  final leftOut = <Exercise>[
+    for (final list in coach.days.values)
+      for (final x in list)
+        if (exercisesById[x.exerciseId] case final e? when !p.pausedExercises.contains(e.id) && !ok(e)) e,
+  ];
   final days = [
     for (final d in base.days)
       if (coach.days[d.weekday] case final list? when list.isNotEmpty)
@@ -383,7 +391,7 @@ WeeklyPlan applyCoachPlan(WeeklyPlan base, CoachPlan coach, Profile p, {bool pau
           warmUp: d.warmUp,
           main: [
             for (final x in list)
-              if (exercisesById[x.exerciseId] case final e? when !p.pausedExercises.contains(e.id))
+              if (exercisesById[x.exerciseId] case final e? when ok(e))
                 PlannedExercise(e, sets: x.sets, reps: x.reps, seconds: x.seconds),
           ],
           physio: d.physio,
@@ -397,6 +405,7 @@ WeeklyPlan applyCoachPlan(WeeklyPlan base, CoachPlan coach, Profile p, {bool pau
     notes: [
       'Days marked "From $who" follow the plan they sent. '
           'Stop if anything causes sharp pain and tell them.',
+      ?leftOutNote(leftOut, who),
       if (coach.note.isNotEmpty) 'Note from $who: ${coach.note}',
       ...base.notes,
     ],

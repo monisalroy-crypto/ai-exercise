@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:ai_exercise/core/storage.dart';
 import 'package:ai_exercise/domain/models.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/features/family/family_screen.dart';
 import 'package:ai_exercise/state/providers.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +25,7 @@ void main() {
     });
     final storage = (await tester.runAsync(Storage.memory))!;
     final p = Profile(
+      safetyAnswers: healthCheckAllNo,
       id: 'a',
       name: 'Sam',
       age: 40,

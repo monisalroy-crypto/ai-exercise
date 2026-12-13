@@ -1,6 +1,7 @@
 import 'package:ai_exercise/domain/exercise_library.dart';
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/domain/stretching.dart';
 import 'package:ai_exercise/features/library/exercise_demo.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ Profile person({
   bool seated = false,
   Set<String> conditions = const {},
 }) => Profile(
+  safetyAnswers: healthCheckAllNo,
   id: 'p',
   name: 'Sam',
   age: age,

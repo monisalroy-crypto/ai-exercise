@@ -120,7 +120,8 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
   final easier = recentPainNeedsEasier(ref.watch(painProvider)) || rebuilding;
   final coach = ref.watch(coachPlanProvider);
   var readiness = ref.watch(readinessProvider);
-  if (resting) {
+  final bpHigh = bloodPressureTooHigh(ref.watch(measurementsProvider), now);
+  if (resting || bpHigh) {
     readiness = Readiness.recovery;
   } else if (pacing.on && readiness == Readiness.ready) {
     readiness = Readiness.easier;
@@ -138,6 +139,7 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
     programWeek: ref.watch(activeProgramProvider)?.$2 ?? 1,
   );
   final extra = [
+    if (bpHigh) bloodPressurePauseNote,
     if (ref.watch(illnessProvider) case final r? when illness != IllnessStage.none) illnessMessage(r, now),
     if (pacing.on)
       crashed

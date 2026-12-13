@@ -1,11 +1,13 @@
 import 'package:ai_exercise/domain/models.dart';
 import 'package:ai_exercise/domain/plan_builder.dart';
 import 'package:ai_exercise/domain/report.dart';
+import 'package:ai_exercise/domain/safety_screen.dart';
 import 'package:ai_exercise/features/progress/pdf_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final base = Profile(
+    safetyAnswers: healthCheckAllNo,
     id: 'p',
     name: 'T',
     age: 50,
@@ -34,6 +36,13 @@ void main() {
 
     final paused = PlanBuilder().build(base.copyWith(physioProgramme: programme, pausedExercises: {'clamshell'}));
     expect(paused.days.first.physio.map((x) => x.exercise.id), ['wall_sit']);
+
+    // Seated only: the standing wall sit is left out and named; knee pain alone wouldn't remove it.
+    final seated = PlanBuilder().build(base.copyWith(physioProgramme: programme, seatedOnly: true));
+    expect(seated.days.first.physio.map((x) => x.exercise.id), isNot(contains('wall_sit')));
+    expect(seated.notes.any((n) => n.startsWith('Left out of the plan from your physio')), isTrue);
+    final knee = PlanBuilder().build(base.copyWith(physioProgramme: programme, conditionIds: {'knee_pain'}));
+    expect(knee.days.first.physio.map((x) => x.exercise.id), ['clamshell', 'wall_sit']);
   });
 
   test('programme and rehab goal survive saving', () {

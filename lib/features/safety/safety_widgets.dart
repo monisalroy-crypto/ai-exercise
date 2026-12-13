@@ -45,6 +45,7 @@ Future<bool> showGetHelp(BuildContext context, WidgetRef ref) async {
                 ...(child ? childWarningSigns : warningSigns),
                 if (!child && (profile?.age ?? 18) < 18) headKnockSign,
                 if (pregnant) ...pregnancyWarningSigns,
+                if (profile?.conditionIds.contains('recent_surgery') ?? false) ...surgeryWarningSigns,
               ])
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),

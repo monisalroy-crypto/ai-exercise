@@ -47,6 +47,17 @@ void main() {
     expect(r.score, 100);
   });
 
+  test('losing sight of the person mid-rep never finishes that rep', () {
+    final r = SquatRule();
+    feed(r, [squatPose(175), squatPose(85)]); // down
+    final out = r.update(<Joint, Point>{});
+    expect(out.inFrame, isFalse);
+    feed(r, [squatPose(175)]); // back in view standing
+    expect(r.reps, 0);
+    feed(r, [squatPose(85), squatPose(175)]); // a real rep still counts
+    expect(r.reps, 1);
+  });
+
   test('no score until a rep is checked', () {
     expect(SquatRule().score, isNull);
     expect(PlankRule().score, isNull);
