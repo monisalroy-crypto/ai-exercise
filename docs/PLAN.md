@@ -404,6 +404,24 @@ matter if the app is published.
   activity ratings (Patient-Specific Functional Scale); and the OARSI tests as measurements: 30-second chair
   stand, 40 m fast walk, stair climb.
 
+**Phase 5, camera (done):** Form check screen.
+- Setup guide: before counting, a checklist of body in view (names the missing parts), distance (fills 35 to 92%
+  of the picture, not cut off at the edges), light (camera sure of the joints) and side-on or facing, as the move
+  needs. Counting starts once all are right for 1.5 seconds; "Skip" and "Check my setup again" are there.
+- Personal range ("Find my range"): the person moves slowly through their comfortable range 3 times; the 5th to
+  95th percentile of the measured angle is saved per person and move. Reps then count to their range, but only
+  where they can't reach the standard one (it never asks for more). "Your range: 72° of movement (first time 50°
+  on 1 Dec)" shows progress. "Use the standard range" clears it.
+- Tempo ("Rep speed"): off, steady (2 s a rep, default) or slow (4 s). Times each rep from leaving the top to
+  getting back; says "slow down" when quicker; shows the last rep's time. Jumping jacks, marching, high knees and
+  leg swings are never timed. Does not lower the form score.
+- Automatic recognition (Today > "Just move, it guesses"): watches about 4 seconds of joint angles and body angle
+  and recognises squat, lunge, push-up, glute bridge, arm curl, shoulder press, side arm raise and jumping jacks.
+  It asks "Looks like: Squat. Yes, count it?" and uses the person's own safe version (from their plan first);
+  a move that isn't safe for them is named but not counted. Rule-based, not a trained model, so only these
+  8 clearly different moves.
+- Not tested on a phone yet: all four (tests use made-up skeletons).
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.

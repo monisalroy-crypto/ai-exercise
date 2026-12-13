@@ -94,6 +94,7 @@ class FormFeedback {
     this.holdSeconds = 0,
     this.inFrame = true,
     this.repJustCompleted = false,
+    this.repSeconds,
   });
 
   final int reps;
@@ -106,7 +107,65 @@ class FormFeedback {
   final double holdSeconds;
   final bool inFrame;
   final bool repJustCompleted;
+
+  /// How long the rep that just finished took, in seconds.
+  final double? repSeconds;
 }
+
+/// A person's own comfortable range for one rule's measured angle, found by moving slowly through it a few times.
+/// Used so reps count for people who can't (yet) reach the standard depth, and to show range improving over time.
+class RangeCalibration {
+  const RangeCalibration({required this.low, required this.high, required this.date});
+  final double low;
+  final double high;
+  final DateTime date;
+
+  double get span => high - low;
+
+  Map<String, dynamic> toJson() => {'low': low, 'high': high, 'date': date.toIso8601String()};
+  static RangeCalibration? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final low = (j['low'] as num?)?.toDouble(), high = (j['high'] as num?)?.toDouble();
+    final date = DateTime.tryParse('${j['date']}');
+    if (low == null || high == null || date == null || high - low < minCalibrationSpan) return null;
+    return RangeCalibration(low: low, high: high, date: date);
+  }
+}
+
+/// Smallest range (degrees) we accept as a real calibration. Less than this is probably the person standing still.
+const minCalibrationSpan = 20.0;
+
+/// The rep thresholds to use, given the rule's standard ones and an optional personal range. The personal range only
+/// ever makes counting easier (a shallower bottom, a lower top); it never asks for more than the standard rep.
+({double down, double up, bool personal}) personalThresholds(double downBelow, double upAbove, RangeCalibration? c) {
+  if (c == null || c.span < minCalibrationSpan) return (down: downBelow, up: upAbove, personal: false);
+  final myDown = c.low + 0.3 * c.span;
+  final myUp = c.high - 0.25 * c.span;
+  // Only move a threshold the person can't comfortably get past (5 degrees of slack) on their own.
+  var down = c.low + 5 > downBelow ? myDown : downBelow;
+  var up = c.high - 5 < upAbove ? myUp : upAbove;
+  if (up - down < 0.3 * c.span) {
+    down = myDown;
+    up = myUp;
+  }
+  final personal = down != downBelow || up != upAbove;
+  return (down: down, up: up, personal: personal);
+}
+
+/// Tempo targets: the shortest time a whole rep (out and back) should take.
+enum Tempo { off, steady, slow }
+
+double? minRepSeconds(Tempo t) => switch (t) {
+  Tempo.off => null,
+  Tempo.steady => 2,
+  Tempo.slow => 4,
+};
+
+String tempoLabel(Tempo t) => switch (t) {
+  Tempo.off => 'Off',
+  Tempo.steady => 'Steady: at least 2 seconds a rep',
+  Tempo.slow => 'Slow: at least 4 seconds a rep',
+};
 
 /// Shared rep-counting logic: a measured angle goes from "up" past [downBelow]
 /// and back past [upAbove]. Hysteresis stops jitter from counting double.
@@ -123,6 +182,20 @@ abstract class FormRule {
   String? _repFault;
   double _smoothed = double.nan;
 
+  /// Personal range, if the person has found theirs for this move.
+  RangeCalibration? calibration;
+
+  /// Tempo target for spoken "slow down" cues. Fast moves ignore it (see [checksTempo]).
+  Tempo tempo = Tempo.steady;
+
+  /// False for moves meant to be quick (jumping jacks, marching, high knees, swings).
+  bool get checksTempo => true;
+
+  /// Seconds the last counted rep took, from leaving the top to getting back there.
+  double? lastRepSeconds;
+  double _repTime = 0;
+  bool _inRep = false;
+
   /// The angle used to count reps.
   double measure(Skeleton s, SideJoints j);
   double get downBelow;
@@ -138,6 +211,16 @@ abstract class FormRule {
 
   int? get score => reps == 0 ? null : (_goodReps * 100 / reps).round();
 
+  /// True when reps are being counted against the person's own range rather than the standard one.
+  bool get usingPersonalRange => personalThresholds(downBelow, upAbove, calibration).personal;
+
+  /// The measured angle for this frame, or null if the joints it needs aren't clearly seen. For range finding.
+  double? measureIfVisible(Skeleton s) {
+    final j = bestSide(s);
+    if (requiredJoints(j).any((x) => (s[x]?.likelihood ?? 0) < 0.5)) return null;
+    return measure(s, j);
+  }
+
   FormFeedback update(Skeleton s, {double dtSeconds = 1 / 15}) {
     final j = bestSide(s);
     final missing = requiredJoints(j).any((x) => (s[x]?.likelihood ?? 0) < 0.5);
@@ -148,40 +231,104 @@ abstract class FormRule {
       _repFault = null;
       _minThisRep = double.infinity;
       _smoothed = double.nan;
+      _inRep = false;
+      _repTime = 0;
       return FormFeedback(reps: reps, cue: 'Step back so your whole body is in view', score: score, inFrame: false);
     }
+
+    final t = personalThresholds(downBelow, upAbove, calibration);
+    final downAt = t.down, upAt = t.up;
+    // With a personal range the standard "go lower" cue would nag at every rep, so it moves to the personal range.
+    final shallowAt = t.personal ? downAt + (upAt - downAt) * 0.4 : shallowThreshold;
 
     final raw = measure(s, j);
     _smoothed = _smoothed.isNaN ? raw : _smoothed * 0.6 + raw * 0.4;
     final a = _smoothed;
 
+    // Rep timer: runs from leaving the top until back at the top.
+    if (a < upAt) {
+      if (!_inRep) {
+        _inRep = true;
+        _repTime = 0;
+      }
+      _repTime += dtSeconds;
+    }
+
     var completed = false;
+    String? tempoCue;
     if (!_down) {
-      if (a < downBelow) {
+      if (a < downAt) {
         _down = true;
         _repFault = null;
         _minThisRep = double.infinity;
       } else {
         _minThisRep = math.min(_minThisRep, a);
       }
-    } else if (a > upAbove) {
+    } else if (a > upAt) {
       _down = false;
       reps++;
       completed = true;
       if (_repFault == null) _goodReps++;
       _minThisRep = double.infinity;
+      lastRepSeconds = _repTime;
+      final target = minRepSeconds(tempo);
+      if (checksTempo && target != null && _repTime < target) {
+        tempoCue = 'Slow down, take about ${target.round()} seconds a rep';
+      }
     }
+    if (a >= upAt) _inRep = false;
 
     String? cue = check(s, j, atBottom: _down, angle: a);
     if (cue != null && _down) _repFault ??= cue;
 
     // Partial rep: went part of the way down, came back up without depth.
-    if (!_down && a > upAbove && _minThisRep < shallowThreshold) {
+    if (!_down && a > upAt && _minThisRep < shallowAt) {
       cue ??= shallowCue;
       _minThisRep = double.infinity;
     }
+    cue ??= tempoCue;
 
-    return FormFeedback(reps: reps, cue: cue, score: score, repJustCompleted: completed);
+    return FormFeedback(
+      reps: reps,
+      cue: cue,
+      score: score,
+      repJustCompleted: completed,
+      repSeconds: completed ? lastRepSeconds : null,
+    );
+  }
+}
+
+/// Collects the measured angle while someone moves slowly through their range, then gives their personal range.
+class RangeRecorder {
+  RangeRecorder(this.rule);
+  final FormRule rule;
+  final List<double> _values = [];
+  double _smoothed = double.nan;
+
+  int get frames => _values.length;
+
+  void add(Skeleton s) {
+    final v = rule.measureIfVisible(s);
+    if (v == null) return;
+    _smoothed = _smoothed.isNaN ? v : _smoothed * 0.6 + v * 0.4;
+    _values.add(_smoothed);
+  }
+
+  /// Current spread seen so far, in degrees, ignoring the odd wild frame.
+  double get span {
+    final r = result(DateTime.now(), force: true);
+    return r == null ? 0 : r.span;
+  }
+
+  /// The person's range, or null if we didn't see enough movement. Uses the 5th and 95th percentiles so one bad frame
+  /// can't stretch it.
+  RangeCalibration? result(DateTime now, {bool force = false}) {
+    if (_values.length < (force ? 2 : 30)) return null;
+    final sorted = [..._values]..sort();
+    double pct(double p) => sorted[((sorted.length - 1) * p).round()];
+    final c = RangeCalibration(low: pct(0.05), high: pct(0.95), date: now);
+    if (!force && c.span < minCalibrationSpan) return null;
+    return c;
   }
 }
 
@@ -480,6 +627,8 @@ double _minHipAngle(Skeleton s, SideJoints j) {
 
 /// Marching and high knees: counts each knee lift.
 class KneeLiftRule extends FormRule {
+  @override
+  bool get checksTempo => false;
   KneeLiftRule({this.high = false, this.upright = true});
   final bool high;
 
@@ -683,6 +832,8 @@ class RowRule extends FormRule {
 
 /// Jumping jacks, facing the camera: counts each time the arms go overhead.
 class JumpingJackRule extends FormRule {
+  @override
+  bool get checksTempo => false;
   @override
   String get id => 'jumping_jacks';
   @override
@@ -907,6 +1058,8 @@ class LateralRaiseRule extends FormRule {
 
 /// Standing leg lifts to the side or back: a leg swings away from vertical.
 class LegSwingRule extends FormRule {
+  @override
+  bool get checksTempo => false;
   @override
   String get id => 'leg_swing';
   @override
