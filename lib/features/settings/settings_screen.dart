@@ -359,6 +359,18 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const _Header('Online food checks (optional)'),
           const OnlineFoodSection(),
+          const _Header('Weather (optional)'),
+          ListTile(
+            leading: const Icon(Icons.wb_sunny_outlined),
+            title: const Text('Weather and air tips'),
+            subtitle: Text(
+              ref.watch(weatherPrefsProvider).on
+                  ? 'On for ${ref.watch(weatherPrefsProvider).place}'
+                  : 'Off. Heat, sun, air quality and pollen tips on Today (uses the internet)',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/weather'),
+          ),
           const _Header('Testing'),
           ListTile(
             leading: const Icon(Icons.feedback_outlined),
@@ -375,6 +387,13 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const _Header('Backup and restore'),
           const BackupSection(),
+          ListTile(
+            leading: const Icon(Icons.table_chart_outlined),
+            title: const Text('Spreadsheets'),
+            subtitle: const Text('Save your records as spreadsheet files, or bring in workouts from another app'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/spreadsheets'),
+          ),
           const _Header('Privacy'),
           ListTile(
             leading: const Icon(Icons.lock_outline),

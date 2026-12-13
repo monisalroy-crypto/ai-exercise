@@ -1,21 +1,25 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/health_service.dart';
+import '../../state/providers.dart';
 
 /// Slow breathing: about 5 to 6 breaths a minute, longer out-breath to settle. For hard days, before sleep,
 /// or to cool down after a workout.
-class BreatheScreen extends StatefulWidget {
+class BreatheScreen extends ConsumerStatefulWidget {
   const BreatheScreen({super.key, this.windDown = false});
 
   /// Wind-down version: slower and longer, for bedtime.
   final bool windDown;
 
   @override
-  State<BreatheScreen> createState() => _BreatheScreenState();
+  ConsumerState<BreatheScreen> createState() => _BreatheScreenState();
 }
 
-class _BreatheScreenState extends State<BreatheScreen> with SingleTickerProviderStateMixin {
+class _BreatheScreenState extends ConsumerState<BreatheScreen> with SingleTickerProviderStateMixin {
   late final int _inSec = widget.windDown ? 4 : 4;
   late final int _outSec = widget.windDown ? 8 : 6;
   late int _minutes = widget.windDown ? 5 : 2;
@@ -31,8 +35,11 @@ class _BreatheScreenState extends State<BreatheScreen> with SingleTickerProvider
     super.dispose();
   }
 
+  DateTime? _began;
+
   void _start() {
-    _ends = DateTime.now().add(Duration(minutes: _minutes));
+    _began = DateTime.now();
+    _ends = _began!.add(Duration(minutes: _minutes));
     _cycle();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (DateTime.now().isAfter(_ends!)) _stop(done: true);
@@ -66,6 +73,14 @@ class _BreatheScreenState extends State<BreatheScreen> with SingleTickerProvider
     _ends = null;
     _c.stop();
     setState(() {});
+    final began = _began;
+    _began = null;
+    // Saved to Health Connect as mindfulness when the watch link is on (adults, the phone owner).
+    if (began != null && DateTime.now().difference(began) >= const Duration(minutes: 1)) {
+      if (healthConnectAllowed(ref.read(activeProfileProvider), ref.read(settingsProvider).healthProfileId)) {
+        HealthService.instance.writeMindfulness(began, DateTime.now());
+      }
+    }
     if (done && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Well done. Notice how you feel.')));
     }

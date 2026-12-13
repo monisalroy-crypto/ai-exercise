@@ -20,6 +20,7 @@ import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../domain/stretching.dart';
 import '../../domain/trends.dart';
+import '../../core/notifications.dart';
 import '../../state/extra_providers.dart';
 import '../../state/providers.dart';
 import '../alone/alone_screens.dart';
@@ -419,7 +420,27 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       HapticFeedback.mediumImpact();
       SystemSound.play(SystemSoundType.alert);
     }
+    _showProgress();
     setState(() {});
+  }
+
+  String? _shown;
+
+  /// Keeps the lock-screen notification in step with the session: current exercise, set, and the rest countdown.
+  void _showProgress() {
+    if (_items.isEmpty || _order.isEmpty) return;
+    final e = _current.exercise;
+    final rest = _restEnds;
+    final sig = '$_pos|${rest?.millisecondsSinceEpoch}|${_pausedAt != null}';
+    if (sig == _shown) return;
+    _shown = sig;
+    Reminders.instance.workoutProgress(
+      title: rest != null ? 'Rest, then ${e.name}' : e.name,
+      body: 'Set $_set of $_sets · ${_done.length} of ${_items.length} exercises done',
+      done: _pos,
+      total: _order.length,
+      countdownTo: rest,
+    );
   }
 
   void _onVoice(VoiceCommand c) {
@@ -458,6 +479,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
   @override
   void dispose() {
+    Reminders.instance.cancelId(Reminders.progressId);
     _alone.stopLater();
     _voice.stop();
     _ticker?.cancel();

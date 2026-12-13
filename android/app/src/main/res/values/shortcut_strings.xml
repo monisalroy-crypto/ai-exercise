@@ -7,4 +7,6 @@
     <string name="shortcut_quick_long">Do a 5-minute workout</string>
     <string name="shortcut_breathe_short">Breathe</string>
     <string name="shortcut_breathe_long">Slow breathing, 2 minutes</string>
+    <string name="today_widget_description">Today\'s session and your week</string>
+    <string name="today_widget_label">AI Exercise today</string>
 </resources>

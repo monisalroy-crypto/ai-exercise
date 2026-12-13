@@ -145,6 +145,17 @@ class ProgressTab extends ConsumerWidget {
             onTap: () => context.push('/my-coach'),
           ),
         ),
+        if (healthConnectAllowed(ref.watch(activeProfileProvider), ref.watch(settingsProvider).healthProfileId))
+          Card(
+            margin: const EdgeInsets.only(top: 12),
+            child: ListTile(
+              leading: const Icon(Icons.watch_outlined),
+              title: const Text('From your watch'),
+              subtitle: const Text('Sleep, weight, water and heart rate in your sessions'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/watch-data'),
+            ),
+          ),
         if ((ref.watch(activeProfileProvider)?.age ?? 18) >= 13)
           Card(
             margin: const EdgeInsets.only(top: 12),

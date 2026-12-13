@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/location_tracker.dart';
+import '../../core/notifications.dart';
 import '../../domain/cardio.dart';
 import '../../domain/models.dart';
 import '../../domain/recovery_rules.dart' show pacingMaxMinutes;
@@ -78,6 +79,7 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
 
   @override
   void dispose() {
+    Reminders.instance.cancelId(Reminders.progressId);
     _alone.stopLater();
     _ticker?.cancel();
     _gps?.stop();
@@ -129,7 +131,23 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
     if (!mounted || _pausedAt != null || _finishing) return;
     final ends = _partEnds;
     if (ends != null && DateTime.now().isAfter(ends)) _nextPart();
+    _showProgress();
     setState(() {});
+  }
+
+  int? _shownPart;
+
+  /// Lock-screen notification with the current part and its countdown, so the phone can stay in a pocket.
+  void _showProgress() {
+    if (_parts.isEmpty || _shownPart == _part) return;
+    _shownPart = _part;
+    Reminders.instance.workoutProgress(
+      title: _parts[_part].label,
+      body: 'Part ${_part + 1} of ${_parts.length}',
+      done: _part,
+      total: _parts.length,
+      countdownTo: _partEnds,
+    );
   }
 
   void _nextPart() {
@@ -156,6 +174,7 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
         _pausedTotal += gap;
         _partEnds = _partEnds?.add(gap);
         _pausedAt = null;
+        _shownPart = null;
         _gps?.resume();
       }
     });

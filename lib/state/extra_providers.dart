@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/notifications.dart';
 import '../core/sms.dart';
+import '../core/weather_service.dart';
 import '../domain/alone_check.dart';
+import '../domain/weather.dart';
 import 'providers.dart';
 
 /// "I'm exercising alone" settings, per profile.
@@ -134,3 +136,49 @@ class AloneGuard extends Notifier<AloneGuardState> {
 }
 
 final aloneGuardProvider = NotifierProvider<AloneGuard, AloneGuardState>(AloneGuard.new);
+
+/// Weather and air settings, per profile.
+class WeatherPrefsNotifier extends Notifier<WeatherPrefs> {
+  String get _key => 'weatherPrefs:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  WeatherPrefs build() => WeatherPrefs.fromJson(ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key));
+
+  Future<void> set(WeatherPrefs p) async {
+    state = p;
+    await ref.read(storageProvider).write(_key, p.toJson());
+    if (!p.on) await ref.read(storageProvider).delete('weather:${ref.read(activeProfileProvider)?.id}');
+    ref.invalidate(weatherProvider);
+  }
+}
+
+final weatherPrefsProvider = NotifierProvider<WeatherPrefsNotifier, WeatherPrefs>(WeatherPrefsNotifier.new);
+
+/// Today's weather for the active person, kept for 3 hours.
+class WeatherNotifier extends Notifier<WeatherToday?> {
+  String get _key => 'weather:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  WeatherToday? build() {
+    final prefs = ref.watch(weatherPrefsProvider);
+    if (!prefs.on) return null;
+    final cached = WeatherToday.fromJson(ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key));
+    final now = DateTime.now();
+    final fresh =
+        cached != null && now.difference(cached.fetched) < const Duration(hours: 3) && cached.fetched.day == now.day;
+    if (!fresh) Future.microtask(refresh);
+    return fresh ? cached : null;
+  }
+
+  Future<void> refresh() async {
+    final prefs = ref.read(weatherPrefsProvider);
+    final p = ref.read(activeProfileProvider);
+    if (!prefs.on || p == null || p.age < weatherMinAge) return;
+    final w = await WeatherService.fetch(prefs);
+    if (w == null || ref.read(activeProfileProvider)?.id != p.id) return;
+    await ref.read(storageProvider).write(_key, w.toJson());
+    state = w;
+  }
+}
+
+final weatherProvider = NotifierProvider<WeatherNotifier, WeatherToday?>(WeatherNotifier.new);

@@ -39,6 +39,9 @@ import 'features/alone/alone_screens.dart';
 import 'features/fitness_check/fitness_check_screen.dart';
 import 'features/motion/motion_screens.dart';
 import 'features/lessons/lessons_screen.dart';
+import 'features/watch_data/watch_data_screen.dart';
+import 'features/weather/weather_screens.dart';
+import 'features/export/spreadsheet_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -88,6 +91,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/sway', builder: (_, _) => const SwayTestScreen()),
       GoRoute(path: '/lessons', builder: (_, _) => const LessonsScreen()),
       GoRoute(path: '/fasting', builder: (_, _) => const FastingScreen()),
+      GoRoute(path: '/watch-data', builder: (_, _) => const WatchDataScreen()),
+      GoRoute(path: '/weather', builder: (_, _) => const WeatherSettingsScreen()),
+      GoRoute(path: '/spreadsheets', builder: (_, _) => const SpreadsheetScreen()),
       GoRoute(
         path: '/exercise/:id',
         builder: (_, s) => ExerciseDetailScreen(exercise: exercisesById[s.pathParameters['id']]!),
