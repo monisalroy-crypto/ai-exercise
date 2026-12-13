@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise_library.dart';
+import '../../domain/models.dart';
+import '../../domain/gym.dart';
 import '../../domain/history.dart';
 import '../../domain/trends.dart';
 import '../../state/providers.dart';
@@ -17,6 +19,7 @@ class HistoryScreen extends ConsumerWidget {
     final history = historyFrom(ref.watch(workoutLogProvider));
     final fmt = DateFormat.MMMd();
     final lb = ref.watch(settingsProvider).useLb;
+    final stuck = plateauedExercises(ref.watch(workoutLogProvider));
     return Scaffold(
       appBar: AppBar(title: const Text('History and personal bests')),
       body: history.isEmpty
@@ -26,6 +29,8 @@ class HistoryScreen extends ConsumerWidget {
           : ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
+                for (final id in stuck.take(3))
+                  if (exercisesById[id] case final e?) PlateauCard(exercise: e),
                 for (final h in history)
                   if (exercisesById[h.exerciseId] case final e?)
                     ListTile(
@@ -46,6 +51,39 @@ class HistoryScreen extends ConsumerWidget {
                     ),
               ],
             ),
+    );
+  }
+}
+
+/// "Stuck on an exercise?" with a few ideas to get moving again.
+class PlateauCard extends StatelessWidget {
+  const PlateauCard({super.key, required this.exercise});
+  final Exercise exercise;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Row(
+              spacing: 8,
+              children: [
+                const Icon(Icons.trending_flat),
+                Expanded(child: Text('${exercise.name}: no progress for 3 weeks', style: text.titleMedium)),
+              ],
+            ),
+            const Text('That\'s normal now and then. Some ideas:'),
+            for (final t in plateauTips(exercise)) Text('•  $t'),
+          ],
+        ),
+      ),
     );
   }
 }

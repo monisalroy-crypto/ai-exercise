@@ -331,6 +331,28 @@ Still open from the audits: screenshot blocking, two-people-in-frame warning, vo
 phone first), and the feature list in the audit-check file. iPhone, app-store and child-privacy-law items only
 matter if the app is published.
 
+### Approved 13 December 2026: the 15 remaining audit features (owner said "All", built in phases)
+
+**Phase 1, gym (done):**
+- Settings > Gym > "Gym tools in workouts" (on by default for 13+ with dumbbells, a kettlebell or a strength goal;
+  never for under-13s): after each strength set, "how many more could you have done?" (0 to 4+); if answered, the
+  "could you do 2 more?" question is skipped. "Do a warm-up set first" (half weight) and "Add a drop set after
+  this one" (about 20% lighter, no rest). Extra sets are saved apart and never count as bests.
+- Workout style (session menu): one at a time, pairs (superset) or circuit. Only neighbouring strength moves are
+  grouped; warm-up, physio, cardio and stretches stay in order. Rest comes after each round.
+- Rest per exercise: suggested 90 s for weighted or hard moves, 60 s other strength, 30 s for the rest; -15 s and
+  +15 s during the rest change it and the app keeps it for that exercise.
+- My exercises (Library or Settings > Gym, 13+): name, steps, sets, reps or time, rest, difficulty, equipment,
+  chair, and plain safety questions (jumping, deep knee bend, overhead, floor, etc.) so the usual safety checks
+  apply. Start a workout with ticked ones. Not shareable in coach plans.
+- Weight suggestion per exercise from last time: a small step up only when every rep was done with 2 or more to
+  spare (16+, not in safe mode, pacing, gentle plans or lighter sessions); about 10% lighter when form was under
+  70% or reps fell short; kettlebells add reps instead of weight.
+- Plateau spotting: Progress > History shows "no progress for 3 weeks" (4+ sessions over 3+ weeks in the last
+  8 weeks with no better best in the last 2 weeks) with ideas: change reps, harder version, easy week, sleep.
+- Planned easy weeks: every 4th training week by default for 16+ (Off, 4th or 6th in Settings > Gym), half the
+  strength sets and weights about 10% lighter, and no step up that week.
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.

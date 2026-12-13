@@ -9,6 +9,7 @@ import '../core/health_service.dart';
 import '../core/storage.dart';
 import '../domain/symptoms.dart';
 import '../domain/family.dart';
+import '../domain/gym.dart';
 import '../domain/meal_plan.dart';
 import '../domain/coach.dart';
 import '../domain/models.dart';
@@ -126,7 +127,11 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
   } else if (pacing.on && readiness == Readiness.ready) {
     readiness = Readiness.easier;
   }
+  ref.watch(myExercisesProvider);
+  final gym = ref.watch(gymPrefsProvider);
+  final easyWeek = isEasyWeek(ref.watch(workoutLogProvider), now, gym.easyWeekEvery ?? defaultEasyWeekEvery(p));
   var progress = progressFor(ref.watch(workoutLogProvider));
+  if (easyWeek && progress == Progress.harder) progress = Progress.same;
   if ((pacing.on || rebuilding) && progress == Progress.harder) progress = Progress.same;
   final built = PlanBuilder().build(
     p,
@@ -146,7 +151,7 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
           ? 'Pacing: you crashed recently, so today is rest or the gentlest moves only.'
           : 'Pacing is on: keep sessions under $pacingMaxMinutes minutes and stop before you feel tired.',
   ];
-  final base = extra.isEmpty
+  final base0 = extra.isEmpty
       ? built
       : WeeklyPlan(
           days: built.days,
@@ -154,6 +159,7 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
           gentleOnly: built.gentleOnly,
           maxLevel: built.maxLevel,
         );
+  final base = easyWeek && !resting ? applyEasyWeek(base0) : base0;
   if (coach == null || coach.isEmpty) return base;
   return applyCoachPlan(
     base,
@@ -1002,3 +1008,97 @@ Future<void> setExerciseNote(WidgetRef ref, String id, String note) {
   note.isEmpty ? all.remove(id) : all[id] = note;
   return ref.read(storageProvider).write(key, all);
 }
+
+/// Gym settings for the active person: gym tools in workouts, easy-week rhythm and rest time per exercise.
+typedef GymPrefs = ({bool? tools, int? easyWeekEvery, Map<String, int> rest, String grouping});
+
+class GymPrefsNotifier extends Notifier<GymPrefs> {
+  String get _key => 'gym:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  GymPrefs build() {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key);
+    return (
+      tools: raw?['tools'] as bool?,
+      easyWeekEvery: (raw?['easyWeekEvery'] as num?)?.toInt(),
+      rest: {for (final e in ((raw?['rest'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num).toInt()},
+      grouping: raw?['grouping'] as String? ?? Grouping.oneAtATime.name,
+    );
+  }
+
+  Future<void> _save(GymPrefs s) async {
+    state = s;
+    await ref.read(storageProvider).write(_key, {
+      'tools': ?s.tools,
+      'easyWeekEvery': ?s.easyWeekEvery,
+      'rest': s.rest,
+      'grouping': s.grouping,
+    });
+  }
+
+  Future<void> setTools(bool on) =>
+      _save((tools: on, easyWeekEvery: state.easyWeekEvery, rest: state.rest, grouping: state.grouping));
+  Future<void> setEasyWeekEvery(int every) =>
+      _save((tools: state.tools, easyWeekEvery: every, rest: state.rest, grouping: state.grouping));
+  Future<void> setRest(String exerciseId, int seconds) => _save((
+    tools: state.tools,
+    easyWeekEvery: state.easyWeekEvery,
+    rest: {...state.rest, exerciseId: clampRest(seconds)},
+    grouping: state.grouping,
+  ));
+  Future<void> setGrouping(Grouping g) =>
+      _save((tools: state.tools, easyWeekEvery: state.easyWeekEvery, rest: state.rest, grouping: g.name));
+}
+
+final gymPrefsProvider = NotifierProvider<GymPrefsNotifier, GymPrefs>(GymPrefsNotifier.new);
+
+/// Gym tools (reps in reserve, warm-up and drop sets, supersets) are on by default for 13+ people who have
+/// dumbbells or a kettlebell, or whose goal is strength. Never for children.
+bool gymToolsOn(Profile? p, GymPrefs prefs) {
+  if (p == null || !gymToolsAllowed(p)) return false;
+  return prefs.tools ??
+      (p.goal == Goal.buildStrength ||
+          p.equipment.contains(Equipment.dumbbells) ||
+          p.equipment.contains(Equipment.kettlebell));
+}
+
+/// Exercises the people on this phone made themselves. Shared by everyone on the phone.
+class MyExercisesNotifier extends Notifier<List<MyExercise>> {
+  static const _key = 'myExercises';
+
+  @override
+  List<MyExercise> build() {
+    final list = [
+      for (final j in ref.read(storageProvider).read<List<dynamic>>(_key) ?? const []) ?MyExercise.fromJson(j),
+    ];
+    registerMyExercises(list);
+    return list;
+  }
+
+  Future<void> _save(List<MyExercise> next) async {
+    registerMyExercises(next);
+    state = next;
+    await ref.read(storageProvider).write(_key, [for (final m in next) m.toJson()]);
+  }
+
+  Future<void> upsert(MyExercise m) => _save([
+    for (final x in state)
+      if (x.id != m.id) x,
+    m,
+  ]);
+
+  Future<void> remove(String id) => _save([
+    for (final x in state)
+      if (x.id != id) x,
+  ]);
+}
+
+final myExercisesProvider = NotifierProvider<MyExercisesNotifier, List<MyExercise>>(MyExercisesNotifier.new);
+
+/// True this week when the active person is in a planned easy week.
+final easyWeekProvider = Provider<bool>((ref) {
+  final p = ref.watch(activeProfileProvider);
+  if (p == null) return false;
+  final every = ref.watch(gymPrefsProvider).easyWeekEvery ?? defaultEasyWeekEvery(p);
+  return isEasyWeek(ref.watch(workoutLogProvider), DateTime.now(), every);
+});

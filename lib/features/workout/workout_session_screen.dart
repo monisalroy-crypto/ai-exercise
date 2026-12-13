@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/voice.dart';
 import '../../domain/exercise_library.dart';
+import '../../domain/gym.dart';
 import '../../domain/plan_builder.dart' show suitsPerson;
 import '../../domain/voice_commands.dart';
 import '../../core/health_service.dart';
@@ -72,10 +73,32 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   /// Weight for the current set, in kg; null until the person sets it.
   double? _weightKg;
   String? _weightFor;
+  final _rir = <String, List<int>>{};
+  final _extra = <String, List<Map<String, dynamic>>>{};
   DateTime? _pausedAt;
   Duration _pausedTotal = Duration.zero;
-  int _index = 0;
-  int _set = 1;
+
+  /// The order of sets (supersets and circuits change it) and where the person is in it.
+  List<SessionStep> _order = const [];
+  List<List<int>> _groups = const [];
+  int _pos = 0;
+  Grouping _grouping = Grouping.oneAtATime;
+  final _skipped = <int>{};
+
+  /// "How many more could you have done?" for the current set; null when not answered.
+  int? _rirNow;
+
+  /// Set when the current set is an extra warm-up or drop set.
+  SetKind? _extraKind;
+
+  /// Do a drop set straight after the last working set.
+  bool _wantDrop = false;
+
+  /// Working weight to go back to after a warm-up or drop set.
+  double? _workingKg;
+
+  int get _index => _order.isEmpty ? 0 : _order[_pos].item;
+  int get _set => _order.isEmpty ? 1 : _order[_pos].set;
 
   // Timers use wall-clock end times so they keep counting if you switch apps.
   Timer? _ticker;
@@ -83,7 +106,6 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   late final _voice = VoiceListener(_onVoice, onProblem: _voiceProblem);
   DateTime? _holdEnds;
   DateTime? _restEnds;
-  int _restSeconds = 60;
 
   @override
   void initState() {
@@ -91,13 +113,26 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
   }
 
+  /// Sets the exercises and works out the order of sets.
+  void _useItems(List<PlannedExercise> items, {int pos = 0}) {
+    _items = items;
+    final g = _gymTools ? Grouping.values.byName(ref.read(gymPrefsProvider).grouping) : Grouping.oneAtATime;
+    _grouping = widget.routine != null ? Grouping.oneAtATime : g;
+    _order = sessionOrder(items, _grouping);
+    _groups = groupsFor(items, _grouping);
+    _pos = _order.isEmpty ? 0 : pos.clamp(0, _order.length - 1);
+  }
+
+  bool get _gymTools => gymToolsOn(ref.read(activeProfileProvider), ref.read(gymPrefsProvider));
+
   Future<void> _begin() async {
+    ref.read(myExercisesProvider);
     if (widget.routine case final id?) {
       final r = stretchRoutineById(id);
       final p = ref.read(activeProfileProvider);
       if (r != null && p != null) {
         setState(() {
-          _items = routineFor(r, suitsPerson(p), age: p.age);
+          _useItems(routineFor(r, suitsPerson(p), age: p.age));
           _ready = true;
         });
         if (_items.isNotEmpty) {
@@ -113,10 +148,10 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       if (i < favs.length && p != null) {
         final suits = suitsPerson(p);
         setState(() {
-          _items = [
+          _useItems([
             for (final id in favs[i].ids)
               if (exercisesById[id] case final e? when suits(e)) PlannedExercise(e),
-          ];
+          ]);
           _ready = true;
         });
         if (_items.isNotEmpty) {
@@ -154,11 +189,20 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
             : l
             ? lighterSession(day)
             : day.all;
-        final idx = (saved['index'] as int).clamp(0, items.length - 1);
         setState(() {
           _lighter = l;
-          _items = items;
-          _index = idx;
+          _useItems(items);
+          if (saved['grouping'] case final String g when Grouping.values.any((v) => v.name == g)) {
+            _grouping = Grouping.values.byName(g);
+            _order = sessionOrder(items, _grouping);
+            _groups = groupsFor(items, _grouping);
+          }
+          final savedPos = saved['pos'] as int?;
+          final idx = (saved['index'] as int? ?? 0).clamp(0, items.length - 1);
+          _pos = savedPos != null
+              ? savedPos.clamp(0, _order.length - 1)
+              : _order.indexWhere((st) => st.item == idx).clamp(0, _order.length - 1);
+          _skipped.addAll([for (final i in (saved['skipped'] as List?) ?? const []) (i as num).toInt()]);
           _done.addAll((saved['done'] as List).cast<String>());
           _amounts.addAll({for (final e in (saved['amounts'] as Map).entries) e.key as String: e.value as int});
           for (final e in ((saved['loadsKg'] as Map?) ?? const {}).entries) {
@@ -166,6 +210,14 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
           }
           for (final e in ((saved['setReps'] as Map?) ?? const {}).entries) {
             _setReps[e.key as String] = [for (final v in e.value as List) (v as num).toInt()];
+          }
+          for (final e in ((saved['setRir'] as Map?) ?? const {}).entries) {
+            _rir[e.key as String] = [for (final v in e.value as List) (v as num).toInt()];
+          }
+          for (final e in ((saved['extraSets'] as Map?) ?? const {}).entries) {
+            _extra[e.key as String] = [
+              for (final v in (e.value as List).whereType<Map>()) Map<String, dynamic>.from(v),
+            ];
           }
           _ready = true;
         });
@@ -187,13 +239,15 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     if (!mounted) return;
     setState(() {
       _lighter = widget.starter || (lighter ?? false);
-      _items = widget.starter
-          ? starterSession(day)
-          : widget.minutes != null
-          ? sessionForMinutes(day, widget.minutes!)
-          : _lighter
-          ? lighterSession(day)
-          : day.all;
+      _useItems(
+        widget.starter
+            ? starterSession(day)
+            : widget.minutes != null
+            ? sessionForMinutes(day, widget.minutes!)
+            : _lighter
+            ? lighterSession(day)
+            : day.all,
+      );
       _ready = true;
     });
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
@@ -213,6 +267,15 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   Future<void> _saveToday() => ref.read(storageProvider).write(_progressKey, {
     'date': DateTime.now().toIso8601String(),
     'index': _index,
+    'pos': _pos,
+    'grouping': _grouping.name,
+    'skipped': [..._skipped],
+    'setRir': {
+      for (final e in _rir.entries) e.key: [...e.value],
+    },
+    'extraSets': {
+      for (final e in _extra.entries) e.key: [...e.value],
+    },
     'done': [..._done],
     'amounts': {..._amounts},
     'loadsKg': {
@@ -225,6 +288,60 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     'starter': widget.starter,
     'minutes': widget.minutes,
   });
+
+  /// Changes this rest by [delta] seconds and keeps the new rest time for that exercise.
+  void _changeRest(int delta) {
+    final e = _items[_order[(_pos - 1).clamp(0, _order.length - 1)].item].exercise;
+    final now = _restFor(e);
+    ref.read(gymPrefsProvider.notifier).setRest(e.id, now + delta);
+    setState(() => _restEnds = _restEnds?.add(Duration(seconds: delta)));
+  }
+
+  Future<void> _pickGrouping() async {
+    final g = await showModalBottomSheet<Grouping>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('How to do the strength exercises', style: Theme.of(ctx).textTheme.titleLarge),
+              for (final v in Grouping.values)
+                ListTile(
+                  leading: Icon(v == _grouping ? Icons.radio_button_checked : Icons.radio_button_off),
+                  title: Text(groupingLabel(v)),
+                  subtitle: Text(groupingHelp(v)),
+                  onTap: () => Navigator.pop(ctx, v),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (g == null || g == _grouping || !mounted) return;
+    await ref.read(gymPrefsProvider.notifier).setGrouping(g);
+    final doneItems = {
+      for (var i = 0; i < _items.length; i++)
+        if (_done.contains(_items[i].exercise.id)) i,
+    };
+    final cur = _index;
+    // Sets already done for the current exercise are kept; the new order starts from its next set.
+    final setNow = _set;
+    setState(() {
+      _grouping = g;
+      _order = sessionOrder(_items, g);
+      _groups = groupsFor(_items, g);
+      final at = _order.indexWhere(
+        (st) => !doneItems.contains(st.item) && !_skipped.contains(st.item) && !(st.item == cur && st.set < setNow),
+      );
+      _pos = at < 0 ? 0 : at;
+      _restEnds = null;
+    });
+    _saveProgress();
+  }
 
   void _togglePause() {
     setState(() {
@@ -381,15 +498,59 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   bool get _weighted =>
       _current.exercise.equipment == Equipment.dumbbells || _current.exercise.equipment == Equipment.kettlebell;
 
-  /// Weight for this exercise: what was used last time, until the person changes it.
+  double get _stepKg => ref.read(settingsProvider).useLb ? 2.5 * kgPerLb : 1;
+
+  /// Today's suggested weight for the current exercise, from last time.
+  WeightSuggestion? get _suggestion {
+    final p = ref.read(activeProfileProvider);
+    final plan = ref.read(planProvider);
+    final allowHeavier =
+        p != null && p.age >= 16 && !p.safeMode && !ref.read(pacingProvider).on && !(plan?.gentleOnly ?? false);
+    return suggestWeight(
+      ref.read(workoutLogProvider),
+      _current.exercise.id,
+      plannedReps: _plannedReps,
+      stepKg: _stepKg,
+      allowHeavier: allowHeavier && !_lighter,
+      easyWeek: ref.read(easyWeekProvider),
+      kettlebell: _current.exercise.equipment == Equipment.kettlebell,
+    );
+  }
+
+  /// Weight for this exercise: the suggestion (or what was used last time), until the person changes it.
   double? get _weightNow {
     final id = _current.exercise.id;
     if (_weightFor != id) {
       _weightFor = id;
-      _weightKg = _loads[id]?.lastOrNull ?? lastLoadKg(ref.read(workoutLogProvider), id);
+      _weightKg = _loads[id]?.lastOrNull ?? _suggestion?.kg ?? lastLoadKg(ref.read(workoutLogProvider), id);
     }
     return _weightKg;
   }
+
+  int _restFor(Exercise e) {
+    final mine = ref.read(myExercisesProvider).where((m) => m.id == e.id).firstOrNull?.restSeconds;
+    return ref.read(gymPrefsProvider).rest[e.id] ?? mine ?? defaultRestSeconds(e);
+  }
+
+  bool get _showRir =>
+      _gymTools &&
+      _current.exercise.category == ExerciseCategory.strength &&
+      _plannedReps != null &&
+      _extraKind == null;
+
+  void _startWarmUp() {
+    final kg = _weightNow;
+    setState(() {
+      _extraKind = SetKind.warmUp;
+      _workingKg = kg;
+      if (kg != null) _weightKg = warmUpSetKg(kg, _stepKg);
+    });
+  }
+
+  void _cancelExtra() => setState(() {
+    if (_workingKg != null) _weightKg = _workingKg;
+    _extraKind = null;
+  });
 
   int? get _plannedReps => _current.reps ?? _current.exercise.reps;
 
@@ -405,43 +566,93 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
   Future<void> _setDone() async {
     _holdEnds = null;
-    final id = _current.exercise.id;
+    final e = _current.exercise;
+    final id = e.id;
+    if (_extraKind case final kind?) {
+      (_extra[id] ??= []).add(ExtraSet(kind, reps: _reps, kg: _weighted ? _weightKg : null).toJson());
+      setState(() {
+        _extraKind = null;
+        if (_workingKg != null) _weightKg = _workingKg;
+        if (kind == SetKind.warmUp) _restEnds = DateTime.now().add(const Duration(seconds: 30));
+      });
+      if (kind == SetKind.drop) await _completeStep(rest: true);
+      return;
+    }
     if (_weighted && _weightNow != null) (_loads[id] ??= []).add(_weightKg!);
     if (_reps != null) (_setReps[id] ??= []).add(_repsNow!);
-    if (_set < _sets) {
+    if (_showRir) (_rir[id] ??= []).add(_rirNow ?? rirUnknown);
+    _rirNow = null;
+    if (_wantDrop && _set >= _sets && _weighted && _weightKg != null) {
       setState(() {
-        _set++;
-        _restEnds = DateTime.now().add(Duration(seconds: _restSeconds));
+        _wantDrop = false;
+        _workingKg = _weightKg;
+        _extraKind = SetKind.drop;
+        _weightKg = dropSetKg(_weightKg!, _stepKg);
       });
       return;
     }
-    if (_current.exercise.category == ExerciseCategory.strength) {
-      final e = await _askEffort();
-      if (e != null) _effort[_current.exercise.id] = e;
+    await _completeStep(rest: true);
+  }
+
+  /// Effort from "how many more could you have done?" on the last set, when answered: 3+ easy, 2 about right, else hard.
+  String? _effortFromRir(String id) {
+    final r = _rir[id]?.lastOrNull;
+    if (r == null || r < 0) return null;
+    return r >= 3 ? 'easy' : (r == 2 ? 'right' : 'hard');
+  }
+
+  /// Ends the current step. After an exercise's last set, asks how it felt and marks it done.
+  Future<void> _completeStep({required bool rest}) async {
+    final e = _current.exercise;
+    if (_set >= _sets) {
+      if (e.category == ExerciseCategory.strength) {
+        final eff = _effortFromRir(e.id) ?? await _askEffort();
+        if (eff != null) _effort[e.id] = eff;
+      }
+      _done.add(e.id);
+      // Best set counts for personal bests; holds use the planned seconds.
+      final done = _setReps[e.id];
+      final amount = done != null && done.isNotEmpty
+          ? done.reduce((a, b) => a > b ? a : b)
+          : _current.reps ?? e.reps ?? _current.seconds ?? e.seconds;
+      if (amount != null) _amounts[e.id] = amount;
     }
-    _done.add(_current.exercise.id);
-    // Best set counts for personal bests; holds use the planned seconds.
-    final done = _setReps[_current.exercise.id];
-    final amount = done != null && done.isNotEmpty
-        ? done.reduce((a, b) => a > b ? a : b)
-        : _current.reps ?? _current.exercise.reps ?? _current.seconds ?? _current.exercise.seconds;
-    if (amount != null) _amounts[_current.exercise.id] = amount;
-    _nextExercise();
+    _advance(rest: rest);
+  }
+
+  /// Moves to the next set still to do, resting first when the order calls for it.
+  void _advance({required bool rest}) {
+    _holdEnds = null;
+    final from = _pos;
+    final before = _index;
+    var next = from + 1;
+    while (next < _order.length &&
+        (_skipped.contains(_order[next].item) || _done.contains(_items[_order[next].item].exercise.id))) {
+      next++;
+    }
+    if (next >= _order.length) {
+      _restEnds = null;
+      _finish();
+      return;
+    }
+    final restNow = rest && restAfter(_order, from, _groups);
+    final restSeconds = _restFor(_items[_order[from].item].exercise);
+    setState(() {
+      _pos = next;
+      _wantDrop = false;
+      _extraKind = null;
+      _restEnds = restNow ? DateTime.now().add(Duration(seconds: restSeconds)) : null;
+    });
+    if (_index != before) {
+      _saveProgress();
+      _speakCurrent();
+    }
   }
 
   void _nextExercise() {
-    _holdEnds = null;
+    _skipped.add(_index);
     _restEnds = null;
-    if (_index < _items.length - 1) {
-      setState(() {
-        _index++;
-        _set = 1;
-      });
-      _saveProgress();
-      _speakCurrent();
-    } else {
-      _finish();
-    }
+    _advance(rest: false);
   }
 
   /// After sharp pain: which exercises hurt? Those are paused until the
@@ -560,6 +771,14 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
     },
     setReps: {
       for (final e in _setReps.entries)
+        if (_done.contains(e.key)) e.key: e.value,
+    },
+    setRir: {
+      for (final e in _rir.entries)
+        if (_done.contains(e.key)) e.key: e.value,
+    },
+    extraSets: {
+      for (final e in _extra.entries)
         if (_done.contains(e.key)) e.key: e.value,
     },
   );
@@ -697,7 +916,15 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
             selectedIcon: const Icon(Icons.mic),
             onPressed: _toggleVoice,
           ),
-          IconButton(tooltip: 'Save as a favourite', icon: const Icon(Icons.star_outline), onPressed: _saveFavourite),
+          PopupMenuButton<String>(
+            tooltip: 'More',
+            onSelected: (v) => v == 'fav' ? _saveFavourite() : _pickGrouping(),
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'fav', child: Text('Save as a favourite')),
+              if (_gymTools && widget.routine == null)
+                PopupMenuItem(value: 'group', child: Text('Workout style: ${groupingLabel(_grouping)}')),
+            ],
+          ),
           IconButton(
             tooltip: _pausedAt == null ? 'Pause' : 'Resume',
             icon: Icon(_pausedAt == null ? Icons.pause_circle_outline : Icons.play_circle_outline),
@@ -746,7 +973,9 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                         if (exerciseNote(ref, e.id) case final n when n.isNotEmpty)
                           Text('My note: $n', style: text.bodyLarge?.copyWith(fontStyle: FontStyle.italic)),
                         Text(
-                          'Set $_set of $_sets · ${item.dose}',
+                          _extraKind != null
+                              ? '${setKindLabel(_extraKind!)} · not counted in your bests'
+                              : 'Set $_set of $_sets · ${item.dose}',
                           style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                         if (last != null)
@@ -772,6 +1001,72 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                             lb: ref.watch(settingsProvider).useLb,
                             onChanged: (kg) => setState(() => _weightKg = kg),
                           ),
+                        if (_weighted && _extraKind == null && (_loads[e.id]?.isEmpty ?? true))
+                          if (_suggestion case final sg?)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                'Suggested ${formatWeight(sg.kg, lb: settings.useLb)}. ${sg.reason}',
+                                style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                              ),
+                            ),
+                        if (_extraKind == SetKind.warmUp)
+                          _ExtraBanner(
+                            text: 'Warm-up set: about half your weight, easy reps. Then a short rest.',
+                            onCancel: _cancelExtra,
+                          ),
+                        if (_extraKind == SetKind.drop)
+                          _ExtraBanner(
+                            text:
+                                'Drop set: about 20% lighter, go straight in with no rest. Stop when your form slips.',
+                            onCancel: () async {
+                              _cancelExtra();
+                              await _completeStep(rest: true);
+                            },
+                          ),
+                        if (_gymTools && _weighted && _extraKind == null) ...[
+                          if (_set == 1 && (_loads[e.id]?.isEmpty ?? true) && !(_extra[e.id]?.isNotEmpty ?? false))
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton.icon(
+                                icon: const Icon(Icons.trending_up),
+                                label: const Text('Do a warm-up set first'),
+                                onPressed: _startWarmUp,
+                              ),
+                            ),
+                          if (_set >= _sets)
+                            CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              value: _wantDrop,
+                              title: const Text('Add a drop set after this one'),
+                              subtitle: const Text('One more set straight away, about 20% lighter'),
+                              onChanged: (v) => setState(() => _wantDrop = v ?? false),
+                            ),
+                        ],
+                        if (_showRir && rest == 0) ...[
+                          const SizedBox(height: 8),
+                          Text('After this set: how many more could you have done?', style: text.titleSmall),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final r in rirChoices)
+                                ChoiceChip(
+                                  label: Text(rirLabel(r)),
+                                  selected: _rirNow == r,
+                                  onSelected: (on) => setState(() => _rirNow = on ? r : null),
+                                ),
+                            ],
+                          ),
+                        ],
+                        if (_grouping != Grouping.oneAtATime && _pos + 1 < _order.length)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              '${groupingLabel(_grouping)} · next: ${_items[_order[_pos + 1].item].exercise.name}'
+                              '${restAfter(_order, _pos, _groups) ? ' after a rest' : ', no rest'}',
+                              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ),
                         const SizedBox(height: 12),
                         if (rest > 0)
                           Card(
@@ -782,24 +1077,19 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                                 children: [
                                   Text('Rest', style: text.titleMedium),
                                   Text('$rest', style: text.displayLarge),
+                                  Text(
+                                    'Rest for ${_items[_order[(_pos - 1).clamp(0, _order.length - 1)].item].exercise.name}: '
+                                    '${_restFor(_items[_order[(_pos - 1).clamp(0, _order.length - 1)].item].exercise)}s. '
+                                    'Changes are kept for next time.',
+                                    textAlign: TextAlign.center,
+                                    style: text.bodyMedium,
+                                  ),
                                   Wrap(
                                     alignment: WrapAlignment.center,
                                     spacing: 8,
                                     children: [
-                                      OutlinedButton(
-                                        onPressed: () => setState(() {
-                                          _restSeconds = (_restSeconds - 30).clamp(30, 300);
-                                          _restEnds = _restEnds?.subtract(const Duration(seconds: 30));
-                                        }),
-                                        child: const Text('-30s'),
-                                      ),
-                                      OutlinedButton(
-                                        onPressed: () => setState(() {
-                                          _restSeconds = (_restSeconds + 30).clamp(30, 300);
-                                          _restEnds = _restEnds?.add(const Duration(seconds: 30));
-                                        }),
-                                        child: const Text('+30s'),
-                                      ),
+                                      OutlinedButton(onPressed: () => _changeRest(-15), child: const Text('-15s')),
+                                      OutlinedButton(onPressed: () => _changeRest(15), child: const Text('+15s')),
                                       TextButton(
                                         onPressed: () => setState(() => _restEnds = null),
                                         child: const Text('Skip rest'),
@@ -994,6 +1284,31 @@ class _RepsRow extends StatelessWidget {
           onPressed: reps >= 200 ? null : () => onChanged(reps + 1),
         ),
       ],
+    ),
+  );
+}
+
+/// Shown during a warm-up or drop set, with a way to cancel it.
+class _ExtraBanner extends StatelessWidget {
+  const _ExtraBanner({required this.text, required this.onCancel});
+  final String text;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    color: Theme.of(context).colorScheme.tertiaryContainer,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text, style: Theme.of(context).textTheme.bodyLarge),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(onPressed: onCancel, child: const Text('Skip this extra set')),
+          ),
+        ],
+      ),
     ),
   );
 }
