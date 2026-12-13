@@ -11,6 +11,8 @@ import '../../domain/models.dart';
 import '../../domain/readiness.dart';
 import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
+import '../../domain/exercise_library.dart' show exercisesById;
+import '../../domain/goal_home.dart';
 import '../../domain/guidelines.dart';
 import '../../domain/plan_builder.dart' show suitsPerson;
 import '../../domain/streaks.dart';
@@ -93,6 +95,7 @@ class TodayTab extends ConsumerWidget {
             1;
 
     if (plan.blocked) return _OnHold(profile: profile, message: plan.notes.first);
+    final routines = stretchRoutines.where((r) => routineFits(r, suitsPerson(profile))).toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -261,6 +264,7 @@ class TodayTab extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 8),
+        if (!profile.simpleMode) const GoalCard(),
         if (ref.watch(programChoiceProvider) case final c? when ref.watch(activeProgramProvider) == null)
           if (programById(c.id) case final done?) WhatNextCard(finished: done),
         if (symptomAdvice(ref.watch(symptomProvider), now) case final tip?)
@@ -355,79 +359,144 @@ class TodayTab extends ConsumerWidget {
 
         const SizedBox(height: 16),
         const SectionHeader('More ways to move'),
-        _ActionCard(
-          icon: Icons.bolt_outlined,
-          title: 'Quick 1-minute moves',
-          subtitle: 'Busy day? Tap one. Even a minute counts.',
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final s in snacks) ActionChip(label: Text(s.title), onPressed: () => context.push('/snack/${s.id}')),
-            ],
-          ),
-        ),
-        _ActionCard(
-          icon: Icons.directions_walk,
-          title: 'Walk, run and ride',
-          subtitle: switch (ref.watch(cardioProgressProvider)) {
-            final c? when cardioPlanById(c.planId) != null =>
-              '${cardioPlanById(c.planId)!.name}: ${c.done.length} of ${cardioPlanById(c.planId)!.sessionCount} done.',
-            _ => 'Walking, start running, 5K and 10K, cycling and indoor cardio plans.',
+        for (final c in homeOrder(profile.goal))
+          ?switch (c) {
+            HomeCard.quickMoves => _ActionCard(
+              icon: Icons.bolt_outlined,
+              title: 'Quick 1-minute moves',
+              subtitle: 'Busy day? Tap one. Even a minute counts.',
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in snacks)
+                    ActionChip(label: Text(s.title), onPressed: () => context.push('/snack/${s.id}')),
+                ],
+              ),
+            ),
+            HomeCard.cardio => _ActionCard(
+              icon: Icons.directions_walk,
+              title: 'Walk, run and ride',
+              subtitle: switch (ref.watch(cardioProgressProvider)) {
+                final c? when cardioPlanById(c.planId) != null =>
+                  '${cardioPlanById(c.planId)!.name}: ${c.done.length} of ${cardioPlanById(c.planId)!.sessionCount} done.',
+                _ => 'Walking, start running, 5K and 10K, cycling and indoor cardio plans.',
+              },
+              onTap: () => context.push('/cardio'),
+            ),
+            HomeCard.stretch =>
+              routines.isEmpty
+                  ? null
+                  : _ActionCard(
+                      icon: Icons.self_improvement,
+                      title: 'Stretch and loosen up',
+                      subtitle: 'Short guided stretch routines. Move slowly and never stretch into pain.',
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final r in routines)
+                            ActionChip(
+                              label: Text('${r.title} · ${r.minutes} min'),
+                              tooltip: r.blurb,
+                              onPressed: () => context.push('/workout?stretch=${r.id}'),
+                            ),
+                        ],
+                      ),
+                    ),
+            HomeCard.camera =>
+              !(cameraMoves.isNotEmpty && !noCamera && !profile.simpleMode)
+                  ? null
+                  : _ActionCard(
+                      icon: Icons.videocam_outlined,
+                      title: 'Check my form with the camera',
+                      subtitle: 'Lean your phone against something 2 to 3 metres away. It counts reps and gives tips.',
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          ActionChip(
+                            avatar: const Icon(Icons.auto_awesome_outlined, size: 18),
+                            label: const Text('Just move, it guesses'),
+                            tooltip: 'Start any common move and the camera works out which one it is',
+                            onPressed: () => context.push('/form-check/auto'),
+                          ),
+                          for (final e in cameraMoves)
+                            ActionChip(label: Text(e.name), onPressed: () => context.push('/form-check/${e.id}')),
+                        ],
+                      ),
+                    ),
+            HomeCard.bodyProgress =>
+              !(profile.age >= 18 && !noCamera && !profile.simpleMode && !profile.noNumbers)
+                  ? null
+                  : _ActionCard(
+                      icon: Icons.accessibility_new,
+                      title: lastScan == null ? 'Body progress photos' : 'Body progress',
+                      subtitle: lastScan == null
+                          ? 'See your posture and proportions, so you can track change.'
+                          : scanDue
+                          ? 'Time for your 4-weekly scan.'
+                          : 'See your before and after.',
+                      onTap: () => context.push(lastScan == null ? '/body-scan' : '/body-progress'),
+                    ),
           },
-          onTap: () => context.push('/cardio'),
-        ),
-        if (stretchRoutines.where((r) => routineFits(r, suitsPerson(profile))).toList() case final routines
-            when routines.isNotEmpty)
-          _ActionCard(
-            icon: Icons.self_improvement,
-            title: 'Stretch and loosen up',
-            subtitle: 'Short guided stretch routines. Move slowly and never stretch into pain.',
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final r in routines)
-                  ActionChip(
-                    label: Text('${r.title} · ${r.minutes} min'),
-                    tooltip: r.blurb,
-                    onPressed: () => context.push('/workout?stretch=${r.id}'),
-                  ),
-              ],
-            ),
-          ),
-        if (cameraMoves.isNotEmpty && !noCamera && !profile.simpleMode)
-          _ActionCard(
-            icon: Icons.videocam_outlined,
-            title: 'Check my form with the camera',
-            subtitle: 'Lean your phone against something 2 to 3 metres away. It counts reps and gives tips.',
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ActionChip(
-                  avatar: const Icon(Icons.auto_awesome_outlined, size: 18),
-                  label: const Text('Just move, it guesses'),
-                  tooltip: 'Start any common move and the camera works out which one it is',
-                  onPressed: () => context.push('/form-check/auto'),
-                ),
-                for (final e in cameraMoves)
-                  ActionChip(label: Text(e.name), onPressed: () => context.push('/form-check/${e.id}')),
-              ],
-            ),
-          ),
-        if (profile.age >= 18 && !noCamera && !profile.simpleMode && !profile.noNumbers)
-          _ActionCard(
-            icon: Icons.accessibility_new,
-            title: lastScan == null ? 'Body progress photos' : 'Body progress',
-            subtitle: lastScan == null
-                ? 'See your posture and proportions, so you can track change.'
-                : scanDue
-                ? 'Time for your 4-weekly scan.'
-                : 'See your before and after.',
-            onTap: () => context.push(lastScan == null ? '/body-scan' : '/body-progress'),
-          ),
       ],
+    );
+  }
+}
+
+/// Progress towards the person's main goal, in a line or two, with one next step. The rest of Today is ordered by
+/// the same goal (see [homeOrder]).
+class GoalCard extends ConsumerWidget {
+  const GoalCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(activeProfileProvider);
+    if (profile == null) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final logs = ref.watch(allActivityProvider);
+    final food = ref.watch(foodProvider);
+    final today = food.where((f) => f.date.year == now.year && f.date.month == now.month && f.date.day == now.day);
+    final tracksFood = food.any((f) => now.difference(f.date).inDays < 7);
+    final routines = stretchRoutines.where((r) => routineFits(r, suitsPerson(profile))).toList();
+    final focus = goalFocus(
+      profile: profile,
+      now: now,
+      logs: logs,
+      weights: ref.watch(weightLogProvider),
+      pains: ref.watch(painProvider),
+      activeMinutesWeek: activeMinutesThisWeek(logs, now: now),
+      guidelineMinutes: guidelineFor(profile.age).minutes,
+      kcalToday: tracksFood ? today.fold<int>(0, (a, f) => a + f.calories) : null,
+      kcalTarget: tracksFood ? ref.watch(nutritionTargetsProvider)?.calories : null,
+      stepsToday: ref.watch(healthProvider).stepsToday,
+      nameOf: (id) => exercisesById[id]?.name ?? id,
+      stretchRoutineId: routines.firstOrNull?.id,
+    );
+    final text = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.flag_outlined, color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Your goal: ${focus.title}', style: text.titleMedium)),
+              ],
+            ),
+            for (final l in focus.lines) Text(l),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(onPressed: () => context.push(focus.route), child: Text(focus.action)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
