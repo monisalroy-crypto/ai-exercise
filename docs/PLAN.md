@@ -457,3 +457,24 @@ family member. Must be installed with adb from a computer (docs/WATCH.md). No he
 - Physiotherapy content is general; it does not replace a physiotherapist's programme.
 - Camera range-of-motion and fall-test timing have no published validation on phones; they are shown as estimates.
 - The app uses wellness wording, not diagnoses.
+
+### Approved 13 December 2026: the 17 "still missing" ideas (owner said build all, in phases)
+
+Source: project files research/still-missing-ideas-2026-12-13.md.
+
+**Phase 1, safety and simple tests:**
+- Exercising alone (Settings > Safety > Exercising alone, off until switched on): during an app workout or a walk,
+  run or ride, if the session runs past its planned length plus 10, 15 or 30 minutes, the app shows a full-screen
+  "Are you OK?" with a loud alert, voice and buzzing, and a "Call [contact]" button. Optionally (with Android's SMS
+  permission) it texts the emergency contact from Emergency info after 60 seconds with no answer. "I'm OK" asks
+  again later; ending the session stops it. Practice button. Works only while the app is running.
+- Pocket counting: in a workout, squats, sit-to-stands, step-ups, lunges and marching can be counted with the phone in
+  a front trouser pocket (thigh angle from the motion sensor; marching doubles the pocket leg). Push-ups can be
+  counted with nose taps on the screen. The count fills the reps box and can be corrected.
+- Balance sway test (Progress > Fitness check): phone flat on the chest for 30 seconds in three stances; a "sway
+  score" saved as a measurement per stance; a step ends the test and saves seconds held. An estimate, not a medical
+  test.
+- Fitness check (Progress, 18+): the six Senior Fitness Test items (chair stand, arm curl, 2-minute step, chair sit and
+  reach, back scratch, 8-foot up and go) with steps, safety notes, timers or stopwatch, pocket counting for the chair
+  stand and step test, results saved as measurements (so they reach the doctor PDF), own trend only (no norm tables,
+  whose licence was not checked), next check due after 12 weeks.

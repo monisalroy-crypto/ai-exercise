@@ -35,6 +35,9 @@ import 'features/workout/form_check_screen.dart';
 import 'features/workout/snack_screen.dart';
 import 'features/workout/workout_session_screen.dart';
 import 'state/providers.dart';
+import 'features/alone/alone_screens.dart';
+import 'features/fitness_check/fitness_check_screen.dart';
+import 'features/motion/motion_screens.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -79,6 +82,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/skills', builder: (_, _) => const SkillPathsScreen()),
       GoRoute(path: '/programs', builder: (_, _) => const ProgramsScreen()),
       GoRoute(path: '/tools', builder: (_, _) => const ToolsScreen()),
+      GoRoute(path: '/alone-check', builder: (_, _) => const AloneCheckScreen()),
+      GoRoute(path: '/fitness-check', builder: (_, _) => const FitnessCheckScreen()),
+      GoRoute(path: '/sway', builder: (_, _) => const SwayTestScreen()),
       GoRoute(
         path: '/exercise/:id',
         builder: (_, s) => ExerciseDetailScreen(exercise: exercisesById[s.pathParameters['id']]!),
@@ -154,11 +160,12 @@ class AiExerciseApp extends ConsumerWidget {
         // Text size from Settings; simple mode (and children) get at least 1.3x.
         final simple = ref.watch(activeProfileProvider)?.simpleMode ?? false;
         final minScale = [settings.textScale, if (simple) 1.3].reduce((a, b) => a > b ? a : b);
-        if (minScale <= 1.0) return child!;
+        final guarded = AloneAlarmOverlay(child: child!);
+        if (minScale <= 1.0) return guarded;
         final mq = MediaQuery.of(context);
         return MediaQuery(
           data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: minScale)),
-          child: child!,
+          child: guarded,
         );
       },
     );
