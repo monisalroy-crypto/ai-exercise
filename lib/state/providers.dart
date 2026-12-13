@@ -11,6 +11,7 @@ import '../domain/symptoms.dart';
 import '../domain/family.dart';
 import '../domain/gym.dart';
 import '../domain/meal_plan.dart';
+import '../domain/cardio.dart';
 import '../domain/coach.dart';
 import '../domain/models.dart';
 import '../domain/recovery_rules.dart';
@@ -1102,3 +1103,37 @@ final easyWeekProvider = Provider<bool>((ref) {
   final every = ref.watch(gymPrefsProvider).easyWeekEvery ?? defaultEasyWeekEvery(p);
   return isEasyWeek(ref.watch(workoutLogProvider), DateTime.now(), every);
 });
+
+/// The walking, running or cycling plan the active person follows, and which sessions are done.
+class CardioProgressNotifier extends Notifier<CardioProgress?> {
+  String get _key => 'cardio:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  CardioProgress? build() => CardioProgress.fromJson(ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key));
+
+  Future<void> set(CardioProgress? p) async {
+    state = p;
+    if (p == null) {
+      await ref.read(storageProvider).delete(_key);
+    } else {
+      await ref.read(storageProvider).write(_key, p.toJson());
+    }
+  }
+}
+
+final cardioProgressProvider = NotifierProvider<CardioProgressNotifier, CardioProgress?>(CardioProgressNotifier.new);
+
+/// GPS distance for walks, runs and rides: off until the person turns it on (13+ only).
+class GpsOnNotifier extends Notifier<bool> {
+  String get _key => 'gps:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  bool build() => ref.read(storageProvider).read<bool>(_key) ?? false;
+
+  Future<void> set(bool on) async {
+    state = on;
+    await ref.read(storageProvider).write(_key, on);
+  }
+}
+
+final gpsOnProvider = NotifierProvider<GpsOnNotifier, bool>(GpsOnNotifier.new);

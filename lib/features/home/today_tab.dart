@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../kids/pet_card.dart';
+import '../../domain/cardio.dart';
 import '../../domain/models.dart';
 import '../../domain/readiness.dart';
 import '../../domain/reminders.dart';
@@ -365,6 +366,16 @@ class TodayTab extends ConsumerWidget {
               for (final s in snacks) ActionChip(label: Text(s.title), onPressed: () => context.push('/snack/${s.id}')),
             ],
           ),
+        ),
+        _ActionCard(
+          icon: Icons.directions_walk,
+          title: 'Walk, run and ride',
+          subtitle: switch (ref.watch(cardioProgressProvider)) {
+            final c? when cardioPlanById(c.planId) != null =>
+              '${cardioPlanById(c.planId)!.name}: ${c.done.length} of ${cardioPlanById(c.planId)!.sessionCount} done.',
+            _ => 'Walking, start running, 5K and 10K, cycling and indoor cardio plans.',
+          },
+          onTap: () => context.push('/cardio'),
         ),
         if (stretchRoutines.where((r) => routineFits(r, suitsPerson(profile))).toList() case final routines
             when routines.isNotEmpty)

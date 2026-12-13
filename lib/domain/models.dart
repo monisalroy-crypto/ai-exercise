@@ -581,18 +581,28 @@ class PainCheck {
 
 /// Activity done outside the app, such as a walk or gardening.
 class OtherActivity {
-  OtherActivity({required this.id, required this.date, required this.name, required this.minutes});
+  OtherActivity({required this.id, required this.date, required this.name, required this.minutes, this.meters});
   final String id;
   final DateTime date;
   final String name;
   final int minutes;
 
-  Map<String, dynamic> toJson() => {'id': id, 'date': date.toIso8601String(), 'name': name, 'minutes': minutes};
+  /// Distance from GPS for walks, runs and rides, when the person turned tracking on.
+  final double? meters;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'date': date.toIso8601String(),
+    'name': name,
+    'minutes': minutes,
+    'meters': ?meters,
+  };
   factory OtherActivity.fromJson(Map<dynamic, dynamic> j) => OtherActivity(
     id: j['id'] as String,
     date: DateTime.parse(j['date'] as String),
     name: j['name'] as String,
     minutes: (j['minutes'] as num).toInt(),
+    meters: (j['meters'] as num?)?.toDouble(),
   );
 }
 
