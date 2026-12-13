@@ -11,6 +11,7 @@ import '../domain/symptoms.dart';
 import '../domain/family.dart';
 import '../domain/gym.dart';
 import '../domain/meal_plan.dart';
+import '../domain/allergens.dart';
 import '../domain/cardio.dart';
 import '../domain/coach.dart';
 import '../domain/models.dart';
@@ -395,7 +396,18 @@ final readinessProvider = Provider<Readiness>((ref) {
 
 final nutritionTargetsProvider = Provider<NutritionTargets?>((ref) {
   final p = ref.watch(activeProfileProvider);
-  return p == null ? null : targetsFor(p);
+  if (p == null) return null;
+  final base = targetsFor(p);
+  if (!ref.watch(adaptiveCaloriesProvider)) return base;
+  final a = ref.watch(adaptiveResultProvider);
+  return a == null ? base : withCalories(base, a);
+});
+
+/// What the food log and weight trend say about calorie needs (null when there isn't enough data yet).
+final adaptiveResultProvider = Provider<AdaptiveCalories?>((ref) {
+  final p = ref.watch(activeProfileProvider);
+  if (p == null) return null;
+  return adaptiveCalories(p, ref.watch(foodProvider), ref.watch(weightLogProvider));
 });
 
 /// Generic per-profile list store for food entries and workout logs.
@@ -1137,3 +1149,38 @@ class GpsOnNotifier extends Notifier<bool> {
 }
 
 final gpsOnProvider = NotifierProvider<GpsOnNotifier, bool>(GpsOnNotifier.new);
+
+/// Allergens the active person avoids. Used to flag foods and leave meals out of the meal plan.
+class AllergiesNotifier extends Notifier<Set<Allergen>> {
+  String get _key => 'allergies:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  Set<Allergen> build() => {
+    for (final n in ref.read(storageProvider).read<List<dynamic>>(_key) ?? const [])
+      ?Allergen.values.where((a) => a.name == n).firstOrNull,
+  };
+
+  Future<void> toggle(Allergen a) async {
+    final next = {...state};
+    if (!next.remove(a)) next.add(a);
+    state = next;
+    await ref.read(storageProvider).write(_key, [for (final x in next) x.name]);
+  }
+}
+
+final allergiesProvider = NotifierProvider<AllergiesNotifier, Set<Allergen>>(AllergiesNotifier.new);
+
+/// Let the calorie target learn from the weight trend (adults, off until turned on).
+class AdaptiveCaloriesNotifier extends Notifier<bool> {
+  String get _key => 'adaptiveKcal:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  bool build() => ref.read(storageProvider).read<bool>(_key) ?? false;
+
+  Future<void> set(bool on) async {
+    state = on;
+    await ref.read(storageProvider).write(_key, on);
+  }
+}
+
+final adaptiveCaloriesProvider = NotifierProvider<AdaptiveCaloriesNotifier, bool>(AdaptiveCaloriesNotifier.new);

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'allergens.dart';
 import 'food_library.dart';
 
 enum Diet { vegetarian, eggetarian, nonVeg }
@@ -204,6 +205,7 @@ List<DayMeals> weekPlan({
   required int proteinG,
   required Diet diet,
   Set<Cuisine> cuisines = const {...Cuisine.values},
+  Set<Allergen> avoid = const {},
 }) {
   final maxLevel = switch (diet) {
     Diet.vegetarian => _v,
@@ -211,8 +213,14 @@ List<DayMeals> weekPlan({
     Diet.nonVeg => _m,
   };
   final chosen = cuisines.isEmpty ? Cuisine.values.toSet() : cuisines;
-  bool ok(_T t) => t.level <= maxLevel && chosen.contains(t.cuisine);
-  bool okOrAny(_T t, List<_T> pool) => ok(t) || (!pool.any(ok) && t.level <= maxLevel);
+  // Leaves out meals whose foods or main ingredients point to an allergen the person avoids.
+  bool safe(_T t) =>
+      avoid.isEmpty ||
+      t.items.every(
+        (i) => clashes(i.$1, avoid).isEmpty && (_ingredients[i.$1] ?? const []).every((x) => clashes(x, avoid).isEmpty),
+      );
+  bool ok(_T t) => t.level <= maxLevel && chosen.contains(t.cuisine) && safe(t);
+  bool okOrAny(_T t, List<_T> pool) => ok(t) || (!pool.any(ok) && t.level <= maxLevel && safe(t));
   final breakfasts = _breakfasts.where((t) => okOrAny(t, _breakfasts)).toList();
   final mains = _mains.where((t) => okOrAny(t, _mains)).toList();
   final snacks = _snacks.where((t) => okOrAny(t, _snacks)).toList();
@@ -224,6 +232,7 @@ List<DayMeals> weekPlan({
       chosen.fold(0, (s, c) => s + (1 << c.index)) * 131;
   final rnd = math.Random(seed);
   final mainOrder = [...mains]..shuffle(rnd);
+  if (breakfasts.isEmpty || mainOrder.isEmpty || snacks.isEmpty) return const [];
 
   final days = <DayMeals>[];
   for (var d = 0; d < 7; d++) {

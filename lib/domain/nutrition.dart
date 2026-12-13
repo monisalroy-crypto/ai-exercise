@@ -1,3 +1,4 @@
+import 'micros.dart';
 import 'models.dart';
 
 class NutritionTargets {
@@ -126,6 +127,7 @@ class Recipe {
     fibreG: total.fibreG / portions,
     sugarG: total.sugarG / portions,
     meal: meal,
+    micros: {for (final e in total.micros.entries) e.key: e.value / portions},
   );
 
   static Recipe fromEntries(String name, int portions, List<FoodEntry> parts) => Recipe(
@@ -141,6 +143,7 @@ class Recipe {
       fatG: parts.fold(0, (s, e) => s + e.fatG),
       fibreG: parts.fold(0, (s, e) => s + e.fibreG),
       sugarG: parts.fold(0, (s, e) => s + e.sugarG),
+      micros: microTotals(parts.map((e) => e.micros)).totals,
     ),
   );
 
@@ -158,3 +161,102 @@ class Recipe {
     }
   }
 }
+
+/// What the weight trend says about real calorie needs.
+class AdaptiveCalories {
+  const AdaptiveCalories({
+    required this.estimatedNeeds,
+    required this.target,
+    required this.kgPerWeek,
+    required this.daysLogged,
+    required this.reason,
+  });
+
+  /// Calories a day that would keep weight steady, from intake and the weight trend.
+  final int estimatedNeeds;
+
+  /// The new daily target (needs plus the goal's change), within safe limits.
+  final int target;
+  final double kgPerWeek;
+  final int daysLogged;
+  final String reason;
+}
+
+/// About 7,700 kcal per kg of body weight change (a common rule of thumb; real numbers vary).
+const kcalPerKg = 7700;
+
+/// Learns calorie needs from the last 28 days: average calories on fully logged days (1,000 kcal or more, at least
+/// 14 such days) and the weight trend (at least 3 weigh-ins spread over 14 days or more). Needs = intake minus
+/// the energy of the weight change. The target then adds the goal's change, stays within 500 kcal of the formula
+/// estimate and never goes under the calorie floor. Adults only; null when there isn't enough data.
+AdaptiveCalories? adaptiveCalories(Profile p, List<FoodEntry> food, List<WeightEntry> weights, {DateTime? now}) {
+  if (p.age < 18 || p.noNumbers) return null;
+  final formula = targetsFor(p).calories;
+  if (formula == null) return null;
+  final today = now ?? DateTime.now();
+  final since = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 28));
+  final byDay = <DateTime, int>{};
+  for (final e in food) {
+    if (e.date.isBefore(since) || e.date.isAfter(today)) continue;
+    final d = DateTime(e.date.year, e.date.month, e.date.day);
+    byDay[d] = (byDay[d] ?? 0) + e.calories;
+  }
+  final full = byDay.values.where((k) => k >= 1000).toList();
+  if (full.length < 14) return null;
+  final ws = weights.where((w) => !w.date.isBefore(since) && !w.date.isAfter(today)).toList()
+    ..sort((a, b) => a.date.compareTo(b.date));
+  if (ws.length < 3 || ws.last.date.difference(ws.first.date).inDays < 14) return null;
+  // Least-squares slope in kg per day.
+  final t0 = ws.first.date;
+  final xs = [for (final w in ws) w.date.difference(t0).inHours / 24];
+  final ys = [for (final w in ws) w.kg];
+  final mx = xs.reduce((a, b) => a + b) / xs.length;
+  final my = ys.reduce((a, b) => a + b) / ys.length;
+  var num = 0.0, den = 0.0;
+  for (var i = 0; i < xs.length; i++) {
+    num += (xs[i] - mx) * (ys[i] - my);
+    den += (xs[i] - mx) * (xs[i] - mx);
+  }
+  if (den == 0) return null;
+  final slope = num / den;
+  final intake = full.reduce((a, b) => a + b) / full.length;
+  final needs = intake - slope * kcalPerKg;
+  final noDeficit = p.pauseDeficit || p.conditionIds.contains('pregnancy');
+  final change = switch (p.goal) {
+    Goal.loseWeight when noDeficit => 0,
+    Goal.loseWeight => -400,
+    Goal.buildStrength => 250,
+    _ => 0,
+  };
+  final floor = p.sex == Sex.male ? 1500 : 1200;
+  var target = (needs + change).clamp(formula - 500.0, formula + 500.0);
+  if (target < floor) target = floor.toDouble();
+  final kgWeek = slope * 7;
+  // Losing more than 1% of body weight a week: don't cut further.
+  final fast = kgWeek < -0.01 * p.weightKg;
+  if (fast && target < formula) target = formula.toDouble();
+  final rounded = (target / 10).round() * 10;
+  final trend = kgWeek.abs() < 0.1
+      ? 'your weight has stayed about the same'
+      : 'your weight has gone ${kgWeek > 0 ? 'up' : 'down'} about ${kgWeek.abs().toStringAsFixed(1)} kg a week';
+  return AdaptiveCalories(
+    estimatedNeeds: (needs / 10).round() * 10,
+    target: rounded,
+    kgPerWeek: kgWeek,
+    daysLogged: full.length,
+    reason:
+        'Over ${full.length} fully logged days you ate about ${(intake / 10).round() * 10} kcal a day and $trend, '
+        'so your body seems to use about ${(needs / 10).round() * 10} kcal a day.'
+        '${fast ? ' You\'re losing weight quickly, so the target won\'t go lower. Talk to your doctor if this wasn\'t planned.' : ''}',
+  );
+}
+
+/// Targets with the learned calorie number swapped in (carbs, fat and fibre follow it).
+NutritionTargets withCalories(NutritionTargets t, AdaptiveCalories a) => NutritionTargets(
+  calories: a.target,
+  proteinG: t.proteinG,
+  carbsG: (a.target * 0.5 / 4).round(),
+  fatG: (a.target * 0.3 / 9).round(),
+  fibreG: (a.target / 1000 * 14).round(),
+  note: 'Learned from your food log and weight trend. ${a.reason}',
+);
