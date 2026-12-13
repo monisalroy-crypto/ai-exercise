@@ -501,3 +501,26 @@ Source: project files research/still-missing-ideas-2026-12-13.md.
   plan note gives the best times (2 to 3 hours after breaking the fast), tips, diabetes thresholds for breaking the fast
   (Johns Hopkins Aramco Healthcare), and "talk to your doctor first" for diabetes, pregnancy or heart conditions.
   Not a fasting timer.
+
+**Phase 3, data and outside info:**
+- Weather and air tips (Settings > Weather, off by default, 13+): rough location (rounded to about 11 km) or a typed
+  town goes to Open-Meteo (free for non-commercial use, no key, CC BY 4.0, attributed on the card); fetched at most
+  every 3 hours. Today shows a card for a hot day (feels like 27 °C or more; 32 °C or more says exercise early, late
+  or indoors and avoid 11am to 3pm, NHS), strong sun (UV 6+, WHO), poor air (US EPA AQI 101+: indoor suggestion for
+  children, over-65s, asthma, lung, heart or blood pressure conditions; 151+: indoors for everyone) and, for asthma,
+  pollen of 50 grains per cubic metre or more (Europe only; the 50 cut-off is our judgement). This also covers the
+  open "hot-day reminder" item as a Today card (no separate notification).
+- More watch data (Progress > From your watch, phone owner 18+ with Health Connect on): last night's sleep, latest
+  scale weight (with "Add to my log"), water from other apps, resting heart rate, and average and peak heart rate in
+  each recent app session. Today's check-in pre-picks the sleep answer from the watch (AASM minimum by age). Breathing
+  sessions of a minute or more are saved to Health Connect as mindfulness (an earlier open item). Older Health
+  Connect versions fall back to fewer data types.
+- Home-screen widget "AI Exercise today": greeting, today's session or "Done today", and this week's sessions and
+  minutes; tapping it opens the app; a PIN-locked profile shows nothing personal.
+- Lock-screen progress: while a workout runs, a quiet notification shows the exercise, set, progress bar and the rest
+  countdown; walk, run and ride sessions show the current part with its countdown.
+- Spreadsheets (Settings > Backup and restore > Spreadsheets): CSV files for workout sets, sessions, food, body weight
+  and measurements, chosen with ticks, sent through the share sheet. Import: workout CSVs from Strong, Hevy or this app
+  (columns found by name, comma or semicolon, several date styles, kg or lb), exercises matched by name, unknown ones
+  become own exercises, a confirm step shows what will be added. Strong and Hevy file layouts were taken from public
+  descriptions and not checked against real exports.

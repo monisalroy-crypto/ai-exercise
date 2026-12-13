@@ -19,7 +19,9 @@ import '../../domain/streaks.dart';
 import '../../domain/stretching.dart';
 import '../../domain/symptoms.dart';
 import '../../domain/programs.dart' show programById;
+import '../../core/health_service.dart' show sleepScoreFor;
 import '../../state/providers.dart';
+import '../weather/weather_screens.dart';
 import '../help/help.dart';
 import '../programs/programs_screen.dart' show WhatNextCard;
 import '../safety/recovery_widgets.dart';
@@ -122,6 +124,7 @@ class TodayTab extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(profile.actionPlan.sentence, style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
         ],
+        const WeatherCard(),
         const SizedBox(height: 20),
         if (!ref.watch(seenTourProvider))
           Card(
@@ -647,7 +650,11 @@ class _ReadinessCard extends ConsumerWidget {
 
 Future<void> _askReadiness(BuildContext context, WidgetRef ref) async {
   final old = ref.read(readinessCheckProvider);
-  var sleep = old?.sleep ?? 1, soreness = old?.soreness ?? 2, energy = old?.energy ?? 1;
+  final watchSleep = ref.read(healthProvider).sleepMinutes;
+  final age = ref.read(activeProfileProvider)?.age ?? 30;
+  var sleep = old?.sleep ?? (watchSleep == null ? 1 : sleepScoreFor(watchSleep, age)),
+      soreness = old?.soreness ?? 2,
+      energy = old?.energy ?? 1;
   Widget row(String label, List<String> options, int value, ValueChanged<int> onPick) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 6,

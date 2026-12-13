@@ -441,6 +441,13 @@ abstract class ProfileListNotifier<T> extends Notifier<List<T>> {
     await _save();
   }
 
+  /// Adds several at once, skipping any whose id is already saved.
+  Future<void> addAll(Iterable<T> items) async {
+    final have = {for (final x in state) idOf(x)};
+    state = [...state, ...items.where((x) => !have.contains(idOf(x)))];
+    await _save();
+  }
+
   Future<void> remove(String id) async {
     state = state.where((x) => idOf(x) != id).toList();
     await _save();

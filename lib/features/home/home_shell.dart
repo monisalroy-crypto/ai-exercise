@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/home_widget_sync.dart';
 import '../../state/providers.dart';
 import '../../state/reminder_sync.dart';
 import '../food/food_tab.dart';
@@ -20,6 +21,16 @@ class HomeShell extends ConsumerStatefulWidget {
   ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
+/// What the home-screen widget shows, kept in step with the plan and activity.
+final _widgetLinesProvider = Provider(
+  (ref) => widgetLines(
+    profile: ref.watch(activeProfileProvider),
+    plan: ref.watch(planProvider),
+    activity: ref.watch(allActivityProvider),
+    now: DateTime.now(),
+  ),
+);
+
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
 
@@ -33,6 +44,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       if (!mounted) return;
       ref.read(healthProvider.notifier).refresh();
       if (ref.read(settingsProvider).remindersOn) syncReminder(ref);
+      syncHomeWidget(ref.read(_widgetLinesProvider));
     });
   }
 
@@ -43,6 +55,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     ref.listen(allActivityProvider, (_, _) {
       if (ref.read(settingsProvider).remindersOn) syncReminder(ref);
     });
+    ref.listen(_widgetLinesProvider, (_, w) => syncHomeWidget(w));
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_index]),

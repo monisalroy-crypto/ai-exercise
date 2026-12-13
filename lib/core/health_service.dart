@@ -6,9 +6,32 @@ import '../domain/models.dart';
 /// What the app reads from Health Connect (where the Pixel Watch syncs
 /// through the Google Health / Fitbit app). Read on the phone, never uploaded.
 class HealthSnapshot {
-  const HealthSnapshot({this.stepsToday, this.restingHeartRate, this.workouts = const [], this.fetched});
+  const HealthSnapshot({
+    this.stepsToday,
+    this.restingHeartRate,
+    this.workouts = const [],
+    this.fetched,
+    this.sleepMinutes,
+    this.weightKg,
+    this.weightDate,
+    this.waterLitresToday,
+    this.heartRates = const [],
+  });
   final int? stepsToday;
   final int? restingHeartRate;
+
+  /// Sleep recorded for last night (sessions ending since yesterday noon), in minutes.
+  final int? sleepMinutes;
+
+  /// Latest body weight from a scale or another app, and when it was taken.
+  final double? weightKg;
+  final DateTime? weightDate;
+
+  /// Drinks logged in other apps today.
+  final double? waterLitresToday;
+
+  /// Heart rate samples from the last 3 days (time, beats per minute), oldest first.
+  final List<(DateTime, int)> heartRates;
 
   /// Workouts recorded by other apps or the watch in the last 14 days.
   final List<WorkoutLog> workouts;
@@ -27,8 +50,26 @@ class HealthService {
   final _health = Health();
   bool _configured = false;
 
-  static const _types = [HealthDataType.STEPS, HealthDataType.RESTING_HEART_RATE, HealthDataType.WORKOUT];
-  static const _access = [HealthDataAccess.READ, HealthDataAccess.READ, HealthDataAccess.READ_WRITE];
+  static const _types = [
+    HealthDataType.STEPS,
+    HealthDataType.RESTING_HEART_RATE,
+    HealthDataType.WORKOUT,
+    HealthDataType.SLEEP_SESSION,
+    HealthDataType.WEIGHT,
+    HealthDataType.WATER,
+    HealthDataType.HEART_RATE,
+    HealthDataType.MINDFULNESS,
+  ];
+  static const _access = [
+    HealthDataAccess.READ,
+    HealthDataAccess.READ,
+    HealthDataAccess.READ_WRITE,
+    HealthDataAccess.READ,
+    HealthDataAccess.READ,
+    HealthDataAccess.READ,
+    HealthDataAccess.READ,
+    HealthDataAccess.WRITE,
+  ];
 
   bool get _supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
@@ -65,11 +106,18 @@ class HealthService {
     if (!_supported) return false;
     try {
       await _configure();
-      return await _health.requestAuthorization(_types, permissions: _access);
-    } catch (e) {
-      debugPrint('Health Connect permission failed: $e');
+    } catch (_) {
       return false;
     }
+    // Older Health Connect versions may not know every type (mindfulness is newer), so fall back to fewer.
+    for (final n in [_types.length, _types.length - 1, 3]) {
+      try {
+        return await _health.requestAuthorization(_types.sublist(0, n), permissions: _access.sublist(0, n));
+      } catch (e) {
+        debugPrint('Health Connect permission failed for $n types: $e');
+      }
+    }
+    return false;
   }
 
   Future<HealthSnapshot> read() async {
@@ -116,7 +164,92 @@ class HealthService {
     } catch (e) {
       debugPrint('Workout read failed: $e');
     }
-    return HealthSnapshot(stepsToday: steps, restingHeartRate: resting, workouts: workouts, fetched: now);
+    int? sleep;
+    try {
+      final pts = await _health.getHealthDataFromTypes(
+        types: const [HealthDataType.SLEEP_SESSION],
+        startTime: midnight.subtract(const Duration(hours: 12)),
+        endTime: now,
+      );
+      if (pts.isNotEmpty) {
+        sleep = pts.fold<int>(0, (a, p) => a + p.dateTo.difference(p.dateFrom).inMinutes);
+      }
+    } catch (e) {
+      debugPrint('Sleep read failed: $e');
+    }
+    double? kg;
+    DateTime? kgDate;
+    try {
+      final pts = await _health.getHealthDataFromTypes(
+        types: const [HealthDataType.WEIGHT],
+        startTime: now.subtract(const Duration(days: 30)),
+        endTime: now,
+      );
+      pts.sort((a, b) => b.dateTo.compareTo(a.dateTo));
+      if (pts.firstOrNull case final p? when p.value is NumericHealthValue) {
+        kg = (p.value as NumericHealthValue).numericValue.toDouble();
+        kgDate = p.dateTo;
+      }
+    } catch (e) {
+      debugPrint('Weight read failed: $e');
+    }
+    double? water;
+    try {
+      final pts = await _health.getHealthDataFromTypes(
+        types: const [HealthDataType.WATER],
+        startTime: midnight,
+        endTime: now,
+      );
+      if (pts.isNotEmpty) {
+        water = pts.fold<double>(
+          0,
+          (a, p) => a + (p.value is NumericHealthValue ? (p.value as NumericHealthValue).numericValue.toDouble() : 0),
+        );
+      }
+    } catch (e) {
+      debugPrint('Water read failed: $e');
+    }
+    var rates = <(DateTime, int)>[];
+    try {
+      final pts = await _health.getHealthDataFromTypes(
+        types: const [HealthDataType.HEART_RATE],
+        startTime: now.subtract(const Duration(days: 3)),
+        endTime: now,
+      );
+      rates = [
+        for (final p in pts)
+          if (p.value is NumericHealthValue) (p.dateFrom, (p.value as NumericHealthValue).numericValue.round()),
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+    } catch (e) {
+      debugPrint('Heart rate samples read failed: $e');
+    }
+    return HealthSnapshot(
+      stepsToday: steps,
+      restingHeartRate: resting,
+      workouts: workouts,
+      fetched: now,
+      sleepMinutes: sleep,
+      weightKg: kg,
+      weightDate: kgDate,
+      waterLitresToday: water,
+      heartRates: rates,
+    );
+  }
+
+  /// Saves a breathing session to Health Connect as mindfulness.
+  Future<void> writeMindfulness(DateTime start, DateTime end) async {
+    if (!_supported || !end.isAfter(start)) return;
+    try {
+      await _configure();
+      await _health.writeMindfulnessSession(
+        startTime: start,
+        endTime: end,
+        sessionType: MindfulnessSessionType.BREATHING,
+        title: 'AI Exercise breathing',
+      );
+    } catch (e) {
+      debugPrint('Mindfulness write failed: $e');
+    }
   }
 
   /// Saves an app session to Health Connect so it shows in Google Health and
@@ -152,4 +285,25 @@ HealthWorkoutActivityType activityTypeFor(List<Exercise> exercises) {
     ExerciseCategory.cardio => HealthWorkoutActivityType.CALISTHENICS,
     _ => HealthWorkoutActivityType.OTHER,
   };
+}
+
+/// Average and highest heart rate between [start] and [end], or null with fewer than 3 samples.
+(int, int)? heartRateDuring(List<(DateTime, int)> samples, DateTime start, DateTime end) {
+  final inside = [
+    for (final (t, bpm) in samples)
+      if (!t.isBefore(start) && !t.isAfter(end)) bpm,
+  ];
+  if (inside.length < 3) return null;
+  final avg = (inside.reduce((a, b) => a + b) / inside.length).round();
+  return (avg, inside.reduce((a, b) => a > b ? a : b));
+}
+
+/// Sleep answer for the readiness check (0 poor, 1 okay, 2 good) from minutes slept and age:
+/// at or above the age's minimum (AASM) is good, within an hour of it okay.
+int sleepScoreFor(int minutes, int age) {
+  final minHours = age <= 12 ? 9 : (age <= 17 ? 8 : 7);
+  final h = minutes / 60;
+  if (h >= minHours) return 2;
+  if (h >= minHours - 1) return 1;
+  return 0;
 }
