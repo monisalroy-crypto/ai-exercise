@@ -12,7 +12,7 @@ Future<(LookupResult, LibraryFood?)> lookUpBarcode(String code) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
   try {
     final uri = Uri.https('world.openfoodfacts.org', '/api/v2/product/$code.json', {
-      'fields': 'product_name,brands,nutriments,serving_quantity,serving_size',
+      'fields': 'product_name,brands,nutriments,serving_quantity,serving_size,allergens_tags,traces_tags',
     });
     final req = await client.getUrl(uri);
     req.headers.set(HttpHeaders.userAgentHeader, 'AIExercise/1.0 (personal fitness app)');

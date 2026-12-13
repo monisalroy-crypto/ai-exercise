@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../domain/food_library.dart';
 import '../../domain/meal_plan.dart';
+import '../../domain/micros.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 
@@ -71,7 +72,20 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       proteinG: targets.proteinG,
       diet: diet,
       cuisines: cuisines,
+      avoid: ref.watch(allergiesProvider),
     );
+    if (plan.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Meal plan')),
+        body: const Padding(
+          padding: EdgeInsets.all(20),
+          child: Text(
+            'No ready-made meals fit your diet, cuisines and allergies together. Try adding a cuisine, or '
+            'log your own meals and save them as recipes.',
+          ),
+        ),
+      );
+    }
     final day = plan[_day];
 
     return Scaffold(
@@ -203,6 +217,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
               fibreG: ((it.food.fibreG ?? 0) * it.servings * 10).round() / 10,
               sugarG: ((it.food.sugarG ?? 0) * it.servings * 10).round() / 10,
               meal: m.name,
+              micros: {for (final e in microsPerServing(it.food).entries) e.key: e.value * it.servings},
             ),
           );
     }

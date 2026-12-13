@@ -3,6 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/allergens.dart';
+import '../../domain/micros.dart';
+import 'nutrients_screen.dart';
+
 import '../../domain/models.dart';
 import '../../domain/nutrition.dart';
 import '../../domain/trends.dart';
@@ -140,6 +144,57 @@ class FoodTab extends ConsumerWidget {
                 onTap: () => context.push('/trends'),
               ),
             ),
+            Builder(
+              builder: (context) {
+                final sodium = today.fold<double>(0, (s, e) => s + (e.micros['sodium'] ?? 0));
+                final avoid = ref.watch(allergiesProvider);
+                return Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.eco_outlined),
+                        title: const Text('Vitamins, minerals and salt'),
+                        subtitle: Text(
+                          today.isEmpty
+                              ? 'Log food to see them.'
+                              : 'Salt so far: ${saltGramsFromSodium(sodium).toStringAsFixed(1)} g '
+                                    '(guide: under ${saltGramsFromSodium(2300).toStringAsFixed(1)} g a day)',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () =>
+                            Navigator.of(context)
+                                .push(MaterialPageRoute<void>(builder: (_) => NutrientsScreen(day: day))),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.no_food_outlined),
+                        title: const Text('Allergies and foods to avoid'),
+                        subtitle: Text(avoid.isEmpty ? 'None set' : avoid.map(allergenLabel).join(', ')),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () =>
+                            Navigator.of(context)
+                                .push(MaterialPageRoute<void>(builder: (_) => const AllergiesScreen())),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            if (targets.calories != null && profile != null && profile.age >= 18)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Learn my calorie target from my weight'),
+                subtitle: Text(switch (ref.watch(adaptiveResultProvider)) {
+                  final a? =>
+                    ref.watch(adaptiveCaloriesProvider)
+                        ? 'On: ${a.target} kcal a day.'
+                        : 'Ready: it would suggest ${a.target} kcal a day. ${a.reason}',
+                  null =>
+                    'Needs 2 weeks of full days of food logging and 3 weigh-ins (Progress > Trends) over 2 weeks. '
+                        'Until then the target is a formula estimate.',
+                }),
+                value: ref.watch(adaptiveCaloriesProvider),
+                onChanged: (v) => ref.read(adaptiveCaloriesProvider.notifier).set(v),
+              ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Show carbs, fat, fibre and sugar'),

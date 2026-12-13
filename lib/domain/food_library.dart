@@ -1,13 +1,16 @@
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'indian_foods.g.dart';
+import 'micros.dart';
 
 enum FoodSource { katori, ifct, usda, openFoodFacts, usdaOnline, gemini }
 
 String sourceLabel(FoodSource s) => switch (s) {
   FoodSource.katori => 'Katori Indian food nutrition dataset, getkatori.com/data (CC BY 4.0), recipe estimate',
   FoodSource.ifct => 'Indian Food Composition Tables 2017, ICMR-NIN',
-  FoodSource.usda => 'USDA FoodData Central (SR Legacy). Food nutrition data from TempoLife (tempolife.app), CC-BY-4.0',
+  FoodSource.usda =>
+    'USDA FoodData Central (SR Legacy). Food nutrition data from TempoLife (tempolife.app), CC-BY-4.0. '
+        'Vitamins and minerals: USDA National Nutrient Database, Release 28 (public domain)',
   FoodSource.openFoodFacts => 'Open Food Facts (ODbL), from the product label. Check it against the pack',
   FoodSource.usdaOnline => 'USDA FoodData Central (public domain), looked up online',
   FoodSource.gemini => 'Google Gemini\'s guess from your photo. Portions are hard to judge from a picture, so check it',
@@ -26,8 +29,10 @@ class LibraryFood {
     this.fatG,
     this.fibreG,
     this.sugarG,
-    this.source,
-  );
+    this.source, {
+    this.micros = const {},
+    this.labelAllergens = const [],
+  });
   final String name;
 
   /// Hindi name, when the source gives one.
@@ -41,6 +46,13 @@ class LibraryFood {
   final double? fibreG;
   final double? sugarG;
   final FoodSource source;
+
+  /// Salt, saturated fat, vitamins and minerals for one serving, by key in micros.dart (empty when unknown).
+  /// Built-in Indian foods keep theirs per 100 g in indian_micros.g.dart; use microsPerServing().
+  final Map<String, double> micros;
+
+  /// Allergen tags from a product label (Open Food Facts), such as "en:milk". Empty for other sources.
+  final List<String> labelAllergens;
 }
 
 List<LibraryFood> _world = const [];
@@ -71,23 +83,30 @@ Future<void> loadWorldFoods() async {
 
 List<LibraryFood> parseWorldFoods(String tsv) {
   double? d(String s) => s.isEmpty ? null : double.tryParse(s);
-  return [
-    for (final line in tsv.split('\n'))
-      if (line.split('\t') case [final name, final kcal, final p, final c, final f, final fib, final sug])
-        LibraryFood(
-          name,
-          '',
-          '100 g',
-          100,
-          double.parse(kcal).round(),
-          d(p) ?? 0,
-          d(c) ?? 0,
-          d(f) ?? 0,
-          d(fib),
-          d(sug),
-          FoodSource.usda,
-        ),
-  ];
+  final out = <LibraryFood>[];
+  for (final line in tsv.split('\n')) {
+    final c = line.split('\t');
+    if (c.length < 7 || c[0].isEmpty) continue;
+    final kcal = double.tryParse(c[1]);
+    if (kcal == null) continue;
+    out.add(
+      LibraryFood(
+        c[0],
+        '',
+        '100 g',
+        100,
+        kcal.round(),
+        d(c[2]) ?? 0,
+        d(c[3]) ?? 0,
+        d(c[4]) ?? 0,
+        d(c[5]),
+        d(c[6]),
+        FoodSource.usda,
+        micros: {for (var i = 0; i < microKeys.length && 7 + i < c.length; i++) microKeys[i]: ?d(c[7 + i].trim())},
+      ),
+    );
+  }
+  return out;
 }
 
 /// Case-insensitive search on the name and Hindi name. Every typed word must
@@ -333,5 +352,27 @@ LibraryFood? foodFromOpenFoodFacts(Map<String, dynamic> json) {
     v('fiber_100g') == null ? null : r(v('fiber_100g')),
     v('sugars_100g') == null ? null : r(v('sugars_100g')),
     FoodSource.openFoodFacts,
+    micros: {
+      // Open Food Facts stores these in grams per 100 g.
+      for (final (key, off, scale) in const [
+        ('sodium', 'sodium_100g', 1000.0),
+        ('satFat', 'saturated-fat_100g', 1.0),
+        ('potassium', 'potassium_100g', 1000.0),
+        ('calcium', 'calcium_100g', 1000.0),
+        ('iron', 'iron_100g', 1000.0),
+        ('magnesium', 'magnesium_100g', 1000.0),
+        ('zinc', 'zinc_100g', 1000.0),
+        ('vitC', 'vitamin-c_100g', 1000.0),
+        ('vitD', 'vitamin-d_100g', 1e6),
+        ('vitB12', 'vitamin-b12_100g', 1e6),
+        ('folate', 'vitamin-b9_100g', 1e6),
+        ('vitA', 'vitamin-a_100g', 1e6),
+      ])
+        if (v(off) case final x? when x >= 0) key: x * scale * f,
+    },
+    labelAllergens: [
+      for (final k in const ['allergens_tags', 'traces_tags'])
+        for (final t in (p[k] as List?) ?? const []) '$t',
+    ],
   );
 }

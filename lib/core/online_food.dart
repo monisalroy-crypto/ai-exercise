@@ -114,6 +114,23 @@ List<LibraryFood> foodsFromUsdaSearch(Map<String, dynamic> json) {
         n[1079] == null ? null : r1(n[1079]),
         n[2000] == null ? null : r1(n[2000]),
         FoodSource.usdaOnline,
+        micros: {
+          for (final (key, id) in const [
+            ('sodium', 1093),
+            ('satFat', 1258),
+            ('potassium', 1092),
+            ('calcium', 1087),
+            ('iron', 1089),
+            ('magnesium', 1090),
+            ('zinc', 1095),
+            ('vitC', 1162),
+            ('vitD', 1114),
+            ('vitB12', 1178),
+            ('folate', 1190),
+            ('vitA', 1106),
+          ])
+            key: ?n[id],
+        },
       ),
     );
   }

@@ -53,6 +53,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Carbs'), findsOneWidget);
     expect(find.text('Fibre'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Life happened'), 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Life happened'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Weight loss is paused'), findsOneWidget);
@@ -186,9 +187,11 @@ void main() {
     await tester.tap(find.byTooltip('Previous day'));
     await tester.pumpAndSettle();
     expect(find.text('Yesterday'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Yesterday toast'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Yesterday toast'), findsOneWidget);
     expect(find.textContaining('Add food to'), findsOneWidget);
     expect(find.text('Water today'), findsNothing);
+    await tester.scrollUntilVisible(find.byTooltip('Next day'), -300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byTooltip('Next day'));
     await tester.pumpAndSettle();
     expect(find.text('Today'), findsWidgets);

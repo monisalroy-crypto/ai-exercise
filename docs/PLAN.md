@@ -369,6 +369,27 @@ matter if the app is published.
   total distance and pace are kept, never the route. Inaccurate fixes, GPS jumps and standing-still wobble are
   ignored. Not tried on a phone yet. No map (map tiles would need an online service).
 
+**Phase 3, food (done):**
+- Vitamins, minerals and salt: Food > "Vitamins, minerals and salt" shows the day's salt, saturated fat, potassium,
+  calcium, iron, magnesium, zinc, vitamins C, D, B12, A and folate against US Daily Values, and says how many foods
+  had data. Data: USDA SR28 (public domain, via npm fda-nutrient-database) matched to the world food list by name,
+  or by identical calories, protein and fat plus similar words (5,188 of 5,934 foods; 746 have only salt from
+  TempoLife); IFCT 2017 for Indian fruits, nuts, milk and eggs (no B12 or vitamin D there); Open Food Facts
+  barcodes; USDA online search. Katori dishes, typed foods and photo guesses have none. Regenerate with
+  tool/add_micros.py and tool/make_indian_micros.py. Salt so far shows on the Food tab.
+- Allergy filter (Food > "Allergies and foods to avoid"): milk, egg, peanut, tree nuts, soy, wheat and gluten,
+  fish, shellfish, sesame. Search results and the amount sheet say "may contain"; meal plans leave such meals out.
+  Works from food names (plus packet allergen and trace lists for barcodes), so it says to always read the label.
+- Nutrition label photo (Add food > "Read a nutrition label"): ML Kit text recognition on the phone (Latin
+  script), reads calories (kcal or kJ), protein, carbs, fat, saturated fat, fibre, sugars, salt or sodium, per
+  100 g or per serving; the person checks every number and says how much they had. Photo is deleted after reading.
+- Voice logging (Add food > "Say what you ate"): on-device speech, or type the sentence; splits foods, numbers,
+  units (bowl, cup, slice, grams...) and the meal; matches the food list; the person ticks and adjusts each one.
+- Calorie target that learns (adults, off until switched on): from 28 days, at least 14 fully logged days and 3
+  weigh-ins over 2 weeks: needs = average intake minus weight change x 7,700 kcal/kg; then the goal's change,
+  within 500 kcal of the formula, never under the floor, and never lower while losing over 1% of body weight a week.
+- Not tested on a phone yet: label reading and voice logging.
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.

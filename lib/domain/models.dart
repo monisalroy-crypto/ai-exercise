@@ -382,7 +382,11 @@ class FoodEntry {
     this.fibreG = 0,
     this.sugarG = 0,
     this.meal = 'Snack',
+    this.micros = const {},
   });
+
+  /// Salt, saturated fat, vitamins and minerals for this portion, by key in micros.dart. Empty when not known.
+  final Map<String, double> micros;
 
   final String id;
   final DateTime date;
@@ -406,6 +410,7 @@ class FoodEntry {
     'fibreG': fibreG,
     'sugarG': sugarG,
     'meal': meal,
+    if (micros.isNotEmpty) 'micros': micros,
   };
 
   factory FoodEntry.fromJson(Map<dynamic, dynamic> j) {
@@ -421,6 +426,10 @@ class FoodEntry {
       fibreG: g('fibreG'),
       sugarG: g('sugarG'),
       meal: j['meal'] as String? ?? 'Snack',
+      micros: {
+        for (final e in ((j['micros'] as Map?) ?? const {}).entries)
+          if (e.value is num) '${e.key}': (e.value as num).toDouble(),
+      },
     );
   }
 }

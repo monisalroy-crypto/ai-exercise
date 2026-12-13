@@ -2,6 +2,7 @@
 # Input: data/tempolife-foods.csv from the npm package tempo-food-db (CC BY 4.0, "Food nutrition data from
 # TempoLife (tempolife.app), CC-BY-4.0"). Only rows whose source is usda_sr_legacy are kept: those are
 # USDA FoodData Central SR Legacy values (public domain). First row wins when a name repeats.
+# Then run tool/add_micros.py to add salt, vitamins and minerals.
 # Usage: python3 tool/make_world_foods.py tempolife-foods.csv assets/food/world_foods.tsv
 import csv, sys
 src, out = sys.argv[1], sys.argv[2]

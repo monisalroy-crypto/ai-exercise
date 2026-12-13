@@ -4,10 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/barcode_lookup.dart';
 import '../../core/online_food.dart';
 import '../../domain/food_library.dart';
+import '../../domain/micros.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 import 'barcode_screen.dart';
 import 'food_photo_screen.dart';
+import 'label_scan_screen.dart';
+import 'voice_food_screen.dart';
+import '../../domain/allergens.dart';
 
 String _meal(DateTime now) => now.hour < 11
     ? 'Breakfast'
@@ -87,6 +91,7 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
   Widget build(BuildContext context) {
     final results = searchFoods(_q);
     final full = ref.watch(settingsProvider).fullMacros;
+    final avoid = ref.watch(allergiesProvider);
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.9,
@@ -121,6 +126,34 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
             title: const Text('Take a photo of your food'),
             subtitle: const Text('The phone guesses the dish (no internet), you check it'),
             onTap: _photo,
+          ),
+          ListTile(
+            leading: const Icon(Icons.mic_none),
+            title: const Text('Say what you ate'),
+            subtitle: const Text('"Two rotis and a bowl of dal". You check each food before it\'s saved'),
+            onTap: () async {
+              final meal = _meal(DateTime.now());
+              final saved = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) => VoiceFoodScreen(meal: meal, date: foodTimeFor(ref.read(foodDayProvider), meal)),
+                ),
+              );
+              if (saved == true && context.mounted) Navigator.pop(context, false);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.document_scanner_outlined),
+            title: const Text('Read a nutrition label'),
+            subtitle: const Text('Photo of the table on a packet. Read on your phone, you check the numbers'),
+            onTap: () async {
+              final meal = _meal(DateTime.now());
+              final saved = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) => LabelScanScreen(meal: meal, date: foodTimeFor(ref.read(foodDayProvider), meal)),
+                ),
+              );
+              if (saved == true && context.mounted) Navigator.pop(context, false);
+            },
           ),
           ListTile(
             leading: const Icon(Icons.qr_code_scanner),
@@ -158,6 +191,8 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
                             if (f.altName.isNotEmpty) f.altName,
                             f.serving,
                             if (full) '${f.proteinG.round()} g protein',
+                            if (clashes(f.name, avoid, tags: f.labelAllergens) case final c when c.isNotEmpty)
+                              'May contain ${c.map(allergenLabel).join(', ').toLowerCase()}',
                           ].join(' · '),
                         ),
                         trailing: Text('${f.kcal} kcal'),
@@ -200,6 +235,25 @@ Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) as
             spacing: 12,
             children: [
               Text(f.name, style: Theme.of(ctx).textTheme.titleLarge),
+              if (clashes(f.name, ref.read(allergiesProvider), tags: f.labelAllergens) case final c when c.isNotEmpty)
+                Card(
+                  color: Theme.of(ctx).colorScheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        const Icon(Icons.warning_amber_rounded),
+                        Expanded(
+                          child: Text(
+                            'May contain ${c.map(allergenLabel).join(', ').toLowerCase()}, which you avoid. '
+                            'Check the label or recipe.',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               Text(perGram ? 'How much? Values are per 100 g.' : 'How much? One serving is ${f.serving}.'),
               if (f.source == FoodSource.usdaOnline && f.altName.isNotEmpty) Text('Typical portion: ${f.altName}.'),
               Wrap(
@@ -257,6 +311,7 @@ Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) as
           fibreG: r(f.fibreG ?? 0),
           sugarG: r(f.sugarG ?? 0),
           meal: meal,
+          micros: {for (final e in microsPerServing(f).entries) e.key: e.value * times},
         ),
       );
   return true;
