@@ -56,7 +56,14 @@ jobs:
       - name: Build APK
         env:
           PRIVATE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=APP_BUILD=${{ github.run_number }}
+        # Gradle downloads sometimes fail on the build machines for a minute; try up to 3 times.
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release --build-number=${{ github.run_number }} --dart-define=APP_BUILD=${{ github.run_number }} && exit 0
+            echo "Build attempt $i failed; retrying in 60 seconds."
+            sleep 60
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v7
         with:
