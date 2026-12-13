@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart' show WidgetsBinding;
@@ -7,7 +8,9 @@ import 'package:uuid/uuid.dart';
 
 import '../core/health_service.dart';
 import '../core/storage.dart';
+import '../core/watch_link.dart';
 import '../domain/symptoms.dart';
+import '../domain/watch_protocol.dart';
 import '../domain/family.dart';
 import '../domain/gym.dart';
 import '../domain/meal_plan.dart';
@@ -1234,3 +1237,80 @@ class TempoNotifier extends Notifier<Tempo> {
 }
 
 final tempoProvider = NotifierProvider<TempoNotifier, Tempo>(TempoNotifier.new);
+
+final watchLinkProvider = Provider<WatchLink>((ref) => WatchLink());
+
+/// Today's session as the Pixel Watch app shows it: what the phone would run, with each exercise's rest.
+WatchSession? watchSessionFor(Profile? profile, WeeklyPlan? plan, GymPrefs prefs, DateTime now) {
+  if (profile == null || plan == null) return null;
+  if (plan.blocked) {
+    return WatchSession(day: dayKey(now), title: 'On hold: see your phone', person: profile.id, items: const []);
+  }
+  final day = plan.forWeekday(now.weekday);
+  return WatchSession(
+    day: dayKey(now),
+    title: day.title,
+    person: profile.id,
+    items: [
+      for (final p in day.all)
+        WatchItem(
+          id: p.exercise.id,
+          name: p.exercise.name,
+          sets: p.sets ?? p.exercise.sets,
+          reps: (p.seconds ?? p.exercise.seconds) == null ? (p.reps ?? p.exercise.reps) : null,
+          seconds: p.seconds ?? p.exercise.seconds,
+          restSeconds: clampRest(prefs.rest[p.exercise.id] ?? defaultRestSeconds(p.exercise)),
+          tip: p.exercise.steps.isEmpty ? '' : p.exercise.steps.last,
+        ),
+    ],
+  );
+}
+
+/// Keeps the watch up to date with today's session and logs sessions finished on the watch. Watched by the app.
+final watchSyncProvider = Provider<void>((ref) {
+  if (!WatchLink.supported) return;
+  final link = ref.watch(watchLinkProvider);
+  final s = watchSessionFor(
+    ref.watch(activeProfileProvider),
+    ref.watch(planProvider),
+    ref.watch(gymPrefsProvider),
+    DateTime.now(),
+  );
+  if (s != null) unawaited(link.sendSession(s));
+});
+
+/// Logs sessions finished on the watch, once each, to the family member they were for.
+final watchInboxProvider = Provider<void>((ref) {
+  if (!WatchLink.supported) return;
+  final sub = ref.watch(watchLinkProvider).finished().listen((list) => logWatchSessions(ref, list));
+  ref.onDispose(sub.cancel);
+});
+
+Future<void> logWatchSessions(Ref ref, List<WatchFinished> list) async {
+  final storage = ref.read(storageProvider);
+  final seen = {...?storage.read<List<dynamic>>('watchSeen')?.map((e) => '$e')};
+  final profiles = {for (final p in ref.read(profilesProvider)) p.id};
+  var changed = false;
+  for (final f in list) {
+    if (seen.contains(f.id) || !profiles.contains(f.person) || f.setsDone.isEmpty) continue;
+    seen.add(f.id);
+    changed = true;
+    final log = WorkoutLog(
+      id: 'watch-${f.id}',
+      date: f.date,
+      exerciseIds: f.setsDone.keys.toList(),
+      minutes: f.minutes,
+    );
+    if (ref.read(activeProfileProvider)?.id == f.person) {
+      await ref.read(workoutLogProvider.notifier).add(log);
+    } else {
+      final key = 'workouts:${f.person}';
+      final existing = storage.read<List<dynamic>>(key) ?? const [];
+      await storage.write(key, [...existing, log.toJson()]);
+    }
+  }
+  if (changed) {
+    final keep = seen.toList();
+    await storage.write('watchSeen', keep.length > 200 ? keep.sublist(keep.length - 200) : keep);
+  }
+}

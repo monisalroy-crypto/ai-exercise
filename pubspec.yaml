@@ -63,6 +63,7 @@ dependencies:
   url_launcher: ^6.3.3
   geolocator: ^14.2.0
   google_mlkit_text_recognition: ^1.0.3
+  watch_connectivity: ^0.2.11
 
 dev_dependencies:
   flutter_test:

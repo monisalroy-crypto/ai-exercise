@@ -137,6 +137,8 @@ class AiExerciseApp extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final router = ref.watch(routerProvider);
     ref.watch(myExercisesProvider); // puts the person's own exercises into the lookup
+    ref.watch(watchSyncProvider); // today's session to the Pixel Watch app, if there is one
+    ref.watch(watchInboxProvider); // sessions finished on the watch
     return MaterialApp.router(
       title: 'AI Exercise',
       debugShowCheckedModeBanner: false,
