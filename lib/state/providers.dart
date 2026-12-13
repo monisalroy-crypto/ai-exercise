@@ -12,6 +12,7 @@ import '../core/watch_link.dart';
 import '../domain/symptoms.dart';
 import '../domain/watch_protocol.dart';
 import '../domain/family.dart';
+import '../domain/fasting.dart';
 import '../domain/gym.dart';
 import '../domain/meal_plan.dart';
 import '../domain/allergens.dart';
@@ -128,9 +129,10 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
   final coach = ref.watch(coachPlanProvider);
   var readiness = ref.watch(readinessProvider);
   final bpHigh = bloodPressureTooHigh(ref.watch(measurementsProvider), now);
+  final fasting = ref.watch(fastingProvider).activeAt(now) && p.age >= fastingMinAge;
   if (resting || bpHigh) {
     readiness = Readiness.recovery;
-  } else if (pacing.on && readiness == Readiness.ready) {
+  } else if ((pacing.on || fasting) && readiness == Readiness.ready) {
     readiness = Readiness.easier;
   }
   ref.watch(myExercisesProvider);
@@ -138,7 +140,7 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
   final easyWeek = isEasyWeek(ref.watch(workoutLogProvider), now, gym.easyWeekEvery ?? defaultEasyWeekEvery(p));
   var progress = progressFor(ref.watch(workoutLogProvider));
   if (easyWeek && progress == Progress.harder) progress = Progress.same;
-  if ((pacing.on || rebuilding) && progress == Progress.harder) progress = Progress.same;
+  if ((pacing.on || rebuilding || fasting) && progress == Progress.harder) progress = Progress.same;
   final built = PlanBuilder().build(
     p,
     easier: easier,
@@ -151,6 +153,7 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
   );
   final extra = [
     if (bpHigh) bloodPressurePauseNote,
+    if (fasting) fastingPlanNote,
     if (ref.watch(illnessProvider) case final r? when illness != IllnessStage.none) illnessMessage(r, now),
     if (pacing.on)
       crashed
@@ -900,6 +903,37 @@ class DayModeNotifier extends Notifier<DayMode> {
 }
 
 final dayModeProvider = NotifierProvider<DayModeNotifier, DayMode>(DayModeNotifier.new);
+
+/// Fasting mode (for example Ramadan), per profile.
+class FastingNotifier extends Notifier<FastingMode> {
+  String get _key => 'fasting:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  FastingMode build() => FastingMode.fromJson(ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key));
+
+  Future<void> set(FastingMode m) async {
+    state = m;
+    await ref.read(storageProvider).write(_key, m.toJson());
+  }
+}
+
+final fastingProvider = NotifierProvider<FastingNotifier, FastingMode>(FastingNotifier.new);
+
+/// Lessons read, per profile.
+class LessonsReadNotifier extends Notifier<Set<String>> {
+  String get _key => 'lessonsRead:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  Set<String> build() => {...?ref.read(storageProvider).read<List<dynamic>>(_key)?.cast<String>()};
+
+  Future<void> markRead(String id) async {
+    if (state.contains(id)) return;
+    state = {...state, id};
+    await ref.read(storageProvider).write(_key, state.toList());
+  }
+}
+
+final lessonsReadProvider = NotifierProvider<LessonsReadNotifier, Set<String>>(LessonsReadNotifier.new);
 
 /// The family team challenge on this phone (shared by every profile here).
 class FamilyChallengeNotifier extends Notifier<FamilyChallenge?> {

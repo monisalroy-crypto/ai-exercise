@@ -478,3 +478,26 @@ Source: project files research/still-missing-ideas-2026-12-13.md.
   reach, back scratch, 8-foot up and go) with steps, safety notes, timers or stopwatch, pocket counting for the chair
   stand and step test, results saved as measurements (so they reach the doctor PDF), own trend only (no norm tables,
   whose licence was not checked), next check due after 12 weeks.
+
+**Phase 2, programmes and lessons:**
+- New conditions: "Use a wheelchair" (everything seated, like "seated only", with a wheelchair note) and "Lung
+  condition (for example COPD)" (strict: no high-intensity or breath-holding moves; pulmonary rehab and pursed-lip
+  breathing note).
+- New programs (all go through the usual safety checks): Knee and hip arthritis (NICE: tailored exercise is a core
+  treatment), Steady blood sugar (ACSM: 150 minutes plus strength on 2 days; walks after meals; 3 minutes every 30
+  minutes of sitting), Easier breathing (lung conditions), Getting ready for an operation (prehab; evidence weak, said
+  so), Steady for life (12 weeks, Otago-style strength and balance), Wheelchair fitness (spinal cord injury guidelines:
+  20 minutes of cardio and 3 sets of strength twice a week; back-of-shoulder strength; weight shift every 15 minutes,
+  Toronto Rehab).
+- Sport warm-up (Today > Stretch and loosen up): running drills, strength, landing and balance in the style of FIFA
+  11+ (about 30% fewer injuries in trials), written for this app; children get easier versions (no Nordic or squat
+  jumps under the exercises' minimum ages); knee pain removes jumping and cutting.
+- 11 new exercises: jogging drills, side shuffle, Nordic hamstring lower, squat jump, side hops, plant and change
+  direction, wheelchair pushing, pressure relief, seated band outward turn, pursed-lip breathing, walking backwards and
+  sideways. No stick-figure demos yet.
+- Understand your pain (Progress and Physio mode, 13+): 8 short lessons (hurt and harm, back, joints, the traffic
+  light, flare-ups, sleep and stress, pacing, when to get checked), read aloud on tap, marked when read.
+- Fasting mode (Settings, 13+; for example Ramadan): until a chosen date, sessions are lighter, nothing steps up, a
+  plan note gives the best times (2 to 3 hours after breaking the fast), tips, diabetes thresholds for breaking the fast
+  (Johns Hopkins Aramco Healthcare), and "talk to your doctor first" for diabetes, pregnancy or heart conditions.
+  Not a fasting timer.

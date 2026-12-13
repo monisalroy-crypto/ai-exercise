@@ -19,6 +19,11 @@ bool equipmentSatisfies(Set<Equipment> have, Equipment need) => switch (need) {
 
 enum AgeGroup { child, teen, adult, senior }
 
+extension ProfileSitting on Profile {
+  /// Every exercise must be done sitting: chosen in setup, or the person uses a wheelchair.
+  bool get sitsOnly => seatedOnly || conditionIds.contains('wheelchair_user');
+}
+
 AgeGroup ageGroupFor(int age) {
   if (age < 13) return AgeGroup.child;
   if (age < 18) return AgeGroup.teen;

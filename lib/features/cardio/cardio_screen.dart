@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cardio.dart';
+import '../../domain/models.dart';
 import '../../state/providers.dart';
 
 IconData cardioIcon(CardioKind k) => switch (k) {
@@ -141,7 +142,7 @@ class CardioScreen extends ConsumerWidget {
                   label: const Text('Run'),
                   onPressed: () => context.push('/cardio/session?free=run'),
                 ),
-              if (!p.seatedOnly && !pacing)
+              if (!p.sitsOnly && !pacing)
                 ActionChip(
                   avatar: const Icon(Icons.directions_bike),
                   label: const Text('Ride'),

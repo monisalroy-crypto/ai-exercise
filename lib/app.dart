@@ -38,6 +38,7 @@ import 'state/providers.dart';
 import 'features/alone/alone_screens.dart';
 import 'features/fitness_check/fitness_check_screen.dart';
 import 'features/motion/motion_screens.dart';
+import 'features/lessons/lessons_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -85,6 +86,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/alone-check', builder: (_, _) => const AloneCheckScreen()),
       GoRoute(path: '/fitness-check', builder: (_, _) => const FitnessCheckScreen()),
       GoRoute(path: '/sway', builder: (_, _) => const SwayTestScreen()),
+      GoRoute(path: '/lessons', builder: (_, _) => const LessonsScreen()),
+      GoRoute(path: '/fasting', builder: (_, _) => const FastingScreen()),
       GoRoute(
         path: '/exercise/:id',
         builder: (_, s) => ExerciseDetailScreen(exercise: exercisesById[s.pathParameters['id']]!),

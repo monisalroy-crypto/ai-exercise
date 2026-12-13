@@ -166,6 +166,23 @@ const conditions = <Condition>[
         'hours later, even overnight after an evening workout: check before bed. Ask your diabetes team how to '
         'adjust your dose or food for exercise. Never use the app\'s food estimates to work out an insulin dose.',
   ),
+  Condition(
+    id: 'wheelchair_user',
+    label: 'Use a wheelchair',
+    note:
+        'Every exercise is done sitting. Strengthen the back of your shoulders and stretch your chest to protect '
+        'your shoulders from pushing. Shift your weight every 15 minutes. Try the Wheelchair fitness program.',
+  ),
+  Condition(
+    id: 'lung_condition',
+    label: 'Lung condition (for example COPD)',
+    avoid: {Trait.highIntensity, Trait.breathHoldRisk},
+    strict: true,
+    note:
+        'Getting out of breath when you exercise is normal and safe; rest before you get very short of breath and '
+        'use pursed-lip breathing. Keep your inhaler with you. Ask your doctor about pulmonary rehabilitation '
+        '(free on the NHS in the UK). Try the Easier breathing program.',
+  ),
 ];
 
 Condition? conditionById(String id) {

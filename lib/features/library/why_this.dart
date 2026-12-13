@@ -35,7 +35,7 @@ List<String> whyThis(Profile p, Exercise e) {
       'it avoids the movements to skip.',
     );
   }
-  if (p.seatedOnly && e.seated) reasons.add('Done sitting down, as you asked.');
+  if (p.sitsOnly && e.seated) reasons.add('Done sitting down, as you asked.');
   if (p.safeMode || e.level == 1 && p.age >= 65) reasons.add('Gentle level.');
   return reasons;
 }

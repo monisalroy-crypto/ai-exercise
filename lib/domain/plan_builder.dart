@@ -75,7 +75,7 @@ class PlanBuilder {
         e.minAge <= p.age &&
         e.traits.intersection(avoid).isEmpty &&
         equipmentSatisfies(p.equipment, e.equipment) &&
-        (!p.seatedOnly || e.seated);
+        (!p.sitsOnly || e.seated);
 
     bool allowedAtLevel(Exercise e) => allowed(e) && e.level <= maxLevel;
 
@@ -159,7 +159,7 @@ class PlanBuilder {
       if (e != null && !main.any((x) => x.exercise.id == e.id)) main.add(dose(e));
     }
 
-    if (p.seatedOnly) {
+    if (p.sitsOnly) {
       add(pickBest(['seated_knee_extension']));
       add(pickBest(['seated_arm_press']));
       add(pickBest(['seated_row_squeeze']));
@@ -184,7 +184,7 @@ class PlanBuilder {
       }
     }
     final balanceExtras = <Exercise>[];
-    if (!p.seatedOnly &&
+    if (!p.sitsOnly &&
         (group == AgeGroup.senior ||
             fallRisk ||
             p.goal == Goal.stayActiveSenior ||
@@ -222,7 +222,7 @@ class PlanBuilder {
     final canSplit =
         days >= 4 &&
         !gentle &&
-        !p.seatedOnly &&
+        !p.sitsOnly &&
         p.goal != Goal.mobilityAndPain &&
         (group == AgeGroup.adult || group == AgeGroup.teen);
     final squat = ['goblet_squat', 'squat', 'sit_to_stand'];
@@ -296,7 +296,7 @@ class PlanBuilder {
     // A ready-made program replaces the automatic sessions. Each chain still
     // goes through the same safety checks; reps rise a little every two weeks
     // unless today is meant to be easier.
-    final steady = !gentle && !easier && !tired && group != AgeGroup.child && !p.seatedOnly;
+    final steady = !gentle && !easier && !tired && group != AgeGroup.child && !p.sitsOnly;
     final bump = steady && program != null ? ((programWeek - 1) ~/ 2).clamp(0, 3) : 0;
     PlannedExercise progDose(Exercise e) {
       final base = dose(e);
@@ -394,7 +394,11 @@ class PlanBuilder {
       if (up) 'Stepping up a little: your recent sessions felt easy. Rate each session so the app can keep adjusting.',
       if (progress == Progress.easier && !easier) 'A bit easier this week: your last sessions felt too hard.',
       if (easier) 'Easier this week because of the pain you reported. It goes back up when the pain settles.',
-      if (p.seatedOnly) 'Seated plan: every exercise is done sitting on a sturdy chair without wheels.',
+      if (p.conditionIds.contains('wheelchair_user'))
+        'Wheelchair plan: every exercise is done sitting. Put the brakes on for everything except pushing, and '
+            'shift your weight every 15 minutes.'
+      else if (p.sitsOnly)
+        'Seated plan: every exercise is done sitting on a sturdy chair without wheels.',
       if (fallRisk) 'Balance training is in every session to help prevent falls. Keep a sturdy chair close by.',
       if (gentle && !safety.worthShowing && !flare && !recovery && !p.safeMode)
         'Your plan is gentle because of a condition you chose. Get medical advice before doing more.',
@@ -441,7 +445,7 @@ List<Exercise> alternativesFor(Profile p, Exercise e, {List<Exercise>? library})
             x.level <= plan.maxLevel &&
             !p.pausedExercises.contains(x.id) &&
             equipmentSatisfies(p.equipment, x.equipment) &&
-            (!p.seatedOnly || x.seated) &&
+            (!p.sitsOnly || x.seated) &&
             (e.areas.isEmpty || x.areas.intersection(e.areas).isNotEmpty || e.category != ExerciseCategory.physio),
       )
       .toList();
@@ -467,7 +471,7 @@ bool Function(Exercise) suitsPerson(Profile p) {
       e.minAge <= p.age &&
       e.traits.intersection(avoid).isEmpty &&
       equipmentSatisfies(p.equipment, e.equipment) &&
-      (!p.seatedOnly || e.seated);
+      (!p.sitsOnly || e.seated);
 }
 
 /// Checks for moves a coach or physio prescribed. The professional chooses the difficulty and may work on a
@@ -487,7 +491,7 @@ bool Function(Exercise) suitsPrescribed(Profile p, {bool gentle = false}) {
       e.minAge <= p.age &&
       e.traits.intersection(avoid).isEmpty &&
       equipmentSatisfies(p.equipment, e.equipment) &&
-      (!p.seatedOnly || e.seated);
+      (!p.sitsOnly || e.seated);
 }
 
 /// A plain note naming prescribed moves the safety checks left out, or null if none were.

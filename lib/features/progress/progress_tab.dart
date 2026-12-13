@@ -145,6 +145,17 @@ class ProgressTab extends ConsumerWidget {
             onTap: () => context.push('/my-coach'),
           ),
         ),
+        if ((ref.watch(activeProfileProvider)?.age ?? 18) >= 13)
+          Card(
+            margin: const EdgeInsets.only(top: 12),
+            child: ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Understand your pain'),
+              subtitle: const Text('Short reads on pain, flare-ups and why moving helps'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/lessons'),
+            ),
+          ),
         if ((ref.watch(activeProfileProvider)?.age ?? 18) >= 18)
           Card(
             margin: const EdgeInsets.only(top: 12),

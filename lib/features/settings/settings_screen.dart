@@ -294,6 +294,18 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/alone-check'),
           ),
+          if ((ref.watch(activeProfileProvider)?.age ?? 18) >= 13)
+            ListTile(
+              leading: const Icon(Icons.nightlight_outlined),
+              title: const Text('Fasting mode'),
+              subtitle: Text(
+                ref.watch(fastingProvider).activeAt(DateTime.now())
+                    ? 'On: lighter sessions, best times after breaking the fast'
+                    : 'For religious fasts such as Ramadan',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/fasting'),
+            ),
           SwitchListTile(
             secondary: const Icon(Icons.battery_3_bar_outlined),
             title: const Text('Pacing mode'),

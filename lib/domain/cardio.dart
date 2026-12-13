@@ -297,7 +297,7 @@ bool cardioPlanSuits(CardioPlan plan, Profile p, {bool pacing = false}) {
 /// Why a plan isn't offered, in plain words.
 String cardioWhyNot(CardioPlan plan, Profile p) {
   if (p.age < plan.minAge) return 'For ages ${plan.minAge} and up.';
-  if (p.seatedOnly && !plan.seated) return 'You have "seated only" on.';
+  if (p.sitsOnly && !plan.seated) return 'You have "seated only" on.';
   if (plan.traits.contains(Trait.highImpact)) {
     return 'Running is high impact, and your age, health answers or conditions say to avoid that for now. '
         'Walking is a great choice instead.';

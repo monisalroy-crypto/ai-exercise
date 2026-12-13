@@ -145,6 +145,27 @@ const stretchRoutines = <StretchRoutine>[
       ['figure4_stretch'],
     ],
   ),
+  StretchRoutine(
+    id: 'sport_warmup',
+    title: 'Sport warm-up (fewer injuries)',
+    blurb:
+        'Before football, netball, basketball or any running sport, 2 or 3 times a week: running drills, strength, '
+        'landing and balance. Warm-ups like this (FIFA 11+) cut injuries by about 30% in trials.',
+    minutes: 20,
+    chains: [
+      ['jog_drills', 'march'],
+      ['side_shuffle', 'step_touch'],
+      ['leg_swings'],
+      ['plank', 'incline_plank'],
+      ['side_plank', 'bird_dog'],
+      ['nordic_hamstring', 'single_leg_bridge', 'glute_bridge'],
+      ['single_leg_stand'],
+      ['squat', 'mini_squat'],
+      ['squat_jump', 'small_jumps'],
+      ['lateral_hop'],
+      ['plant_and_cut', 'high_knees'],
+    ],
+  ),
 ];
 
 StretchRoutine? stretchRoutineById(String id) => stretchRoutines.where((r) => r.id == id).firstOrNull;
