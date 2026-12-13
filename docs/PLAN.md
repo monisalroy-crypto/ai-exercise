@@ -524,3 +524,14 @@ Source: project files research/still-missing-ideas-2026-12-13.md.
   (columns found by name, comma or semicolon, several date styles, kg or lb), exercises matched by name, unknown ones
   become own exercises, a confirm step shows what will be added. Strong and Hevy file layouts were taken from public
   descriptions and not checked against real exports.
+
+**Phase 4, camera and on-device AI:**
+- Rep replay: during a camera form check the app keeps body points (never video) for the last 12 reps in memory only.
+  "Watch rep N again" plays the rep with the most form cues as a slow skeleton, with what was said during it.
+- Camera games (Progress > Camera games, and a "Play camera games" button on the kids' buddy card): pop the bubbles
+  (hands and feet), freeze dance (the phone says dance and freeze; any music alongside) and copy the shape (eight arm
+  shapes, hold one second). ML Kit follows one person, so players take turns. Nothing is recorded.
+- Your week in plain words (Progress): the last 7 days as plain facts, and on phones with Google's on-device Gemini
+  Nano (ML Kit GenAI Prompt API, for example recent Pixels) a friendly rewording, written on the phone with no
+  internet. The model gets only the facts (no name), may not add advice, and answers with new numbers or over 700
+  characters are thrown away. Phones without it show the facts only. Not yet tried on a real phone.

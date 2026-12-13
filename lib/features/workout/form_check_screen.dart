@@ -13,6 +13,8 @@ import '../../domain/models.dart';
 import '../../domain/plan_builder.dart';
 import '../../pose/camera_setup.dart';
 import '../../pose/form_rules.dart';
+import '../../pose/rep_replay.dart';
+import 'rep_replay_screen.dart';
 import '../../pose/recognize.dart';
 import '../../state/providers.dart';
 
@@ -49,6 +51,9 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
   Exercise? _offer;
   String? _offerNote;
   final _declined = <String>{};
+
+  // Skeleton-only recording of recent reps, for "watch that rep again". Memory only, never saved.
+  final _replay = RepRecorder();
 
   bool _busy = false;
   String? _error;
@@ -190,7 +195,11 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
         fb = skeleton.isEmpty
             ? FormFeedback(reps: rule.reps, cue: 'Step into view', score: rule.score, inFrame: false)
             : rule.update(skeleton, dtSeconds: dt.clamp(0.0, 0.5));
-        if (fb.repJustCompleted) _say('${fb.reps}', force: true);
+        if (skeleton.isNotEmpty) _replay.add(skeleton, now, cue: fb.cue);
+        if (fb.repJustCompleted) {
+          _replay.repDone(fb.reps);
+          _say('${fb.reps}', force: true);
+        }
         if (fb.cue != null) _say(fb.cue!);
       }
 
@@ -543,6 +552,33 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
                                 textAlign: TextAlign.center,
                               ),
                             ),
+                          ),
+                        ),
+                      if (_replay.clips.isNotEmpty)
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.replay),
+                            label: Text(
+                              _replay.worst == null ? 'Watch a rep again' : 'Watch rep ${_replay.worst!.number} again',
+                            ),
+                            onPressed: () {
+                              setState(() => _paused = true);
+                              Navigator.of(context)
+                                  .push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => RepReplayScreen(
+                                        clips: List.of(_replay.clips),
+                                        start: _replay.worst,
+                                        mirror: _useFront,
+                                        imageSize: _imageSize,
+                                      ),
+                                    ),
+                                  )
+                                  .then((_) {
+                                    if (mounted) setState(() => _paused = false);
+                                  });
+                            },
                           ),
                         ),
                       SizedBox(
