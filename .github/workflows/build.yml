@@ -65,7 +65,7 @@ jobs:
           done
           exit 1
 
-      - name: Pixel Watch app (wear/): check and test
+      - name: 'Pixel Watch app (wear/): check and test'
         working-directory: wear
         run: flutter pub get && flutter analyze && flutter test
 
