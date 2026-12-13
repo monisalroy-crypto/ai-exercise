@@ -23,6 +23,7 @@ import '../domain/progression.dart';
 import '../domain/readiness.dart';
 import '../domain/safety.dart';
 import '../pose/body_scan.dart';
+import '../pose/form_rules.dart';
 
 const uuid = Uuid();
 
@@ -1184,3 +1185,52 @@ class AdaptiveCaloriesNotifier extends Notifier<bool> {
 }
 
 final adaptiveCaloriesProvider = NotifierProvider<AdaptiveCaloriesNotifier, bool>(AdaptiveCaloriesNotifier.new);
+
+/// The active person's own camera ranges, per form-check rule, oldest first, so range can be seen improving.
+class RangesNotifier extends Notifier<Map<String, List<RangeCalibration>>> {
+  String get _key => 'ranges:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  Map<String, List<RangeCalibration>> build() {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key) ?? const {};
+    return {
+      for (final e in raw.entries)
+        if (e.value is List) '${e.key}': [for (final j in e.value as List) ?RangeCalibration.fromJson(j)],
+    };
+  }
+
+  Future<void> add(String ruleId, RangeCalibration c) async {
+    final list = [...?state[ruleId], c];
+    // Keep the first one (the starting point) and the latest 11.
+    final kept = list.length <= 12 ? list : [list.first, ...list.sublist(list.length - 11)];
+    state = {...state, ruleId: kept};
+    await _save();
+  }
+
+  Future<void> clear(String ruleId) async {
+    state = {...state}..remove(ruleId);
+    await _save();
+  }
+
+  Future<void> _save() => ref.read(storageProvider).write(_key, {
+    for (final e in state.entries) e.key: [for (final c in e.value) c.toJson()],
+  });
+}
+
+final rangesProvider = NotifierProvider<RangesNotifier, Map<String, List<RangeCalibration>>>(RangesNotifier.new);
+
+/// How strict the camera is about rep speed, for the active person.
+class TempoNotifier extends Notifier<Tempo> {
+  String get _key => 'tempo:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  Tempo build() =>
+      Tempo.values.where((t) => t.name == ref.read(storageProvider).read<String>(_key)).firstOrNull ?? Tempo.steady;
+
+  Future<void> set(Tempo t) async {
+    state = t;
+    await ref.read(storageProvider).write(_key, t.name);
+  }
+}
+
+final tempoProvider = NotifierProvider<TempoNotifier, Tempo>(TempoNotifier.new);

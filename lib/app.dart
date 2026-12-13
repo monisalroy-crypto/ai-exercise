@@ -85,7 +85,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/form-check/:id',
-        builder: (_, s) => FormCheckScreen(exercise: exercisesById[s.pathParameters['id']]!),
+        builder: (_, s) =>
+            FormCheckScreen(exercise: s.pathParameters['id'] == 'auto' ? null : exercisesById[s.pathParameters['id']]!),
       ),
       GoRoute(path: '/body-scan', builder: (_, _) => const BodyScanScreen()),
       GoRoute(path: '/body-progress', builder: (_, _) => const BodyProgressScreen()),

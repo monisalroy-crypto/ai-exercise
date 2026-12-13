@@ -405,6 +405,12 @@ class TodayTab extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
+                ActionChip(
+                  avatar: const Icon(Icons.auto_awesome_outlined, size: 18),
+                  label: const Text('Just move, it guesses'),
+                  tooltip: 'Start any common move and the camera works out which one it is',
+                  onPressed: () => context.push('/form-check/auto'),
+                ),
                 for (final e in cameraMoves)
                   ActionChip(label: Text(e.name), onPressed: () => context.push('/form-check/${e.id}')),
               ],
