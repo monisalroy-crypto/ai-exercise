@@ -422,6 +422,17 @@ matter if the app is published.
   8 clearly different moves.
 - Not tested on a phone yet: all four (tests use made-up skeletons).
 
+**Phase 6, goal home screen (done) and languages (not built):**
+- Today now has a "Your goal" card: lose weight (food today against the target, weight change over about 4 weeks,
+  active minutes; weight and calories hidden for under-18s and with "hide numbers"), get stronger (active days,
+  most improved lift over 8 weeks), move with less pain (pain after sessions this week against last week, a
+  stretch routine that fits), stay active and steady (active days, steps from the watch, sit-to-stands or a
+  seated session), get fitter (active minutes against the WHO target). The "More ways to move" cards are ordered
+  by goal (lose weight: cardio first; pain: stretches first; strength: camera first). Hidden in simple mode.
+- Other languages: not built. The app has about 800 screen texts plus 200 exercise descriptions and many safety
+  warnings. Translating them without a native speaker checking the safety wording risks wrong medical advice, and
+  half-translated screens are harder to use than English. Needs: which languages, and someone fluent to check.
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.
