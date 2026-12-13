@@ -78,7 +78,7 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
 
   @override
   void dispose() {
-    _alone.stop();
+    _alone.stopLater();
     _ticker?.cancel();
     _gps?.stop();
     _tts.stop();

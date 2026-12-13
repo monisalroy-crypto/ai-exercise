@@ -69,6 +69,12 @@ class AloneGuard extends Notifier<AloneGuardState> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick(DateTime.now()));
   }
 
+  /// For a screen's dispose(), where providers can't change during the same frame.
+  void stopLater() {
+    if (!state.running) return;
+    Future.microtask(stop);
+  }
+
   /// The session ended normally: nothing more to check.
   void stop() {
     _timer?.cancel();

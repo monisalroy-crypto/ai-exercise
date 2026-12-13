@@ -458,7 +458,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
   @override
   void dispose() {
-    _alone.stop();
+    _alone.stopLater();
     _voice.stop();
     _ticker?.cancel();
     _tts.stop();
