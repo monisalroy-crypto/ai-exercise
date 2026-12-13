@@ -167,6 +167,26 @@ class ProgressTab extends ConsumerWidget {
               onTap: () => context.push('/lessons'),
             ),
           ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: const Text('Your week in plain words'),
+            subtitle: const Text('A short recap, reworded by the phone\'s own AI where it has one'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/week-story'),
+          ),
+        ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
+            leading: const Icon(Icons.bubble_chart_outlined),
+            title: const Text('Camera games'),
+            subtitle: const Text('Pop bubbles, freeze dance and copy the shape. Great with children'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/kids-games'),
+          ),
+        ),
         if ((ref.watch(activeProfileProvider)?.age ?? 18) >= 18)
           Card(
             margin: const EdgeInsets.only(top: 12),

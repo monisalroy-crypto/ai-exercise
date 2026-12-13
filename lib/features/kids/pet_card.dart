@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/reminders.dart';
@@ -73,6 +74,12 @@ class _PetCardState extends ConsumerState<PetCard> {
                       '$next more workout${next == 1 ? '' : 's'} until $name grows!',
                       style: text.bodySmall?.copyWith(color: scheme.onTertiaryContainer),
                     ),
+                  const SizedBox(height: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: () => context.push('/kids-games'),
+                    icon: const Icon(Icons.bubble_chart_outlined),
+                    label: const Text('Play camera games'),
+                  ),
                 ],
               ),
             ),

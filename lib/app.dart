@@ -42,6 +42,9 @@ import 'features/lessons/lessons_screen.dart';
 import 'features/watch_data/watch_data_screen.dart';
 import 'features/weather/weather_screens.dart';
 import 'features/export/spreadsheet_screen.dart';
+import 'domain/kids_games.dart';
+import 'features/kids/kids_games_screen.dart';
+import 'features/week_story/week_story_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -89,6 +92,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/alone-check', builder: (_, _) => const AloneCheckScreen()),
       GoRoute(path: '/fitness-check', builder: (_, _) => const FitnessCheckScreen()),
       GoRoute(path: '/sway', builder: (_, _) => const SwayTestScreen()),
+      GoRoute(path: '/week-story', builder: (_, _) => const WeekStoryScreen()),
+      GoRoute(path: '/kids-games', builder: (_, _) => const KidsGamesScreen()),
+      GoRoute(
+        path: '/kids-games/:game',
+        builder: (_, s) => KidsGamePlayScreen(
+          game: KidsGame.values.firstWhere((g) => g.name == s.pathParameters['game'], orElse: () => KidsGame.bubbles),
+        ),
+      ),
       GoRoute(path: '/lessons', builder: (_, _) => const LessonsScreen()),
       GoRoute(path: '/fasting', builder: (_, _) => const FastingScreen()),
       GoRoute(path: '/watch-data', builder: (_, _) => const WatchDataScreen()),
