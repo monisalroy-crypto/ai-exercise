@@ -19,6 +19,8 @@ import 'features/progress/history_screen.dart';
 import 'features/progress/trends_screen.dart';
 import 'features/progress/reports_screen.dart';
 import 'features/home/home_shell.dart';
+import 'features/cardio/cardio_screen.dart';
+import 'features/cardio/cardio_session_screen.dart';
 import 'features/gym/my_exercises_screen.dart';
 import 'features/library/exercise_detail_screen.dart';
 import 'features/library/library_screen.dart';
@@ -44,7 +46,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       // Links from shortcuts or the Quick Settings tile never skip a profile PIN.
       if (ref.read(lockedProvider) && loc != '/') return '/';
-      final exercising = loc.startsWith('/workout') || loc.startsWith('/snack') || loc.startsWith('/form-check');
+      final exercising =
+          loc.startsWith('/workout') ||
+          loc.startsWith('/snack') ||
+          loc.startsWith('/form-check') ||
+          loc.startsWith('/cardio/session');
       if (exercising && (ref.read(planProvider)?.blocked ?? false)) return '/';
       return null;
     },
@@ -60,6 +66,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
       GoRoute(path: '/my-exercises', builder: (_, _) => const MyExercisesScreen()),
+      GoRoute(path: '/cardio', builder: (_, _) => const CardioScreen()),
+      GoRoute(
+        path: '/cardio/session',
+        builder: (_, s) => CardioSessionScreen(
+          planId: s.uri.queryParameters['plan'],
+          week: int.tryParse(s.uri.queryParameters['w'] ?? ''),
+          session: int.tryParse(s.uri.queryParameters['s'] ?? ''),
+          free: s.uri.queryParameters['free'],
+        ),
+      ),
       GoRoute(path: '/skills', builder: (_, _) => const SkillPathsScreen()),
       GoRoute(path: '/programs', builder: (_, _) => const ProgramsScreen()),
       GoRoute(path: '/tools', builder: (_, _) => const ToolsScreen()),

@@ -102,6 +102,8 @@ void main() {
 
     final chip = find.text('Desk break · 4 min');
     await tester.scrollUntilVisible(chip, 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(chip);
+    await settle(tester);
     await tester.tap(chip);
     await settle(tester);
     expect(find.text('How are you feeling today?'), findsNothing);

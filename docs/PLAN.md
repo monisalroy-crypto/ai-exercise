@@ -353,6 +353,22 @@ matter if the app is published.
 - Planned easy weeks: every 4th training week by default for 16+ (Off, 4th or 6th in Settings > Gym), half the
   strength sets and weights about 10% lighter, and no step up that week.
 
+**Phase 2, cardio (done):** Today > "Walk, run and ride".
+- Plans, 3 sessions a week, written for this app: walking up to 30 minutes (8 weeks, with faster-walking bursts),
+  start running 5K in 9 weeks (run/walk intervals to 30 minutes), 5K to 10K in 8 weeks, cycling (6 weeks, outdoor
+  or exercise bike), indoor cardio with no equipment and no jumping (6 weeks), chair cardio (6 weeks), gym cardio
+  machines (6 weeks). Plans go through the usual safety checks: running counts as high impact (so not for 65+,
+  gentle mode or conditions that avoid impact in this app), 5K is 13+, 10K is 16+; pacing mode allows only walking
+  and indoor or chair cardio and shortens sessions to 15 minutes.
+- Session screen: each part (warm up, run, walk, cool down) is timed with spoken cues, a buzz and a sound, so the
+  phone can go in a pocket; pause, skip a part, finish, "Stop and get help", talk-test tip, hot-day tip. A session
+  counts when it reaches the end or half its time. "Too hard" offers to repeat the week; walks and runs get the
+  pain check. Saved as an activity with minutes (and distance), so it counts on the weekly meter.
+- "Just go": open walk, run or ride with a timer.
+- GPS distance (13+, off until turned on): only during a session, with a notification while counting; only the
+  total distance and pace are kept, never the route. Inaccurate fixes, GPS jumps and standing-still wobble are
+  ignored. Not tried on a phone yet. No map (map tiles would need an online service).
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.

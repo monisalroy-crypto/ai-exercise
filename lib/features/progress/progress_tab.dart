@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/cardio.dart' show distanceText;
+
 import '../../domain/exercise_library.dart';
 import '../../domain/guidelines.dart';
 import '../../domain/insights.dart';
@@ -229,7 +231,10 @@ class ProgressTab extends ConsumerWidget {
           ListTile(
             dense: true,
             leading: const Icon(Icons.directions_walk),
-            title: Text('${o.name} · ${o.minutes} min'),
+            title: Text(
+              '${o.name} · ${o.minutes} min'
+              '${o.meters == null ? '' : ' · ${distanceText(o.meters!, miles: ref.watch(settingsProvider).useLb)}'}',
+            ),
             subtitle: Text(DateFormat.yMMMEd().format(o.date)),
           ),
         const SizedBox(height: 16),
