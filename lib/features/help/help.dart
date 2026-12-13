@@ -67,25 +67,28 @@ class _WelcomeTourScreenState extends ConsumerState<WelcomeTourScreen> {
                 onPageChanged: (i) => setState(() => _page = i),
                 children: [
                   for (final (icon, title, body) in _pages)
-                    Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CircleAvatar(
-                            radius: 56,
-                            backgroundColor: scheme.secondaryContainer,
-                            child: Icon(icon, size: 56, color: scheme.onSecondaryContainer),
-                          ),
-                          const SizedBox(height: 32),
-                          Text(title, style: text.headlineMedium, textAlign: TextAlign.center),
-                          const SizedBox(height: 16),
-                          Text(
-                            body,
-                            style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
+                    // Scrolls when big text makes a page taller than the screen.
+                    Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircleAvatar(
+                              radius: 56,
+                              backgroundColor: scheme.secondaryContainer,
+                              child: Icon(icon, size: 56, color: scheme.onSecondaryContainer),
+                            ),
+                            const SizedBox(height: 32),
+                            Text(title, style: text.headlineMedium, textAlign: TextAlign.center),
+                            const SizedBox(height: 16),
+                            Text(
+                              body,
+                              style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                 ],
@@ -173,34 +176,39 @@ Future<void> showTabHelp(BuildContext context, int tab) => showModalBottomSheet<
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('How the $title screen works', style: text.titleLarge),
-            const SizedBox(height: 12),
-            for (final l in lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.check_circle_outline, size: 20)),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(l, style: text.bodyLarge)),
-                  ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('How the $title screen works', style: text.titleLarge),
+              const SizedBox(height: 12),
+              for (final l in lines)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2),
+                        child: Icon(Icons.check_circle_outline, size: 20),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(l, style: text.bodyLarge)),
+                    ],
+                  ),
                 ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.slideshow_outlined),
+                label: const Text('Watch the 30-second tour again'),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  context.push('/welcome');
+                },
               ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.slideshow_outlined),
-              label: const Text('Watch the 30-second tour again'),
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.push('/welcome');
-              },
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

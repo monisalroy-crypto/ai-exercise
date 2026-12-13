@@ -169,21 +169,24 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
               Expanded(child: Text('Eating style: ${dietLabel(diet)}')),
               TextButton(
                 onPressed: () => showModalBottomSheet<void>(
+                  isScrollControlled: true,
                   context: context,
                   showDragHandle: true,
                   builder: (ctx) => SafeArea(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final d in Diet.values)
-                          ListTile(
-                            title: Text(dietLabel(d)),
-                            onTap: () {
-                              ref.read(dietProvider.notifier).set(d);
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                      ],
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final d in Diet.values)
+                            ListTile(
+                              title: Text(dietLabel(d)),
+                              onTap: () {
+                                ref.read(dietProvider.notifier).set(d);
+                                Navigator.pop(ctx);
+                              },
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

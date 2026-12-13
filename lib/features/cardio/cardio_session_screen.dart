@@ -58,6 +58,7 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
   @override
   void initState() {
     super.initState();
+    _alone = ref.read(aloneGuardProvider.notifier);
     if (widget.planId case final id?) {
       _plan = cardioPlanById(id);
       final w = (widget.week ?? 1) - 1;
@@ -75,7 +76,8 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
     }
   }
 
-  late final AloneGuard _alone = ref.read(aloneGuardProvider.notifier);
+  // Read up front: dispose() needs it, and ref can't be used once the screen is closing.
+  late final AloneGuard _alone;
 
   @override
   void dispose() {
@@ -208,24 +210,27 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
   }
 
   Future<String?> _askFeel() => showModalBottomSheet<String>(
+    isScrollControlled: true,
     context: context,
     showDragHandle: true,
     builder: (ctx) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('How did that feel?', style: Theme.of(ctx).textTheme.titleLarge),
-            ListTile(title: const Text('Easy'), onTap: () => Navigator.pop(ctx, 'easy')),
-            ListTile(title: const Text('About right'), onTap: () => Navigator.pop(ctx, 'right')),
-            ListTile(
-              title: const Text('Too hard'),
-              subtitle: const Text('You can do this week again'),
-              onTap: () => Navigator.pop(ctx, 'hard'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('How did that feel?', style: Theme.of(ctx).textTheme.titleLarge),
+              ListTile(title: const Text('Easy'), onTap: () => Navigator.pop(ctx, 'easy')),
+              ListTile(title: const Text('About right'), onTap: () => Navigator.pop(ctx, 'right')),
+              ListTile(
+                title: const Text('Too hard'),
+                subtitle: const Text('You can do this week again'),
+                onTap: () => Navigator.pop(ctx, 'hard'),
+              ),
+            ],
+          ),
         ),
       ),
     ),

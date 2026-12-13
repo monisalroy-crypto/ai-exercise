@@ -71,26 +71,30 @@ class SettingsScreen extends ConsumerWidget {
           const _Header('Display'),
           ListTile(
             title: const Text('Theme'),
-            trailing: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('Auto')),
-                ButtonSegment(value: 1, label: Text('Light')),
-                ButtonSegment(value: 2, label: Text('Dark')),
-              ],
-              selected: {
-                switch (settings.darkMode) {
-                  null => 0,
-                  false => 1,
-                  true => 2,
-                },
-              },
-              onSelectionChanged: (s) => notifier.update(
-                settings.copyWith(
-                  darkMode: () => switch (s.first) {
-                    1 => false,
-                    2 => true,
-                    _ => null,
+            // Below the title, not beside it, so it still fits at the largest text size.
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 0, label: Text('Auto')),
+                  ButtonSegment(value: 1, label: Text('Light')),
+                  ButtonSegment(value: 2, label: Text('Dark')),
+                ],
+                selected: {
+                  switch (settings.darkMode) {
+                    null => 0,
+                    false => 1,
+                    true => 2,
                   },
+                },
+                onSelectionChanged: (s) => notifier.update(
+                  settings.copyWith(
+                    darkMode: () => switch (s.first) {
+                      1 => false,
+                      2 => true,
+                      _ => null,
+                    },
+                  ),
                 ),
               ),
             ),

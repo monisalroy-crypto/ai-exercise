@@ -468,9 +468,13 @@ class _CoachClientScreenState extends ConsumerState<CoachClientScreen> {
             ),
           ),
           const Divider(height: 40),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(child: Text('Progress', style: t.titleLarge)),
+              Text('Progress', style: t.titleLarge),
               OutlinedButton.icon(
                 icon: const Icon(Icons.file_open_outlined),
                 label: const Text('Open progress file'),

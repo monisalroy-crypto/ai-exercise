@@ -450,6 +450,28 @@ family member. Must be installed with adb from a computer (docs/WATCH.md). No he
   Strava sync for now; machine weight-stack photo AI; glucose-monitor integration; generic "you're crushing it"
   praise; pet shops or in-app currency; sending symptoms to Gemini.
 
+## Design audit, 13 December 2026
+
+Every screen was checked against DESIGN.md on a 360 dp phone at the largest text size (2x), in light, dark
+high-contrast and kids' mode. `test/design_audit_test.dart` now repeats this check for 38 screens on every build.
+
+Fixed:
+- Today: the streak line ran off the right edge at large text.
+- Trends and coach screens: section titles with a button beside them ran off the edge; the button now wraps below.
+- Settings: the Theme choice (Auto, Light, Dark) didn't fit and broke the screen; it now sits under its title.
+- Welcome tour and slow breathing: text ran off the bottom at large text; both now scroll.
+- 12 pop-up panels (mood check, pain check, how hard was it, time picker, diet, cardio feel and others) could hide
+  their last options at large text, including "Really down" in the mood check. They now scroll.
+- Pain check: "Sharp, shooting or locking" didn't fit as a segmented button; it is now two chips that wrap.
+- Cardio session: leaving the screen without starting threw an error and could skip stopping GPS and the timer.
+
+Still open:
+- Kids' Today screen shows a day streak; DESIGN.md says no streak pressure for under-13s. Needs the owner's call.
+- A few fixed text sizes (crash screen, "I'm OK" on the safety alarm, big rep counter, camera recording label).
+  They still grow with the phone's text size; move to theme styles when those screens are next changed.
+- Pop-up panels and the camera form check aren't in the automatic check yet; they were fixed by reading the code.
+- Not yet checked on a real phone with TalkBack.
+
 ## Honest limits
 
 - Body type from photos is an estimate; it cannot measure body fat accurately.

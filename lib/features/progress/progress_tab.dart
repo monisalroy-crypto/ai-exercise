@@ -424,28 +424,30 @@ Future<void> _logOther(BuildContext context, WidgetRef ref) async {
       builder: (ctx, setState) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Log other activity', style: Theme.of(ctx).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final k in kinds)
-                    ChoiceChip(label: Text(k), selected: name == k, onSelected: (_) => setState(() => name = k)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text('${minutes.round()} minutes', style: Theme.of(ctx).textTheme.titleMedium),
-              Slider(value: minutes, min: 5, max: 180, divisions: 35, onChanged: (v) => setState(() => minutes = v)),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
-              ),
-            ],
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Log other activity', style: Theme.of(ctx).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final k in kinds)
+                      ChoiceChip(label: Text(k), selected: name == k, onSelected: (_) => setState(() => name = k)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text('${minutes.round()} minutes', style: Theme.of(ctx).textTheme.titleMedium),
+                Slider(value: minutes, min: 5, max: 180, divisions: 35, onChanged: (v) => setState(() => minutes = v)),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -321,7 +321,7 @@ class TodayTab extends ConsumerWidget {
                         children: [
                           Icon(Icons.local_fire_department_outlined, size: 20, color: scheme.tertiary),
                           const SizedBox(width: 6),
-                          Text('$streak-day streak', style: text.labelLarge),
+                          Flexible(child: Text('$streak-day streak', style: text.labelLarge)),
                         ],
                       ),
                     ],
@@ -906,29 +906,32 @@ class _FavouritesCardState extends ConsumerState<_FavouritesCard> {
 /// "Make me a session that fits": 5 minutes is the starter session, the rest fit today's plan into the time.
 Future<void> pickSessionLength(BuildContext context) async {
   final m = await showModalBottomSheet<int>(
+    isScrollControlled: true,
     context: context,
     showDragHandle: true,
     builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text('How much time do you have?', style: Theme.of(ctx).textTheme.titleMedium),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text('Any amount counts. Over the week, aim to work every major muscle at least twice.'),
-          ),
-          for (final m in const [5, 10, 15, 20, 30])
-            ListTile(
-              leading: const Icon(Icons.timer_outlined),
-              title: Text('$m minutes'),
-              subtitle: m == 5 ? const Text('A quick starter: warm up, two moves, one stretch') : null,
-              onTap: () => Navigator.pop(ctx, m),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text('How much time do you have?', style: Theme.of(ctx).textTheme.titleMedium),
             ),
-        ],
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text('Any amount counts. Over the week, aim to work every major muscle at least twice.'),
+            ),
+            for (final m in const [5, 10, 15, 20, 30])
+              ListTile(
+                leading: const Icon(Icons.timer_outlined),
+                title: Text('$m minutes'),
+                subtitle: m == 5 ? const Text('A quick starter: warm up, two moves, one stretch') : null,
+                onTap: () => Navigator.pop(ctx, m),
+              ),
+          ],
+        ),
       ),
     ),
   );
