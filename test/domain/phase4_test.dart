@@ -67,6 +67,16 @@ void main() {
       expect(g.bubbles, isEmpty);
     });
 
+    test('a tap on a bubble pops it, a tap on empty space does not', () {
+      final g = BubbleGame(seed: 4);
+      g.step(const {}, 1.3);
+      final b = g.bubbles.first;
+      expect(g.tapAt(0.0, 0.0), isFalse);
+      expect(g.tapAt(b.x, b.y), isTrue);
+      expect(g.popped, 1);
+      expect(g.bubbles, isEmpty);
+    });
+
     test('freeze dance: still scores a statue, moving is a wobble', () {
       final g = FreezeGame(seed: 2);
       FreezePhase? p;
