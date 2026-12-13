@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/questionnaires.dart';
+import '../onboarding/labels.dart' show areaLabel;
+
 import '../../domain/exercise_library.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
@@ -99,6 +102,7 @@ class PhysioScreen extends ConsumerWidget {
               subtitle: Text([_trend(e.value), ?measurementNote(e.key, e.value.last.value, sex: p.sex)].join('\n')),
               trailing: Text('${_num(e.value.last.value)} ${e.value.last.unit}', style: text.titleMedium),
             ),
+          for (final g in _sideGaps(byName)) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(g)),
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
@@ -123,9 +127,188 @@ class PhysioScreen extends ConsumerWidget {
             style: text.bodySmall,
           ),
           const SizedBox(height: 24),
+          Text('Questionnaires', style: text.titleMedium),
+          const Text('Fill one in every 2 to 4 weeks to see change. Results go in your doctor or physio report.'),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.airline_seat_recline_normal),
+              title: const Text('Back: how much is your back getting in the way?'),
+              subtitle: Text(switch (byName[rmdqName]) {
+                final l? when l.length >= 2 =>
+                  'Last: ${_num(l.last.value)} of 24. ${rmdqChange(l[l.length - 2].value, l.last.value)}',
+                final l? => 'Last: ${_num(l.last.value)} of 24 (lower is better).',
+                null => '24 yes or no sentences (Roland-Morris questionnaire). About 3 minutes.',
+              }),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BackQuestionnaireScreen())),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.percent),
+              title: const Text('Knee, hip or other joint: rate it'),
+              subtitle: const Text('One question: how is it today, as a percentage of normal? Left and right apart.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _rateJoint(context, ref),
+            ),
+          ),
+          Text(
+            'Physical tests that physios use for knees and hips are in "Add a measurement": 30-second chair stand, '
+            '40 m fast walk and stair climb.',
+            style: text.bodySmall,
+          ),
+          const SizedBox(height: 24),
           Text(
             'Stop any exercise that causes sharp pain and tell your physio. Measurements are self-reported.',
             style: text.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Left vs right" lines for measurements done on both sides.
+List<String> _sideGaps(Map<String, List<Measurement>> byName) {
+  final out = <String>[];
+  final seen = <String>{};
+  for (final name in byName.keys) {
+    final (base, side) = splitSide(name);
+    if (side == Side.both || !seen.add(base)) continue;
+    final l = byName[withSide(base, Side.left)]?.last;
+    final r = byName[withSide(base, Side.right)]?.last;
+    if (l == null || r == null) continue;
+    final lowerBetter = l.unit == 'seconds' && !base.contains('stand');
+    if (sideGap(base, l.value, r.value, l.unit, higherIsBetter: !lowerBetter) case final g?) out.add('$base: $g');
+  }
+  return out;
+}
+
+Future<void> _rateJoint(BuildContext context, WidgetRef ref) async {
+  var area = BodyArea.knee;
+  var side = Side.left;
+  var pct = 50.0;
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Text('Rate a joint', style: Theme.of(ctx).textTheme.titleLarge),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final a in BodyArea.values)
+                    ChoiceChip(
+                      label: Text(areaLabel(a)),
+                      selected: area == a,
+                      onSelected: (_) => setState(() => area = a),
+                    ),
+                ],
+              ),
+              if (area != BodyArea.lowerBack && area != BodyArea.neck)
+                SegmentedButton<Side>(
+                  segments: const [
+                    ButtonSegment(value: Side.left, label: Text('Left')),
+                    ButtonSegment(value: Side.right, label: Text('Right')),
+                  ],
+                  selected: {side},
+                  onSelectionChanged: (v) => setState(() => side = v.first),
+                ),
+              Text(saneQuestion(area)),
+              Slider(
+                value: pct,
+                max: 100,
+                divisions: 20,
+                label: '${pct.round()}%',
+                onChanged: (v) => setState(() => pct = v),
+              ),
+              Center(child: Text('${pct.round()}%', style: Theme.of(ctx).textTheme.headlineMedium)),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  if (ok != true) return;
+  final s = area == BodyArea.lowerBack || area == BodyArea.neck ? Side.both : side;
+  await ref
+      .read(measurementsProvider.notifier)
+      .add(
+        Measurement(
+          id: uuid.v4(),
+          date: DateTime.now(),
+          name: saneName(area, s),
+          value: pct.roundToDouble(),
+          unit: '%',
+        ),
+      );
+}
+
+/// Roland-Morris back questionnaire: tick what is true today.
+class BackQuestionnaireScreen extends ConsumerStatefulWidget {
+  const BackQuestionnaireScreen({super.key});
+
+  @override
+  ConsumerState<BackQuestionnaireScreen> createState() => _BackQuestionnaireScreenState();
+}
+
+class _BackQuestionnaireScreenState extends ConsumerState<BackQuestionnaireScreen> {
+  final _ticked = List<bool>.filled(rmdqItems.length, false);
+
+  @override
+  Widget build(BuildContext context) {
+    final score = rmdqScore(_ticked);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Back questionnaire')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          const Text(rmdqIntro),
+          const SizedBox(height: 8),
+          for (var i = 0; i < rmdqItems.length; i++)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _ticked[i],
+              title: Text('${i + 1}. ${rmdqItems[i]}'),
+              onChanged: (v) => setState(() => _ticked[i] = v ?? false),
+            ),
+          const SizedBox(height: 12),
+          Text('Your score: $score of 24 (lower is better).', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: () async {
+              await ref
+                  .read(measurementsProvider.notifier)
+                  .add(
+                    Measurement(
+                      id: uuid.v4(),
+                      date: DateTime.now(),
+                      name: rmdqName,
+                      value: score.toDouble(),
+                      unit: 'of 24',
+                    ),
+                  );
+              if (context.mounted) Navigator.of(context).pop();
+            },
+            child: const Text('Save'),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Roland-Morris Disability Questionnaire (Roland and Morris, 1983), public domain. It describes how '
+            'your back affects daily life; it doesn\'t diagnose anything.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
       ),
@@ -261,6 +444,7 @@ Future<Prescribed?> editPrescribed(
 
 Future<void> _addMeasurement(BuildContext context, WidgetRef ref) async {
   var (name, unit) = measurementIdeas.first;
+  var side = Side.both;
   final value = TextEditingController();
   final custom = TextEditingController();
   final ok = await showModalBottomSheet<bool>(
@@ -299,6 +483,16 @@ Future<void> _addMeasurement(BuildContext context, WidgetRef ref) async {
                   controller: custom,
                   decoration: const InputDecoration(labelText: 'What did you measure?'),
                 ),
+              if (sidedMeasurements.contains(name))
+                SegmentedButton<Side>(
+                  segments: const [
+                    ButtonSegment(value: Side.left, label: Text('Left')),
+                    ButtonSegment(value: Side.right, label: Text('Right')),
+                    ButtonSegment(value: Side.both, label: Text('Not sided')),
+                  ],
+                  selected: {side},
+                  onSelectionChanged: (v) => setState(() => side = v.first),
+                ),
               TextField(
                 controller: value,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -315,7 +509,7 @@ Future<void> _addMeasurement(BuildContext context, WidgetRef ref) async {
     ),
   );
   final v = double.tryParse(value.text.replaceAll(',', '.'));
-  final n = name.isEmpty ? custom.text.trim() : name;
+  final n = name.isEmpty ? custom.text.trim() : (sidedMeasurements.contains(name) ? withSide(name, side) : name);
   if (ok != true || v == null || n.isEmpty) return;
   await ref
       .read(measurementsProvider.notifier)

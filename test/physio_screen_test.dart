@@ -54,6 +54,8 @@ void main() {
     await tester.tap(find.text('Add a measurement'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Value'), '95');
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     final m = container.read(measurementsProvider).single;

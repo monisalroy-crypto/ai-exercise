@@ -449,7 +449,11 @@ class WorkoutLog {
     this.setReps = const {},
     this.setRir = const {},
     this.extraSets = const {},
+    this.sideReps = const {},
   });
+
+  /// exercise id -> {'left': reps per set, 'right': reps per set}, when each side was logged apart.
+  final Map<String, Map<String, List<int>>> sideReps;
 
   /// exercise id -> "how many more could you have done?" per working set (-1 = not answered).
   final Map<String, List<int>> setRir;
@@ -495,6 +499,7 @@ class WorkoutLog {
     'setReps': setReps,
     if (setRir.isNotEmpty) 'setRir': setRir,
     if (extraSets.isNotEmpty) 'extraSets': extraSets,
+    if (sideReps.isNotEmpty) 'sideReps': sideReps,
   };
 
   factory WorkoutLog.fromJson(Map<dynamic, dynamic> j) => WorkoutLog(
@@ -522,6 +527,14 @@ class WorkoutLog {
     extraSets: {
       for (final e in ((j['extraSets'] as Map?) ?? const {}).entries)
         e.key as String: [for (final v in (e.value as List).whereType<Map>()) Map<String, dynamic>.from(v)],
+    },
+    sideReps: {
+      for (final e in ((j['sideReps'] as Map?) ?? const {}).entries)
+        if (e.value is Map)
+          e.key as String: {
+            for (final s in (e.value as Map).entries)
+              if (s.value is List) '${s.key}': [for (final v in s.value as List) (v as num).toInt()],
+          },
     },
   );
 
@@ -699,6 +712,10 @@ const measurementIdeas = [
   ('Walk without pain', 'minutes'),
   ('Grip strength', 'kg'),
   ('5 chair rises', 'seconds'),
+  // OARSI-recommended tests for knee and hip (Dobson et al. 2013).
+  ('30-second chair stand', 'times'),
+  ('40 m fast walk', 'seconds'),
+  ('Stair climb, about 10 steps', 'seconds'),
   ('Blood pressure, top number', 'mmHg'),
   ('Blood pressure, bottom number', 'mmHg'),
 ];

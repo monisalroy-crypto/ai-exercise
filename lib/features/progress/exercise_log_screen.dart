@@ -95,8 +95,10 @@ String setsText(WorkoutLog l, String id, {required bool lb, String unit = 'reps'
     final a = l.amounts[id];
     return a == null ? 'Done' : 'Done: $a $unit per set';
   }
+  final left = l.sideReps[id]?['left'] ?? const <int>[];
+  final right = l.sideReps[id]?['right'] ?? const <int>[];
   return [
     for (var i = 0; i < n; i++)
-      'Set ${i + 1}: ${[if (i < reps.length) '${reps[i]} reps', if (i < loads.length) formatWeight(loads[i], lb: lb)].join(' × ')}',
+      'Set ${i + 1}: ${[if (i < left.length && i < right.length) 'left ${left[i]}, right ${right[i]} reps' else if (i < reps.length) '${reps[i]} reps', if (i < loads.length) formatWeight(loads[i], lb: lb)].join(' × ')}',
   ].join('\n');
 }
