@@ -116,11 +116,13 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   DateTime? _holdEnds;
   DateTime? _restEnds;
 
-  late final AloneGuard _alone = ref.read(aloneGuardProvider.notifier);
+  // Read up front: dispose() needs it, and ref can't be used once the screen is closing.
+  late final AloneGuard _alone;
 
   @override
   void initState() {
     super.initState();
+    _alone = ref.read(aloneGuardProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _alone.start(
         expected: Duration(minutes: widget.minutes ?? 45),
@@ -328,24 +330,27 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
   Future<void> _pickGrouping() async {
     final g = await showModalBottomSheet<Grouping>(
+      isScrollControlled: true,
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('How to do the strength exercises', style: Theme.of(ctx).textTheme.titleLarge),
-              for (final v in Grouping.values)
-                ListTile(
-                  leading: Icon(v == _grouping ? Icons.radio_button_checked : Icons.radio_button_off),
-                  title: Text(groupingLabel(v)),
-                  subtitle: Text(groupingHelp(v)),
-                  onTap: () => Navigator.pop(ctx, v),
-                ),
-            ],
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('How to do the strength exercises', style: Theme.of(ctx).textTheme.titleLarge),
+                for (final v in Grouping.values)
+                  ListTile(
+                    leading: Icon(v == _grouping ? Icons.radio_button_checked : Icons.radio_button_off),
+                    title: Text(groupingLabel(v)),
+                    subtitle: Text(groupingHelp(v)),
+                    onTap: () => Navigator.pop(ctx, v),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -742,23 +747,25 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
         builder: (ctx, setSheet) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Which exercise hurt?', style: Theme.of(ctx).textTheme.titleLarge),
-                const Text('We\'ll pause it until you\'ve had it checked.'),
-                for (final id in _done.toSet())
-                  CheckboxListTile(
-                    value: picked.contains(id),
-                    title: Text(names[id] ?? id),
-                    onChanged: (v) => setSheet(() => v == true ? picked.add(id) : picked.remove(id)),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Which exercise hurt?', style: Theme.of(ctx).textTheme.titleLarge),
+                  const Text('We\'ll pause it until you\'ve had it checked.'),
+                  for (final id in _done.toSet())
+                    CheckboxListTile(
+                      value: picked.contains(id),
+                      title: Text(names[id] ?? id),
+                      onChanged: (v) => setSheet(() => v == true ? picked.add(id) : picked.remove(id)),
+                    ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
                   ),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -769,61 +776,67 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
   /// "How hard was that?" 1 to 5, used to adjust next week's plan.
   Future<int?> _askRpe() => showModalBottomSheet<int>(
+    isScrollControlled: true,
     context: context,
     showDragHandle: true,
     builder: (ctx) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('How hard was that overall?', style: Theme.of(ctx).textTheme.titleLarge),
-            const SizedBox(height: 4),
-            const Text('Your answer helps the app make next week a little easier or harder.'),
-            const SizedBox(height: 12),
-            for (final (i, label) in rpeLabels.indexed)
-              ListTile(
-                leading: CircleAvatar(child: Text('${i + 1}')),
-                title: Text(label),
-                onTap: () => Navigator.pop(ctx, i + 1),
-              ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('How hard was that overall?', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              const Text('Your answer helps the app make next week a little easier or harder.'),
+              const SizedBox(height: 12),
+              for (final (i, label) in rpeLabels.indexed)
+                ListTile(
+                  leading: CircleAvatar(child: Text('${i + 1}')),
+                  title: Text(label),
+                  onTap: () => Navigator.pop(ctx, i + 1),
+                ),
+            ],
+          ),
         ),
       ),
     ),
   );
 
   Future<String?> _askEffort() => showModalBottomSheet<String>(
+    isScrollControlled: true,
     context: context,
     showDragHandle: true,
     builder: (ctx) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text('Could you have done 2 more?', style: Theme.of(ctx).textTheme.titleLarge),
-            ),
-            ListTile(
-              title: const Text('Yes, easily'),
-              subtitle: const Text('We\'ll make it a bit harder next time'),
-              onTap: () => Navigator.pop(ctx, 'easy'),
-            ),
-            ListTile(
-              title: const Text('Just about'),
-              subtitle: const Text('About right'),
-              onTap: () => Navigator.pop(ctx, 'right'),
-            ),
-            ListTile(
-              title: const Text('No'),
-              subtitle: const Text('We\'ll ease it next time'),
-              onTap: () => Navigator.pop(ctx, 'hard'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text('Could you have done 2 more?', style: Theme.of(ctx).textTheme.titleLarge),
+              ),
+              ListTile(
+                title: const Text('Yes, easily'),
+                subtitle: const Text('We\'ll make it a bit harder next time'),
+                onTap: () => Navigator.pop(ctx, 'easy'),
+              ),
+              ListTile(
+                title: const Text('Just about'),
+                subtitle: const Text('About right'),
+                onTap: () => Navigator.pop(ctx, 'right'),
+              ),
+              ListTile(
+                title: const Text('No'),
+                subtitle: const Text('We\'ll ease it next time'),
+                onTap: () => Navigator.pop(ctx, 'hard'),
+              ),
+            ],
+          ),
         ),
       ),
     ),

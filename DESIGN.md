@@ -22,7 +22,9 @@ with sweaty hands, tired eyes and sometimes pain. Calm, clear and kind beats cle
 ## 2. Colour
 
 - Seed colour: **sage `#6B9080`**, Material 3 `ColorScheme.fromSeed`, `DynamicSchemeVariant.tonalSpot`.
-- Use only `ColorScheme` roles, never hard-coded colours (two exceptions: white behind QR codes, and the exercise demos, which use the fixed blue
+- Use only `ColorScheme` roles, never hard-coded colours (exceptions: white behind QR codes; white, black and the green/orange
+  skeleton drawn over the live camera picture, which must stay readable whatever the camera shows; the food-group colours
+  on the kids' plate, which always sit next to their names; and the exercise demos, which use the fixed blue
   `DemoPalette` in `theme.dart`: a see-through glowing body with skeleton and joint dots on a dark blue grid, the same in
   light and dark mode, chosen by the user in December 2026).
 - Background `surface`; cards `surfaceContainerLow`; navigation bar `surfaceContainerLow`.

@@ -47,9 +47,13 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           if (numbers) ...[
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(child: Text('Food', style: t.titleLarge)),
+                Text('Food', style: t.titleLarge),
                 SegmentedButton<int>(
                   segments: const [
                     ButtonSegment(value: 7, label: Text('7 days')),
@@ -104,9 +108,13 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
           ),
           Text('Includes other activity you logged, like walks.', style: t.bodySmall),
           const Divider(height: 32),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(child: Text('Weights lifted', style: t.titleLarge)),
+              Text('Weights lifted', style: t.titleLarge),
               SegmentedButton<bool>(
                 segments: const [
                   ButtonSegment(value: false, label: Text('kg')),
@@ -144,9 +152,13 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
           ],
           if (numbers) ...[
             const Divider(height: 32),
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(child: Text('Body weight', style: t.titleLarge)),
+                Text('Body weight', style: t.titleLarge),
                 FilledButton.tonalIcon(
                   icon: const Icon(Icons.add),
                   label: const Text('Log weight'),

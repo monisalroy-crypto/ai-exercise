@@ -125,6 +125,7 @@ Future<bool> showGetHelp(BuildContext context, WidgetRef ref) async {
 /// Before a session: how are you feeling? Returns true for a lighter session.
 Future<bool?> showMoodCheck(BuildContext context, WidgetRef ref) async {
   final mood = await showModalBottomSheet<Mood>(
+    isScrollControlled: true,
     context: context,
     showDragHandle: true,
     builder: (ctx) {
@@ -137,20 +138,22 @@ Future<bool?> showMoodCheck(BuildContext context, WidgetRef ref) async {
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text('How are you feeling today?', style: text.titleLarge),
-              ),
-              const SizedBox(height: 8),
-              option(Mood.great, Icons.sentiment_very_satisfied_outlined, 'Great, full of energy'),
-              option(Mood.okay, Icons.sentiment_satisfied_outlined, 'Okay'),
-              option(Mood.low, Icons.sentiment_neutral_outlined, 'Tired or low on energy'),
-              option(Mood.veryLow, Icons.sentiment_dissatisfied_outlined, 'Really down'),
-            ],
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text('How are you feeling today?', style: text.titleLarge),
+                ),
+                const SizedBox(height: 8),
+                option(Mood.great, Icons.sentiment_very_satisfied_outlined, 'Great, full of energy'),
+                option(Mood.okay, Icons.sentiment_satisfied_outlined, 'Okay'),
+                option(Mood.low, Icons.sentiment_neutral_outlined, 'Tired or low on energy'),
+                option(Mood.veryLow, Icons.sentiment_dissatisfied_outlined, 'Really down'),
+              ],
+            ),
           ),
         ),
       );
@@ -203,47 +206,57 @@ Future<PainCheck?> showPainCheck(BuildContext context, WidgetRef ref) async {
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Any pain during or after?', style: text.titleLarge),
-                const SizedBox(height: 12),
-                Text('Pain level: ${level.round()} out of 10', style: text.titleMedium),
-                Slider(
-                  value: level,
-                  max: 10,
-                  divisions: 10,
-                  label: '${level.round()}',
-                  onChanged: (v) => setState(() {
-                    level = v;
-                    if (v > 0 && kind == PainKind.none) kind = PainKind.ache;
-                    if (v == 0) kind = PainKind.none;
-                  }),
-                ),
-                if (level > 0)
-                  SegmentedButton<PainKind>(
-                    segments: const [
-                      ButtonSegment(value: PainKind.ache, label: Text('Ache or stiffness')),
-                      ButtonSegment(value: PainKind.sharp, label: Text('Sharp, shooting or locking')),
-                    ],
-                    selected: {kind == PainKind.none ? PainKind.ache : kind},
-                    onSelectionChanged: (s) => setState(() => kind = s.first),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Any pain during or after?', style: text.titleLarge),
+                  const SizedBox(height: 12),
+                  Text('Pain level: ${level.round()} out of 10', style: text.titleMedium),
+                  Slider(
+                    value: level,
+                    max: 10,
+                    divisions: 10,
+                    label: '${level.round()}',
+                    onChanged: (v) => setState(() {
+                      level = v;
+                      if (v > 0 && kind == PainKind.none) kind = PainKind.ache;
+                      if (v == 0) kind = PainKind.none;
+                    }),
                   ),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(padding: const EdgeInsets.all(14), child: Text(painMessage(advice))),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () =>
-                        Navigator.pop(ctx, PainCheck(date: DateTime.now(), level: level.round(), kind: kind)),
-                    child: const Text('Save'),
+                  if (level > 0)
+                    // Chips wrap onto two lines at big text sizes; a segmented button would run off the screen.
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final (k, label) in [
+                          (PainKind.ache, 'Ache or stiffness'),
+                          (PainKind.sharp, 'Sharp, shooting or locking'),
+                        ])
+                          ChoiceChip(
+                            label: Text(label),
+                            selected: (kind == PainKind.none ? PainKind.ache : kind) == k,
+                            onSelected: (_) => setState(() => kind = k),
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(padding: const EdgeInsets.all(14), child: Text(painMessage(advice))),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () =>
+                          Navigator.pop(ctx, PainCheck(date: DateTime.now(), level: level.round(), kind: kind)),
+                      child: const Text('Save'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );

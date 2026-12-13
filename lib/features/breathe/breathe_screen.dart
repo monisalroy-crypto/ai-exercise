@@ -95,63 +95,76 @@ class _BreatheScreenState extends ConsumerState<BreatheScreen> with SingleTicker
     return Scaffold(
       appBar: AppBar(title: Text(widget.windDown ? 'Wind down' : 'Slow breathing')),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              Text(
-                widget.windDown
-                    ? 'Lie or sit comfortably. Breathe in through your nose for $_inSec, out slowly for $_outSec.'
-                    : 'Sit tall and relaxed. Breathe in for $_inSec, out for $_outSec. Let your shoulders drop.',
-                style: text.bodyLarge,
-                textAlign: TextAlign.center,
-              ),
-              Expanded(
-                child: Center(
-                  child: AnimatedBuilder(
-                    animation: _c,
-                    builder: (context, _) => Semantics(
-                      liveRegion: true,
-                      label: running ? (_breathingIn ? 'Breathe in' : 'Breathe out') : 'Ready',
+        // Fills the screen normally, and scrolls when big text makes it taller than the screen.
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight - 40),
+              child: IntrinsicHeight(
+                child: Column(
+                  children: [
+                    Text(
+                      widget.windDown
+                          ? 'Lie or sit comfortably. Breathe in through your nose for $_inSec, out slowly for $_outSec.'
+                          : 'Sit tall and relaxed. Breathe in for $_inSec, out for $_outSec. Let your shoulders drop.',
+                      style: text.bodyLarge,
+                      textAlign: TextAlign.center,
+                    ),
+                    Expanded(
                       child: Container(
-                        width: 140 + 120 * _c.value,
-                        height: 140 + 120 * _c.value,
-                        decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
+                        constraints: const BoxConstraints(minHeight: 280),
                         alignment: Alignment.center,
-                        child: Text(
-                          running ? (_breathingIn ? 'Breathe in' : 'Breathe out') : 'Ready',
-                          style: text.titleLarge?.copyWith(color: scheme.onPrimaryContainer),
+                        child: AnimatedBuilder(
+                          animation: _c,
+                          builder: (context, _) => Semantics(
+                            liveRegion: true,
+                            label: running ? (_breathingIn ? 'Breathe in' : 'Breathe out') : 'Ready',
+                            child: Container(
+                              width: 140 + 120 * _c.value,
+                              height: 140 + 120 * _c.value,
+                              decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
+                              alignment: Alignment.center,
+                              child: Text(
+                                running ? (_breathingIn ? 'Breathe in' : 'Breathe out') : 'Ready',
+                                style: text.titleLarge?.copyWith(color: scheme.onPrimaryContainer),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ),
-              Text('${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}', style: text.headlineMedium),
-              if (!running)
-                SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(value: 1, label: Text('1 min')),
-                    ButtonSegment(value: 2, label: Text('2 min')),
-                    ButtonSegment(value: 5, label: Text('5 min')),
+                    Text(
+                      '${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}',
+                      style: text.headlineMedium,
+                    ),
+                    if (!running)
+                      SegmentedButton<int>(
+                        segments: const [
+                          ButtonSegment(value: 1, label: Text('1 min')),
+                          ButtonSegment(value: 2, label: Text('2 min')),
+                          ButtonSegment(value: 5, label: Text('5 min')),
+                        ],
+                        selected: {_minutes},
+                        onSelectionChanged: (s) => setState(() => _minutes = s.first),
+                      ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: running
+                          ? OutlinedButton(onPressed: _stop, child: const Text('Stop'))
+                          : FilledButton(onPressed: _start, child: const Text('Start')),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Feel dizzy or tingly? Breathe normally for a while. Not a treatment for anxiety or panic.',
+                      style: text.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
                   ],
-                  selected: {_minutes},
-                  onSelectionChanged: (s) => setState(() => _minutes = s.first),
                 ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: running
-                    ? OutlinedButton(onPressed: _stop, child: const Text('Stop'))
-                    : FilledButton(onPressed: _start, child: const Text('Start')),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Feel dizzy or tingly? Breathe normally for a while. Not a treatment for anxiety or panic.',
-                style: text.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-            ],
+            ),
           ),
         ),
       ),

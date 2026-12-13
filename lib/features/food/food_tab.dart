@@ -270,63 +270,65 @@ class FoodTab extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
           child: Form(
             key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 12,
-              children: [
-                Text('Add food', style: Theme.of(ctx).textTheme.titleLarge),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'Breakfast', label: Text('Breakfast')),
-                    ButtonSegment(value: 'Lunch', label: Text('Lunch')),
-                    ButtonSegment(value: 'Dinner', label: Text('Dinner')),
-                    ButtonSegment(value: 'Snack', label: Text('Snack')),
-                  ],
-                  selected: {meal},
-                  onSelectionChanged: (s) => setState(() => meal = s.first),
-                ),
-                TextFormField(
-                  controller: name,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'What did you eat?'),
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a food' : null,
-                ),
-                TextFormField(
-                  controller: cals,
-                  decoration: const InputDecoration(labelText: 'Calories (kcal)'),
-                  keyboardType: TextInputType.number,
-                  validator: (v) => int.tryParse(v ?? '') == null ? 'Enter a number' : null,
-                ),
-                Text('Optional: grams from the food label', style: Theme.of(ctx).textTheme.bodyMedium),
-                if (!full) _gramsField(protein, 'Protein'),
-                if (full)
-                  Row(
-                    spacing: 8,
-                    children: [
-                      Expanded(child: _gramsField(protein, 'Protein')),
-                      Expanded(child: _gramsField(carbs, 'Carbs')),
-                      Expanded(child: _gramsField(fat, 'Fat')),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                children: [
+                  Text('Add food', style: Theme.of(ctx).textTheme.titleLarge),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'Breakfast', label: Text('Breakfast')),
+                      ButtonSegment(value: 'Lunch', label: Text('Lunch')),
+                      ButtonSegment(value: 'Dinner', label: Text('Dinner')),
+                      ButtonSegment(value: 'Snack', label: Text('Snack')),
                     ],
+                    selected: {meal},
+                    onSelectionChanged: (s) => setState(() => meal = s.first),
                   ),
-                if (full)
-                  Row(
-                    spacing: 8,
-                    children: [
-                      Expanded(child: _gramsField(fibre, 'Fibre')),
-                      Expanded(child: _gramsField(sugar, 'Sugar')),
-                      const Expanded(child: SizedBox()),
-                    ],
+                  TextFormField(
+                    controller: name,
+                    autofocus: true,
+                    decoration: const InputDecoration(labelText: 'What did you eat?'),
+                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a food' : null,
                   ),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () {
-                      if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
-                    },
-                    child: const Text('Save'),
+                  TextFormField(
+                    controller: cals,
+                    decoration: const InputDecoration(labelText: 'Calories (kcal)'),
+                    keyboardType: TextInputType.number,
+                    validator: (v) => int.tryParse(v ?? '') == null ? 'Enter a number' : null,
                   ),
-                ),
-              ],
+                  Text('Optional: grams from the food label', style: Theme.of(ctx).textTheme.bodyMedium),
+                  if (!full) _gramsField(protein, 'Protein'),
+                  if (full)
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(child: _gramsField(protein, 'Protein')),
+                        Expanded(child: _gramsField(carbs, 'Carbs')),
+                        Expanded(child: _gramsField(fat, 'Fat')),
+                      ],
+                    ),
+                  if (full)
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(child: _gramsField(fibre, 'Fibre')),
+                        Expanded(child: _gramsField(sugar, 'Sugar')),
+                        const Expanded(child: SizedBox()),
+                      ],
+                    ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
+                      },
+                      child: const Text('Save'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
