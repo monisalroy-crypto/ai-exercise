@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Only for the opt-in "exercising alone" check: texts the emergency contact the person typed. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <!-- Only for barcode lookups (sends the barcode number to Open Food Facts). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Voice commands in workouts (opt-in, recognised on the phone). -->

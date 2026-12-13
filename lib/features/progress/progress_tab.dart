@@ -145,6 +145,17 @@ class ProgressTab extends ConsumerWidget {
             onTap: () => context.push('/my-coach'),
           ),
         ),
+        if ((ref.watch(activeProfileProvider)?.age ?? 18) >= 18)
+          Card(
+            margin: const EdgeInsets.only(top: 12),
+            child: ListTile(
+              leading: const Icon(Icons.fact_check_outlined),
+              title: const Text('Fitness check'),
+              subtitle: const Text('Six simple tests every 3 months, plus a balance sway test'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/fitness-check'),
+            ),
+          ),
         Card(
           margin: const EdgeInsets.only(top: 12),
           child: ListTile(

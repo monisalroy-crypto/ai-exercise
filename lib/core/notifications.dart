@@ -103,4 +103,89 @@ class Reminders {
       await _plugin.cancel(id: _id);
     } catch (_) {}
   }
+
+  /// Id of the "Are you OK?" alarm.
+  static const aloneAlarmId = 7;
+
+  /// Id of the workout progress notification shown on the lock screen.
+  static const progressId = 8;
+
+  /// A loud, high-priority alert for the "exercising alone" check.
+  Future<void> alarm({required int id, required String title, required String body}) async {
+    if (!await _init()) return;
+    try {
+      await _plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'alone_check',
+            'Exercising alone check',
+            channelDescription: 'Asks "Are you OK?" when a session you started alone runs much longer than planned',
+            importance: Importance.max,
+            priority: Priority.max,
+            category: AndroidNotificationCategory.alarm,
+            playSound: true,
+            enableVibration: true,
+            ongoing: true,
+            autoCancel: false,
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Could not show alarm: $e');
+    }
+  }
+
+  /// A quiet notification that stays while a workout runs, with a progress bar and, during rest, a countdown.
+  /// Shows on the lock screen so the phone doesn't need unlocking between sets.
+  Future<void> workoutProgress({
+    required String title,
+    required String body,
+    required int done,
+    required int total,
+    DateTime? countdownTo,
+  }) async {
+    if (!await _init()) return;
+    try {
+      await _plugin.show(
+        id: progressId,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            'workout_progress',
+            'Workout in progress',
+            channelDescription: 'Shows your workout and rest timer on the lock screen while a session runs',
+            importance: Importance.low,
+            priority: Priority.low,
+            ongoing: true,
+            autoCancel: false,
+            onlyAlertOnce: true,
+            playSound: false,
+            enableVibration: false,
+            showProgress: total > 0,
+            maxProgress: total,
+            progress: done.clamp(0, total),
+            visibility: NotificationVisibility.public,
+            category: AndroidNotificationCategory.workout,
+            usesChronometer: countdownTo != null,
+            chronometerCountDown: countdownTo != null,
+            when: countdownTo?.millisecondsSinceEpoch,
+            showWhen: countdownTo != null,
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Could not show progress: $e');
+    }
+  }
+
+  Future<void> cancelId(int id) async {
+    if (!await _init()) return;
+    try {
+      await _plugin.cancel(id: id);
+    } catch (_) {}
+  }
 }

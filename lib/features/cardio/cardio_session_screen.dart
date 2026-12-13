@@ -11,7 +11,9 @@ import '../../domain/cardio.dart';
 import '../../domain/models.dart';
 import '../../domain/recovery_rules.dart' show pacingMaxMinutes;
 import '../../domain/safety.dart';
+import '../../state/extra_providers.dart';
 import '../../state/providers.dart';
+import '../alone/alone_screens.dart';
 import '../safety/recovery_widgets.dart' show showDiabetesCheck;
 import '../safety/safety_widgets.dart';
 
@@ -72,8 +74,11 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
     }
   }
 
+  late final AloneGuard _alone = ref.read(aloneGuardProvider.notifier);
+
   @override
   void dispose() {
+    _alone.stopLater();
     _ticker?.cancel();
     _gps?.stop();
     _tts.stop();
@@ -110,6 +115,10 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
     if (!mounted) return;
     setState(() {
       _startedAt = DateTime.now();
+      _alone.start(
+        expected: Duration(seconds: _sessionPlan?.seconds ?? 60 * 60),
+        what: aloneWhat('cardio'),
+      );
       if (_parts.isNotEmpty) _partEnds = _startedAt!.add(Duration(seconds: _parts.first.seconds));
     });
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());

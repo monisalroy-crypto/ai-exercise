@@ -20,7 +20,10 @@ import '../../domain/reminders.dart';
 import '../../domain/safety.dart';
 import '../../domain/stretching.dart';
 import '../../domain/trends.dart';
+import '../../state/extra_providers.dart';
 import '../../state/providers.dart';
+import '../alone/alone_screens.dart';
+import '../motion/motion_screens.dart';
 import '../safety/recovery_widgets.dart';
 import '../safety/safety_widgets.dart';
 import '../library/exercise_media.dart';
@@ -112,10 +115,18 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   DateTime? _holdEnds;
   DateTime? _restEnds;
 
+  late final AloneGuard _alone = ref.read(aloneGuardProvider.notifier);
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _alone.start(
+        expected: Duration(minutes: widget.minutes ?? 45),
+        what: aloneWhat('workout'),
+      );
+      _begin();
+    });
   }
 
   /// Sets the exercises and works out the order of sets.
@@ -447,6 +458,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
   @override
   void dispose() {
+    _alone.stopLater();
     _voice.stop();
     _ticker?.cancel();
     _tts.stop();
@@ -1051,6 +1063,25 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                             label: _sidesOn(e) && _extraKind == null ? 'Right side' : 'Reps this set',
                             reps: _reps!,
                             onChanged: (r) => setState(() => _repsNow = r),
+                          ),
+                        if (_reps != null && (canCountWithPocket(e) || noseTapMoves.contains(e.id)))
+                          TextButton.icon(
+                            icon: Icon(noseTapMoves.contains(e.id) ? Icons.touch_app_outlined : Icons.phone_android),
+                            label: Text(
+                              noseTapMoves.contains(e.id)
+                                  ? 'Count with nose taps'
+                                  : 'Count with the phone in my pocket',
+                            ),
+                            onPressed: () async {
+                              final n = await Navigator.of(context).push<int>(
+                                MaterialPageRoute(
+                                  builder: (_) => noseTapMoves.contains(e.id)
+                                      ? const NoseTapScreen()
+                                      : PocketCountScreen(exerciseId: e.id),
+                                ),
+                              );
+                              if (n != null && n > 0) setState(() => _repsNow = n);
+                            },
                           ),
                         if (_setReps[e.id]?.isNotEmpty ?? false)
                           Text(

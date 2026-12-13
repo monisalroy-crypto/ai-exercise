@@ -9,6 +9,7 @@ import '../../domain/progression.dart';
 import '../../domain/exercise_library.dart';
 import '../../domain/gym.dart';
 import '../../core/update_check.dart';
+import '../../state/extra_providers.dart';
 import '../../state/providers.dart';
 import '../safety/recovery_widgets.dart';
 import 'backup_section.dart';
@@ -281,6 +282,17 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: const Text('Who to call, conditions, medicines. Shown on the "Stop and get help" screen.'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmergencyInfoScreen())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.person_pin_circle_outlined),
+            title: const Text('Exercising alone'),
+            subtitle: Text(
+              ref.watch(aloneCheckPrefsProvider).on
+                  ? 'On: asks "Are you OK?" if a session runs much longer than planned'
+                  : 'Off. The phone can check on you and text someone if you don\'t answer',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/alone-check'),
           ),
           SwitchListTile(
             secondary: const Icon(Icons.battery_3_bar_outlined),
