@@ -419,6 +419,184 @@ const programs = <Program>[
       ]),
     ],
   ),
+  Program(
+    id: 'joint_care',
+    title: 'Knee and hip arthritis',
+    blurb:
+        'Strength for the muscles around your knees and hips, balance, and steady movement, 3 days a week. '
+        'NICE (UK) advises tailored exercise as a core treatment for osteoarthritis. Some ache during exercise is '
+        'OK if it settles within a day: use the pain check after each session. Read "Joints like movement" in '
+        'Understand your pain.',
+    forWho: 'People with knee or hip osteoarthritis, or stiff, achy knees and hips.',
+    weeks: 8,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Knees and hips', [
+        ['march', 'seated_march'],
+        ['squat', 'sit_to_stand', 'mini_squat'],
+        ['step_up', 'low_step_up', 'seated_knee_extension'],
+        ['standing_hip_abduction', 'side_leg_raise'],
+        ['glute_bridge', 'quad_set'],
+        ['single_leg_stand', 'heel_toe_walk'],
+        ['calf_raise', 'seated_heel_toe_raise'],
+      ]),
+      ProgramSession('Strength and stretch', [
+        ['march', 'seated_march'],
+        ['sit_to_stand', 'mini_squat'],
+        ['straight_leg_raise', 'short_arc_quad'],
+        ['bridge_march', 'glute_bridge'],
+        ['standing_hip_extension', 'clamshell'],
+        ['hamstring_stretch', 'supine_hamstring_stretch'],
+        ['calf_stretch'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'steady_sugar',
+    title: 'Steady blood sugar',
+    blurb:
+        'Strength on 2 days and short cardio on 2 days. For type 2 diabetes the ACSM advises at least 150 minutes '
+        'of moderate activity a week plus strength on 2 or more days. Activity after meals helps blood sugar most, '
+        'so a 10 to 15 minute walk after a meal counts. Sitting a lot? Move for 3 minutes every 30 minutes.',
+    forWho:
+        'Type 2 diabetes or pre-diabetes. With insulin or tablets that can cause lows, the app\'s low-sugar '
+        'checks apply.',
+    weeks: 12,
+    daysPerWeek: 4,
+    level: 1,
+    sessions: [
+      ProgramSession('Strength', [
+        ['goblet_squat', 'squat', 'sit_to_stand'],
+        ['pushup', 'knee_pushup', 'wall_pushup'],
+        ['db_row', 'band_row', 'seated_row_squeeze'],
+        ['db_rdl', 'glute_bridge'],
+        ['step_up', 'low_step_up', 'calf_raise'],
+        ['plank', 'dead_bug', 'core_brace'],
+      ]),
+      ProgramSession('Cardio', [
+        ['march', 'seated_march'],
+        ['step_touch', 'seated_punches'],
+        ['jumping_jacks', 'step_tap', 'seated_jacks'],
+        ['march', 'seated_fast_feet'],
+        ['calf_stretch'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'easier_breathing',
+    title: 'Easier breathing',
+    blurb:
+        'Gentle cardio and strength 3 days a week with breathing practice. Getting out of breath when you exercise '
+        'is normal and safe: rest before you are very short of breath, then carry on. Use pursed-lip breathing. '
+        'Ask your doctor about pulmonary rehabilitation, a free exercise course for lung conditions in the UK.',
+    forWho: 'People with COPD or another long-term lung condition. Keep your inhaler with you.',
+    weeks: 8,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Breathe and move', [
+        ['pursed_lip_breathing'],
+        ['march', 'seated_march'],
+        ['sit_to_stand', 'seated_knee_extension'],
+        ['wall_pushup', 'seated_punches'],
+        ['band_row', 'seated_row_squeeze'],
+        ['step_touch', 'seated_march'],
+        ['calf_raise', 'seated_heel_toe_raise'],
+        ['pursed_lip_breathing'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'prehab',
+    title: 'Getting ready for an operation',
+    blurb:
+        'Gentle leg strength and movement in the weeks before a planned knee or hip operation, so getting up and '
+        'about afterwards is a little easier. The evidence is weak: studies found shorter hospital stays and small '
+        'gains, but no clear effect on pain. Check with your surgeon first. After the operation, tick "Operation '
+        'in the last 6 months" so the plan follows your surgeon\'s limits.',
+    forWho: 'Anyone waiting for a knee or hip replacement or similar operation.',
+    weeks: 6,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Before surgery', [
+        ['march', 'seated_march'],
+        ['quad_set'],
+        ['straight_leg_raise', 'short_arc_quad'],
+        ['heel_slide'],
+        ['sit_to_stand', 'seated_knee_extension'],
+        ['glute_bridge'],
+        ['standing_hip_abduction', 'side_leg_raise'],
+        ['ankle_pumps'],
+        ['wall_pushup', 'seated_arm_press'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'balance_12',
+    title: 'Steady for life (12 weeks)',
+    blurb:
+        'Leg strength and balance 3 times a week for 12 weeks, getting a little harder as you go. Inspired by home '
+        'programmes like Otago, which cut falls by 35 to 40% in studies of older adults. Walk on other days too '
+        '(Walk, run and ride). Do balance moves next to a kitchen counter.',
+    forWho: 'Adults over 65, anyone who has fallen or feels unsteady.',
+    weeks: 12,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Strength for balance', [
+        ['march', 'seated_march'],
+        ['sit_to_stand', 'mini_squat'],
+        ['seated_knee_extension', 'short_arc_quad'],
+        ['standing_hip_abduction', 'side_leg_raise'],
+        ['calf_raise', 'seated_heel_toe_raise'],
+        ['heel_walk', 'seated_heel_toe_raise'],
+        ['mini_squat', 'sit_to_stand'],
+      ]),
+      ProgramSession('Balance and walking', [
+        ['march', 'seated_march'],
+        ['heel_toe_walk'],
+        ['backward_walk'],
+        ['sideways_walk'],
+        ['single_leg_stand'],
+        ['sit_to_stand'],
+        ['calf_stretch'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'wheelchair',
+    title: 'Wheelchair fitness',
+    blurb:
+        'Cardio from pushing (or seated cardio) and strength on 2 days each week. Guidelines for adults with a '
+        'spinal cord injury advise at least 20 minutes of moderate to hard cardio twice a week and 3 sets of '
+        'strength for each working muscle group twice a week. Back-of-shoulder strength and chest stretches '
+        'protect your shoulders.',
+    forWho: 'Wheelchair users, and anyone who exercises sitting down.',
+    weeks: 8,
+    daysPerWeek: 4,
+    level: 1,
+    sessions: [
+      ProgramSession('Push and cardio', [
+        ['wheelchair_push', 'seated_punches'],
+        ['seated_uppercuts', 'seated_punches'],
+        ['seated_arm_circles'],
+        ['seated_chest_opener'],
+        ['pressure_relief'],
+      ]),
+      ProgramSession('Strength', [
+        ['seated_band_pull_apart', 'seated_row_squeeze'],
+        ['seated_band_external_rotation', 'seated_row_squeeze'],
+        ['seated_db_row', 'seated_row_squeeze'],
+        ['seated_db_chest_press', 'seated_punches'],
+        ['seated_db_curl', 'seated_punches'],
+        ['seated_lean_back', 'seated_twist'],
+        ['seated_chest_opener'],
+        ['pressure_relief'],
+      ]),
+    ],
+  ),
 ];
 Program? programById(String id) => programs.where((p) => p.id == id).firstOrNull;
 

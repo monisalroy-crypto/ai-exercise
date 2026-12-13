@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,6 +48,16 @@ class PhysioScreen extends ConsumerWidget {
                 final g = await _askText(context, 'Rehab goal', p.rehabGoal);
                 if (g != null) await save(p.copyWith(rehabGoal: g.trim()));
               },
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Understand your pain'),
+              subtitle: const Text('Short reads: hurt and harm, flare-ups, pacing, when to get checked'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/lessons'),
             ),
           ),
           const SizedBox(height: 16),
