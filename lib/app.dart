@@ -19,6 +19,7 @@ import 'features/progress/history_screen.dart';
 import 'features/progress/trends_screen.dart';
 import 'features/progress/reports_screen.dart';
 import 'features/home/home_shell.dart';
+import 'features/gym/my_exercises_screen.dart';
 import 'features/library/exercise_detail_screen.dart';
 import 'features/library/library_screen.dart';
 import 'features/skills/skill_paths_screen.dart';
@@ -58,6 +59,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
+      GoRoute(path: '/my-exercises', builder: (_, _) => const MyExercisesScreen()),
       GoRoute(path: '/skills', builder: (_, _) => const SkillPathsScreen()),
       GoRoute(path: '/programs', builder: (_, _) => const ProgramsScreen()),
       GoRoute(path: '/tools', builder: (_, _) => const ToolsScreen()),
@@ -117,6 +119,7 @@ class AiExerciseApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final router = ref.watch(routerProvider);
+    ref.watch(myExercisesProvider); // puts the person's own exercises into the lookup
     return MaterialApp.router(
       title: 'AI Exercise',
       debugShowCheckedModeBanner: false,

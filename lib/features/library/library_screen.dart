@@ -180,6 +180,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         title: const Text('Exercise library'),
         actions: [
           IconButton(
+            tooltip: 'My exercises',
+            icon: const Icon(Icons.edit_note),
+            onPressed: () => context.push('/my-exercises'),
+          ),
+          IconButton(
             tooltip: 'Skill paths',
             icon: const Icon(Icons.stairs_outlined),
             onPressed: () => context.push('/skills'),

@@ -7,6 +7,7 @@ import '../../core/health_service.dart';
 import '../../core/notifications.dart';
 import '../../domain/progression.dart';
 import '../../domain/exercise_library.dart';
+import '../../domain/gym.dart';
 import '../../core/update_check.dart';
 import '../../state/providers.dart';
 import '../safety/recovery_widgets.dart';
@@ -291,6 +292,39 @@ class SettingsScreen extends ConsumerWidget {
             value: ref.watch(pacingProvider).on,
             onChanged: (v) => ref.read(pacingProvider.notifier).setOn(v),
           ),
+          if (active != null && gymToolsAllowed(active)) ...[
+            const _Header('Gym'),
+            SwitchListTile(
+              secondary: const Icon(Icons.fitness_center),
+              title: const Text('Gym tools in workouts'),
+              subtitle: const Text(
+                'Asks how many more reps you could have done, and offers warm-up sets, drop sets, '
+                'pairs (supersets) and circuits.',
+              ),
+              value: gymToolsOn(active, ref.watch(gymPrefsProvider)),
+              onChanged: (v) => ref.read(gymPrefsProvider.notifier).setTools(v),
+            ),
+            ListTile(
+              leading: const Icon(Icons.spa_outlined),
+              title: const Text('Planned easy weeks'),
+              subtitle: Text(
+                'Fewer sets and a little lighter, so your body can catch up.'
+                '${ref.watch(easyWeekProvider) ? ' This is an easy week.' : ''}',
+              ),
+              trailing: DropdownButton<int>(
+                value: ref.watch(gymPrefsProvider).easyWeekEvery ?? defaultEasyWeekEvery(active),
+                items: [for (final v in easyWeekChoices) DropdownMenuItem(value: v, child: Text(easyWeekLabel(v)))],
+                onChanged: (v) => v == null ? null : ref.read(gymPrefsProvider.notifier).setEasyWeekEvery(v),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_note),
+              title: const Text('My exercises'),
+              subtitle: const Text('Add moves the app doesn\'t have, like a machine at your gym'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/my-exercises'),
+            ),
+          ],
           const _Header('For coaches, physios and family helpers'),
           ListTile(
             leading: const Icon(Icons.groups_outlined),

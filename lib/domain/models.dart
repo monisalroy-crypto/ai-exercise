@@ -438,7 +438,15 @@ class WorkoutLog {
     this.amounts = const {},
     this.loadsKg = const {},
     this.setReps = const {},
+    this.setRir = const {},
+    this.extraSets = const {},
   });
+
+  /// exercise id -> "how many more could you have done?" per working set (-1 = not answered).
+  final Map<String, List<int>> setRir;
+
+  /// exercise id -> warm-up and drop sets, as {kind, reps, kg}. Kept apart so they never count as bests.
+  final Map<String, List<Map<String, dynamic>>> extraSets;
 
   /// exercise id -> reps actually done in each set (rep-based exercises).
   final Map<String, List<int>> setReps;
@@ -476,6 +484,8 @@ class WorkoutLog {
     'amounts': amounts,
     'loadsKg': loadsKg,
     'setReps': setReps,
+    if (setRir.isNotEmpty) 'setRir': setRir,
+    if (extraSets.isNotEmpty) 'extraSets': extraSets,
   };
 
   factory WorkoutLog.fromJson(Map<dynamic, dynamic> j) => WorkoutLog(
@@ -495,6 +505,14 @@ class WorkoutLog {
     setReps: {
       for (final e in ((j['setReps'] as Map?) ?? const {}).entries)
         e.key as String: [for (final v in e.value as List) (v as num).toInt()],
+    },
+    setRir: {
+      for (final e in ((j['setRir'] as Map?) ?? const {}).entries)
+        e.key as String: [for (final v in e.value as List) (v as num).toInt()],
+    },
+    extraSets: {
+      for (final e in ((j['extraSets'] as Map?) ?? const {}).entries)
+        e.key as String: [for (final v in (e.value as List).whereType<Map>()) Map<String, dynamic>.from(v)],
     },
   );
 
