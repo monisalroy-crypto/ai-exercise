@@ -220,22 +220,39 @@ class _KidsGamePlayScreenState extends State<KidsGamePlayScreen> {
                 Center(
                   child: AspectRatio(
                     aspectRatio: 1 / _camera!.value.aspectRatio,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        CameraPreview(_camera!),
-                        CustomPaint(
-                          painter: GamePainter(
-                            game: widget.game,
-                            skeleton: _skeleton,
-                            bubbles: _bubbles.bubbles,
-                            shape: _mirror.shape,
-                            hold: _mirror.progress,
-                            bubbleColor: scheme.primaryContainer,
-                            lineColor: scheme.tertiary,
-                          ),
+                    child: LayoutBuilder(
+                      builder: (context, box) => GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapDown: widget.game == KidsGame.bubbles
+                            ? (d) {
+                                final hit = _bubbles.tapAt(
+                                  d.localPosition.dx / box.maxWidth,
+                                  d.localPosition.dy / box.maxHeight,
+                                );
+                                if (hit) {
+                                  quietly(HapticFeedback.lightImpact());
+                                  setState(() {});
+                                }
+                              }
+                            : null,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CameraPreview(_camera!),
+                            CustomPaint(
+                              painter: GamePainter(
+                                game: widget.game,
+                                skeleton: _skeleton,
+                                bubbles: _bubbles.bubbles,
+                                shape: _mirror.shape,
+                                hold: _mirror.progress,
+                                bubbleColor: scheme.primaryContainer,
+                                lineColor: scheme.tertiary,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -255,7 +272,7 @@ class _KidsGamePlayScreenState extends State<KidsGamePlayScreen> {
                     ),
                   ),
                 ),
-                if (_skeleton.isEmpty)
+                if (_skeleton.isEmpty || widget.game == KidsGame.bubbles)
                   Positioned(
                     left: 16,
                     right: 16,
@@ -264,7 +281,11 @@ class _KidsGamePlayScreenState extends State<KidsGamePlayScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Text(
-                          'Step back so the phone can see all of you',
+                          _skeleton.isEmpty
+                              ? (widget.game == KidsGame.bubbles
+                                    ? 'Stand the phone up and step back so it can see all of you. Or tap the bubbles.'
+                                    : 'Step back so the phone can see all of you')
+                              : 'The white dots are your hands and feet. Move them onto a bubble, or tap it.',
                           style: text.titleMedium,
                           textAlign: TextAlign.center,
                         ),

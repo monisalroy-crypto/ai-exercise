@@ -17,7 +17,8 @@ extension KidsGameText on KidsGame {
   };
 
   String get how => switch (this) {
-    KidsGame.bubbles => 'Bubbles float up. Touch them with your hands or feet to pop them.',
+    KidsGame.bubbles =>
+      'Bubbles float up. Stand back and reach them with your hands or feet, or tap them on the screen.',
     KidsGame.freeze => 'Dance when the phone says dance. When it says freeze, stand as still as a statue.',
     KidsGame.mirror => 'Make the same shape as the figure on the screen and hold it.',
   };
@@ -85,6 +86,16 @@ class BubbleGame {
     });
     popped += n;
     return n;
+  }
+
+  /// A finger tap on the screen also pops a bubble, so the game works close up and for anyone who can't stand back.
+  /// [x] and [y] are 0..1 of the picture. Returns true when a bubble was popped.
+  bool tapAt(double x, double y) {
+    final i = bubbles.indexWhere((b) => _dist(Point(x, y), Point(b.x, b.y)) <= b.radius + 0.03);
+    if (i < 0) return false;
+    bubbles.removeAt(i);
+    popped++;
+    return true;
   }
 }
 
