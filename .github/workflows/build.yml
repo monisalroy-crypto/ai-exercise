@@ -65,6 +65,22 @@ jobs:
           done
           exit 1
 
+      - name: Pixel Watch app (wear/): check and test
+        working-directory: wear
+        run: flutter pub get && flutter analyze && flutter test
+
+      - name: Build the Pixel Watch APK (same id and key as the phone app, so they can talk)
+        working-directory: wear
+        env:
+          PRIVATE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release --build-number=${{ github.run_number }} && exit 0
+            echo "Watch build attempt $i failed; retrying in 60 seconds."
+            sleep 60
+          done
+          exit 1
+
       - uses: actions/upload-artifact@v7
         with:
           name: ai-exercise-apk
@@ -76,7 +92,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk ai-exercise.apk
-          gh release create "build-${{ github.run_number }}" ai-exercise.apk \
+          cp wear/build/app/outputs/flutter-apk/app-release.apk ai-exercise-watch.apk
+          gh release create "build-${{ github.run_number }}" ai-exercise.apk ai-exercise-watch.apk \
             --title "AI Exercise build ${{ github.run_number }}" \
-            --notes "Download ai-exercise.apk on your Android phone and open it to install." \
+            --notes "Download ai-exercise.apk on your Android phone and open it to install. ai-exercise-watch.apk is the Pixel Watch app: see docs/WATCH.md for how to put it on the watch." \
             --latest

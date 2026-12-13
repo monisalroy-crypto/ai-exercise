@@ -433,6 +433,13 @@ matter if the app is published.
   warnings. Translating them without a native speaker checking the safety wording risks wrong medical advice, and
   half-translated screens are harder to use than English. Needs: which languages, and someone fluent to check.
 
+**Phase 7, Pixel Watch app (done, not tested on a watch):** separate Flutter app in wear/, built by CI as
+ai-exercise-watch.apk with the same app id and key as the phone app. The phone sends today's session (exercises,
+sets, reps or hold time, rest per exercise, plan-on-hold) over the Wear OS data connection (watch_connectivity,
+Google Wearable Data Layer, no internet); the watch steps through sets with a rest timer and buzz, keeps the
+screen on during the session, and sends the finished session back, which the phone logs once to the right
+family member. Must be installed with adb from a computer (docs/WATCH.md). No heart rate or Health Services yet.
+
 ### Not building (evidence argues against)
 - Menstrual-cycle phase training plans (a symptom-based "lighter day" button instead).
 - Ranked leaderboards between family members.
