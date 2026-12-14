@@ -571,7 +571,7 @@ commits). The last commit of each batch is listed below.
 | 2 | 63d8c0c | 19 adaptive + themed app icon (phone and watch), 20 one shared phone/watch message file, 21 watch tile | done |
 | 3 | dd1b901 | 1 coming back after a break, 2 automatic weekly backup | done |
 | 4 | 7da6d05 | 3 live heart rate on the watch, 14 watch buzz for camera reps and form tips | done |
-| 5 | - | 4 pelvic floor training, 5 pregnancy and after-birth programmes | to do |
+| 5 | cd2b6ee | 4 pelvic floor training, 5 pregnancy and after-birth programmes | done |
 | 6 | - | 18 stick-figure demos for the 11 newest exercises and open book | to do |
 | 7 | - | 11 extra ghee/oil/butter, 12 lookups saved for offline, 7 protein by weight and training day | to do |
 | 8 | - | 13 PDF lift and range trends, 8 lifetime timeline, 6 physio check for the camera | to do |
