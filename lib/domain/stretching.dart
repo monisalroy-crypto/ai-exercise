@@ -166,6 +166,35 @@ const stretchRoutines = <StretchRoutine>[
       ['plant_and_cut', 'high_knees'],
     ],
   ),
+  StretchRoutine(
+    id: 'pelvic_floor',
+    title: 'Pelvic floor squeezes',
+    blurb:
+        'Long and quick squeezes with a gentle tummy brace, about 4 minutes, sitting or lying. Doing them most days '
+        'helps prevent and treat leaks (NICE). Leaking, heaviness or pain? See your GP.',
+    minutes: 4,
+    chains: [
+      ['pelvic_floor_slow'],
+      ['pelvic_floor_quick'],
+      ['seated_tummy_brace'],
+    ],
+  ),
+  StretchRoutine(
+    id: 'in_bed',
+    title: 'Moves in bed',
+    blurb:
+        'Gentle moves lying in bed, about 6 minutes, for days you are ill, recovering or can\'t get up. They keep '
+        'blood moving and joints loose. After an operation, follow your own hospital\'s advice first.',
+    minutes: 6,
+    chains: [
+      ['ankle_pumps'],
+      ['quad_set'],
+      ['bed_glute_squeeze'],
+      ['heel_slide'],
+      ['knee_rolls'],
+      ['bed_arm_raise'],
+    ],
+  ),
 ];
 
 StretchRoutine? stretchRoutineById(String id) => stretchRoutines.where((r) => r.id == id).firstOrNull;

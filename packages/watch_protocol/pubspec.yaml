@@ -1,0 +1,7 @@
+name: watch_protocol
+description: Messages shared by the AI Exercise phone app and its Pixel Watch app.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.2

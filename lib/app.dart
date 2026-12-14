@@ -16,6 +16,7 @@ import 'features/coach/coach_screen.dart';
 import 'features/coach/my_coach_screen.dart';
 import 'features/progress/exercise_log_screen.dart';
 import 'features/progress/history_screen.dart';
+import 'features/progress/timeline_screen.dart';
 import 'features/progress/trends_screen.dart';
 import 'features/progress/reports_screen.dart';
 import 'features/home/home_shell.dart';
@@ -122,6 +123,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/reports', builder: (_, _) => const ReportsScreen()),
       GoRoute(path: '/history', builder: (_, _) => const HistoryScreen()),
+      GoRoute(path: '/timeline', builder: (_, _) => const TimelineScreen()),
       GoRoute(
         path: '/history/:id',
         builder: (_, s) => ExerciseLogScreen(exerciseId: s.pathParameters['id']!),

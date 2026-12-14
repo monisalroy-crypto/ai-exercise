@@ -182,6 +182,43 @@ class Reminders {
     }
   }
 
+  /// Id of the "rest is over" alert used while the app is in the background.
+  static const restId = 9;
+
+  /// Alerts at [at] that the rest is over, even if the app is in the background or the screen is off.
+  /// Exact when Android allows exact alarms for the app, otherwise Android may deliver it a little late.
+  Future<void> restOver({required DateTime at, required String next}) async {
+    if (!await _init()) return;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final exact = await android?.canScheduleExactNotifications() ?? false;
+      await _plugin.zonedSchedule(
+        id: restId,
+        title: 'Rest is over',
+        body: 'Next: $next',
+        scheduledDate: tz.TZDateTime.from(at, tz.local),
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'rest_over',
+            'Rest timer',
+            channelDescription: 'Tells you when your rest between sets is over while the app is in the background',
+            importance: Importance.high,
+            priority: Priority.high,
+            category: AndroidNotificationCategory.alarm,
+            visibility: NotificationVisibility.public,
+            playSound: true,
+            enableVibration: true,
+          ),
+        ),
+        androidScheduleMode: exact
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } catch (e) {
+      debugPrint('Could not schedule rest alert: $e');
+    }
+  }
+
   Future<void> cancelId(int id) async {
     if (!await _init()) return;
     try {

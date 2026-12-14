@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/auto_backup.dart';
 import '../../core/backup.dart';
 import '../../core/storage.dart';
 import '../../state/providers.dart';
@@ -85,6 +86,33 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
     }
   }
 
+  Future<void> _setAuto(bool on) async {
+    final auto = AutoBackup(ref.read(storageProvider));
+    if (!on) {
+      await auto.turnOff();
+      if (mounted) setState(() {});
+      return;
+    }
+    final pw = await _askPassword(confirm: true);
+    if (pw == null || !mounted) return;
+    String? tree;
+    try {
+      tree = await const BackupFolder().pick();
+    } catch (_) {}
+    if (tree == null) {
+      _say('No folder picked, so automatic backup stays off.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await auto.turnOn(tree, pw);
+      final saved = await auto.runIfDue(force: true);
+      _say(saved ? 'First automatic backup saved.' : (auto.problem ?? 'Automatic backup is on.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _restore() async {
     final file = await FilePicker.pickFile();
     if (file == null) return;
@@ -153,6 +181,34 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
           ),
           trailing: _busy ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator()) : null,
           onTap: _busy ? null : _backup,
+        ),
+        Builder(
+          builder: (context) {
+            final auto = AutoBackup(ref.watch(storageProvider));
+            final lastAuto = auto.last;
+            return SwitchListTile(
+              secondary: const Icon(Icons.event_repeat),
+              title: const Text('Back up by itself every week'),
+              subtitle: Text(
+                !auto.on
+                    ? 'Saves the same locked file into a folder you pick, once a week when you open the app. '
+                          'Keeps the last $autoBackupKeep.'
+                    : auto.problem ??
+                          (lastAuto == null
+                              ? 'On. The first one is saved next time you open the app.'
+                              : 'On. Last saved ${DateFormat.yMMMd().format(lastAuto)}.'),
+              ),
+              value: auto.on,
+              onChanged: _busy ? null : _setAuto,
+            );
+          },
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            'If the phone is lost or broken, a folder on it is lost too. Once a month, tap "Make a backup" '
+            'and choose Google Drive, so a copy is kept off the phone.',
+          ),
         ),
         ListTile(
           leading: const Icon(Icons.restore),

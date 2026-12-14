@@ -25,6 +25,15 @@ class WatchLink {
     } catch (_) {}
   }
 
+  /// Asks the watch app, if it's open, to buzz: 'rep' (one short buzz) or 'tip' (two longer ones). Messages go
+  /// only to a connected watch and are dropped when none is there. Quietly does nothing without a watch.
+  Future<void> buzz(String kind) async {
+    if (!supported) return;
+    try {
+      await _watch.sendMessage({'buzz': kind});
+    } catch (_) {}
+  }
+
   /// Sessions the watch has said it finished, from what it last sent plus anything it sends from now on.
   Stream<List<WatchFinished>> finished() async* {
     if (!supported) return;
@@ -48,5 +57,25 @@ List<WatchFinished> parseFinished(Map<String, dynamic> context) {
     return [for (final j in list) ?WatchFinished.fromJson(j)];
   } catch (_) {
     return const [];
+  }
+}
+
+/// Decides when the camera form check buzzes the watch: every counted rep, and a form tip at most once every
+/// 6 seconds (a new tip may come after 2.5 seconds), like the spoken tips.
+class WatchBuzzer {
+  WatchBuzzer(this.send);
+  final void Function(String kind) send;
+  String? _lastTip;
+  DateTime _lastTipAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void rep() => send('rep');
+
+  void tip(String cue, DateTime now) {
+    final since = now.difference(_lastTipAt);
+    if (cue == _lastTip && since.inSeconds < 6) return;
+    if (since.inMilliseconds < 2500) return;
+    _lastTip = cue;
+    _lastTipAt = now;
+    send('tip');
   }
 }

@@ -58,3 +58,13 @@ Future<String?> openSealed(String text, String password) async {
     return null;
   }
 }
+
+/// Finds a sealed file inside a longer text, such as a pasted message with a line of words before it.
+/// Null if there isn't one.
+String? findSealed(String text) {
+  final i = text.indexOf('{');
+  final j = text.lastIndexOf('}');
+  if (i < 0 || j <= i) return null;
+  final part = text.substring(i, j + 1);
+  return isSealed(part) ? part : null;
+}

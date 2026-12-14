@@ -25,6 +25,7 @@ const screens = [
   '/tools',
   '/alone-check',
   '/fitness-check',
+  '/timeline',
   '/sway',
   '/week-story',
   '/kids-games',

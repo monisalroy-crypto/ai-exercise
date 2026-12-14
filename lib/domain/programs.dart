@@ -566,6 +566,29 @@ const programs = <Program>[
     ],
   ),
   Program(
+    id: 'think_and_balance',
+    title: 'Think and balance',
+    blurb:
+        'Balance moves done while you count, name things or recall lists, 3 times a week for 8 weeks. Real life '
+        'asks you to balance and think at once, and a review of 44 trials in older adults found this kind of '
+        'training cut falls more than balance alone (moderate-quality evidence). Always next to a kitchen counter.',
+    forWho: 'Adults over 65, or anyone who wobbles when distracted.',
+    weeks: 8,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Balance and think', [
+        ['march', 'seated_march'],
+        ['dual_stand_count', 'single_leg_stand'],
+        ['dual_march_names', 'march'],
+        ['dual_heel_toe_months', 'heel_toe_walk'],
+        ['sit_to_stand'],
+        ['calf_raise', 'seated_heel_toe_raise'],
+        ['calf_stretch'],
+      ]),
+    ],
+  ),
+  Program(
     id: 'wheelchair',
     title: 'Wheelchair fitness',
     blurb:
@@ -594,6 +617,90 @@ const programs = <Program>[
         ['seated_lean_back', 'seated_twist'],
         ['seated_chest_opener'],
         ['pressure_relief'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'pregnancy',
+    title: 'Active pregnancy',
+    blurb:
+        'Gentle strength, steady cardio and pelvic floor squeezes, 3 days a week. WHO advises at least 150 minutes '
+        'of moderate activity a week in pregnancy plus strength exercise, if you have no reason not to. You should '
+        'be able to talk while you exercise. No lying flat on your back, no jumping, and avoid getting hot. '
+        'Stop and call your midwife for bleeding, fluid leaking, regular painful tightenings, dizziness or '
+        'fainting, chest pain, a bad headache, calf pain or swelling, or breathlessness before you start.',
+    forWho: 'Pregnant, with your midwife or doctor happy for you to exercise.',
+    weeks: 12,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Strength and pelvic floor', [
+        ['march', 'seated_march'],
+        ['sit_to_stand', 'mini_squat'],
+        ['wall_pushup', 'seated_arm_press'],
+        ['band_row', 'seated_row_squeeze'],
+        ['standing_hip_abduction', 'side_leg_raise'],
+        ['calf_raise', 'seated_heel_toe_raise'],
+        ['seated_tummy_brace'],
+        ['pelvic_floor_slow'],
+        ['pelvic_floor_quick'],
+      ]),
+      ProgramSession('Steady cardio', [
+        ['march', 'seated_march'],
+        ['step_touch', 'seated_punches'],
+        ['march', 'seated_fast_feet'],
+        ['seated_tummy_brace'],
+        ['pelvic_floor_slow'],
+        ['calf_stretch'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'after_birth_early',
+    title: 'After birth: first steps',
+    blurb:
+        'Pelvic floor, deep tummy and short walks while your body recovers, from the first days after birth '
+        '(after a caesarean, follow your midwife\'s advice first). NICE advises pelvic floor exercises after '
+        'birth for every woman. Leaking, heaviness or pain? Ask your GP about a women\'s health physio. When your '
+        '6 to 8 week check says yes, move on to "After birth: back to strength".',
+    forWho: 'The first 6 to 8 weeks after having a baby.',
+    weeks: 6,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Gentle recovery', [
+        ['pelvic_floor_slow'],
+        ['pelvic_floor_quick'],
+        ['seated_tummy_brace'],
+        ['pelvic_tilt', 'seated_tummy_brace'],
+        ['march', 'seated_march'],
+        ['ankle_pumps'],
+      ]),
+    ],
+  ),
+  Program(
+    id: 'after_birth_strength',
+    title: 'After birth: back to strength',
+    blurb:
+        'Whole-body strength 3 days a week, plus pelvic floor squeezes every time, after your postnatal check. '
+        'WHO advises 150 minutes of moderate activity a week after birth, built up slowly. A UK guide for '
+        'returning to running advises waiting at least 12 weeks after birth, so this plan has no running or '
+        'jumping. Leaking, heaviness or a tummy gap that doesn\'t close? See a women\'s health physio.',
+    forWho: 'From your 6 to 8 week postnatal check, when you\'ve been told you can exercise.',
+    weeks: 8,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Strength', [
+        ['march', 'seated_march'],
+        ['squat', 'sit_to_stand'],
+        ['glute_bridge', 'pelvic_tilt'],
+        ['knee_pushup', 'wall_pushup'],
+        ['band_row', 'seated_row_squeeze'],
+        ['bird_dog', 'seated_tummy_brace'],
+        ['side_leg_raise', 'standing_hip_abduction'],
+        ['pelvic_floor_slow'],
+        ['pelvic_floor_quick'],
       ]),
     ],
   ),

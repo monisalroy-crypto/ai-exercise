@@ -182,7 +182,8 @@ class WeightSuggestion {
 /// Heavier only when every working set reached the planned reps with at least 2 reps to spare (or the person said
 /// "could do 2 more: yes, easily") and the camera form score, if any, was 70 or more. Lighter when form slipped or
 /// reps fell short by 2 or more on average. Steps are small: one weight step under 20 kg, two steps above.
-/// [allowHeavier] is false in safe mode, pacing, gentle-only plans, easy weeks and for under-16s.
+/// [allowHeavier] is false in safe mode, pacing, gentle-only plans, easy weeks and for under-16s. [comebackFactor]
+/// is set in the first weeks back after a break (lib/domain/comeback.dart).
 WeightSuggestion? suggestWeight(
   List<WorkoutLog> logs,
   String exerciseId, {
@@ -191,6 +192,7 @@ WeightSuggestion? suggestWeight(
   bool allowHeavier = true,
   bool easyWeek = false,
   bool kettlebell = false,
+  double? comebackFactor,
 }) {
   WorkoutLog? last;
   for (final l in logs) {
@@ -200,6 +202,15 @@ WeightSuggestion? suggestWeight(
   if (last == null) return null;
   final loads = last.loadsKg[exerciseId]!;
   final lastKg = loads.last;
+  if (comebackFactor != null) {
+    return comebackFactor < 1
+        ? WeightSuggestion(
+            math.max(stepKg, roundToStep(lastKg * comebackFactor, stepKg)),
+            'Back after a break: about ${((1 - comebackFactor) * 100).round()}% lighter than before, then build up.',
+            change: -1,
+          )
+        : WeightSuggestion(lastKg, 'Back after a break: same weight as before, no step up yet.');
+  }
   if (easyWeek) {
     return WeightSuggestion(
       math.max(stepKg, roundToStep(lastKg * 0.9, stepKg)),

@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/notifications.dart';
+import '../../core/sealed_file.dart';
 import '../../state/reminder_sync.dart';
 import '../../domain/coach.dart';
 import '../../domain/exercise_library.dart';
@@ -14,7 +15,7 @@ import '../../domain/plan_builder.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../food/barcode_screen.dart';
-import 'coach_screen.dart' show weekdayNames;
+import 'coach_screen.dart' show askText, weekdayNames;
 import 'coach_share.dart';
 
 /// Client side: get a plan from a coach or physio, follow it, and send progress back.
@@ -23,6 +24,20 @@ class MyCoachScreen extends ConsumerWidget {
 
   Future<void> _import(BuildContext context, WidgetRef ref, String? text) async {
     if (text == null) return;
+    final sealed = findSealed(text);
+    if (sealed != null) {
+      final pw = await askText(context, 'Password for this plan', '');
+      if (pw == null || pw.isEmpty || !context.mounted) return;
+      final opened = await openSealed(sealed, pw);
+      if (!context.mounted) return;
+      if (opened == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Wrong password, or the plan was changed. Check with your coach.')),
+        );
+        return;
+      }
+      text = opened;
+    }
     if (needsNewerApp(text)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('This plan was made by a newer version of AI Exercise. Update the app first.')),

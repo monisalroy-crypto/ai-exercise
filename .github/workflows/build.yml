@@ -37,6 +37,12 @@ jobs:
           done
           echo "03dd6d9129501f97be00775d9e17b5d9ad13be730149352adb8f4ca953b7a650  assets/models/food_v1.tflite" | sha256sum -c -
 
+      - name: Check the food-data scripts in tool/ (they rebuild the food lists)
+        run: |
+          python3 -m py_compile tool/*.py
+          pip install --quiet pyflakes==4.1.0
+          python3 -m pyflakes tool/*.py
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

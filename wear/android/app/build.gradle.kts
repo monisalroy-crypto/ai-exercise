@@ -67,3 +67,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// The "AI Exercise today" tile (TodayTileService.kt).
+dependencies {
+    implementation("androidx.wear.tiles:tiles:1.4.1")
+    implementation("androidx.wear.protolayout:protolayout:1.2.1")
+    implementation("com.google.guava:guava:33.3.1-android")
+}

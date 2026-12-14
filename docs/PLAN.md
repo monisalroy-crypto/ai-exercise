@@ -516,7 +516,7 @@ Source: project files research/still-missing-ideas-2026-12-13.md.
   jumps under the exercises' minimum ages); knee pain removes jumping and cutting.
 - 11 new exercises: jogging drills, side shuffle, Nordic hamstring lower, squat jump, side hops, plant and change
   direction, wheelchair pushing, pressure relief, seated band outward turn, pursed-lip breathing, walking backwards and
-  sideways. No stick-figure demos yet.
+  sideways. Stick-figure demos added 14 December 2026 (batch 6).
 - Understand your pain (Progress and Physio mode, 13+): 8 short lessons (hurt and harm, back, joints, the traffic
   light, flare-ups, sleep and stress, pacing, when to get checked), read aloud on tap, marked when read.
 - Fasting mode (Settings, 13+; for example Ramadan): until a chosen date, sessions are lighter, nothing steps up, a
@@ -557,3 +557,24 @@ Source: project files research/still-missing-ideas-2026-12-13.md.
   Nano (ML Kit GenAI Prompt API, for example recent Pixels) a friendly rewording, written on the phone with no
   internet. The model gets only the facts (no name), may not add advice, and answers with new numbers or over 700
   characters are thrown away. Phones without it show the facts only. Not yet tried on a real phone.
+
+### Approved 14 December 2026: 28 new ideas (owner said "1 to 28 in small batches")
+
+Ideas list: project files research thread "Build the 28 new app ideas". Built on branch `claude/project-thread-gh0p6q`
+and released once at the very end (owner's choice). Each batch is its own commit(s), and every commit message starts
+with "Batch N:", so any batch can be found (`git log --grep "Batch N:"`) and undone on its own (`git revert` those
+commits). The last commit of each batch is listed below.
+
+| Batch | Last commit | Items | Status |
+|---|---|---|---|
+| 1 | 1798de4 | 17 real-phone test checklist (docs/PHONE-TEST.md) | done |
+| 2 | 63d8c0c | 19 adaptive + themed app icon (phone and watch), 20 one shared phone/watch message file, 21 watch tile | done |
+| 3 | dd1b901 | 1 coming back after a break, 2 automatic weekly backup | done |
+| 4 | 7da6d05 | 3 live heart rate on the watch, 14 watch buzz for camera reps and form tips | done |
+| 5 | cd2b6ee | 4 pelvic floor training, 5 pregnancy and after-birth programmes | done |
+| 6 | b10b7e4 | 18 stick-figure demos for the 11 newest exercises and open book | done |
+| 7 | 161c988 | 11 extra ghee/oil/butter, 12 lookups saved for offline, 7 protein by weight and training day | done |
+| 8 | 256dc36 | 13 PDF lift and range trends, 8 lifetime timeline, 6 physio check for the camera | done |
+| 9 | 6fc7bb2 | 9 brisk-walk beat, 10 balance games for 65+, 22 bed versions of exercises | done |
+| 10 | 2865a52 | 23 exercise rotation and block tests, 24 reschedule my week and equipment setups, 25 coach note on Today, 26 password on plan files, 27 rest timer with the app closed | done |
+| 11 | d86f93b | 15 private-photo leak test, 16 build checks the food-data scripts, 28 split large code files | done |
