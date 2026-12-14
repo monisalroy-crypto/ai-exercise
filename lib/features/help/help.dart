@@ -138,6 +138,7 @@ const tabHelp = [
     [
       'Press the big Start button to do today\'s workout. The app guides you step by step.',
       'Short on time? Use the 5-minute version or a quick 1-minute move.',
+      'Everything else the app can do is in the Explore tab at the bottom.',
       'Rest days are part of the plan. They help your body get stronger.',
     ],
   ),
@@ -162,6 +163,14 @@ const tabHelp = [
       'See how many days you moved this week and your streak. One missed day a week won\'t break it.',
       'The guideline bars show how close you are to the health guidelines for your age.',
       'Body progress lets you compare your photos from any two dates.',
+    ],
+  ),
+  (
+    'Explore',
+    [
+      'Everything the app can do, in groups. Tap a square to open it.',
+      'Not sure where something is? Type a word in the search box, like "knee", "walk" or "doctor".',
+      'Kids see games first. Things only for adults stay hidden for children.',
     ],
   ),
 ];

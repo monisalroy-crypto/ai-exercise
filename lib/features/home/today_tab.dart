@@ -29,6 +29,8 @@ import '../safety/safety_widgets.dart';
 import '../workout/snack_screen.dart';
 import '../workout/workout_session_screen.dart';
 import 'exercise_tile.dart';
+import '../../core/theme.dart' show HeroColorsOf;
+import 'home_shell.dart' show HomeTab, homeTabProvider;
 import 'week_tools.dart';
 part 'today_cards.dart';
 
@@ -105,10 +107,7 @@ class TodayTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        Text(
-          DateFormat.MMMMEEEEd().format(now).toUpperCase(),
-          style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant, letterSpacing: 1.2),
-        ),
+        Text(DateFormat.MMMMEEEEd().format(now), style: text.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
         const SizedBox(height: 4),
         Text('${_greeting(now)}, ${profile.name}', style: text.headlineMedium),
         const SizedBox(height: 4),
@@ -213,59 +212,23 @@ class TodayTab extends ConsumerWidget {
           ),
 
         if (hasSession && !doneToday && profile.age >= 13) const _ReadinessCard(),
-        // Today's session: the one clear next step
-        Card(
-          color: scheme.secondaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  profile.age < 13 ? "Today's mission" : "Today's session",
-                  style: text.labelLarge?.copyWith(color: scheme.onSecondaryContainer),
-                ),
-                const SizedBox(height: 4),
-                Text(today.title, style: text.headlineSmall?.copyWith(color: scheme.onSecondaryContainer)),
-                const SizedBox(height: 4),
-                Text(
-                  hasSession
-                      ? 'About ${estimateMinutes(today)} minutes. The app guides you one exercise at a time, with timers.'
-                      : 'Rest day. Enjoy it. Gentle stretches are below if you want them.',
-                  style: text.bodyMedium?.copyWith(color: scheme.onSecondaryContainer),
-                ),
-                if (hasSession) ...[
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 60,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(textStyle: text.titleMedium),
-                      icon: Icon(doneToday ? Icons.replay : Icons.play_arrow_rounded),
-                      label: Text(
-                        savedSession(ref) != null
-                            ? 'Continue today\'s workout'
-                            : doneToday
-                            ? 'Do it again'
-                            : (profile.age < 13 ? 'Let\'s go!' : 'Start today\'s workout'),
-                      ),
-                      onPressed: () => context.push('/workout'),
-                    ),
-                  ),
-                  if (!doneToday)
-                    Center(
-                      child: TextButton(
-                        onPressed: () => pickSessionLength(context),
-                        child: Text(
-                          'Short on time? Pick how many minutes',
-                          style: TextStyle(color: scheme.onSecondaryContainer),
-                        ),
-                      ),
-                    ),
-                ],
-              ],
-            ),
-          ),
+        // Today's session: the one clear next step, on the blue-to-teal card (DESIGN.md section 2).
+        _TodayHero(
+          kid: profile.age < 13,
+          title: today.title,
+          about: hasSession
+              ? 'About ${estimateMinutes(today)} minutes. The app guides you one exercise at a time, with timers.'
+              : 'Rest day. Enjoy it. Gentle stretches are in Explore if you want them.',
+          button: !hasSession
+              ? null
+              : savedSession(ref) != null
+              ? 'Continue today\'s workout'
+              : doneToday
+              ? 'Do it again'
+              : (profile.age < 13 ? 'Let\'s go!' : 'Start today\'s workout'),
+          again: doneToday,
+          onStart: () => context.push('/workout'),
+          onShort: hasSession && !doneToday ? () => pickSessionLength(context) : null,
         ),
         if (hasSession) ...[
           const SizedBox(height: 4),
@@ -296,14 +259,9 @@ class TodayTab extends ConsumerWidget {
         const CrashCheckCard(),
         const EnergyCheckCard(),
         _DayModeCard(mode: ref.watch(dayModeProvider)),
-        const WeekToolsRow(),
         const BlockCheckCard(),
         const SizedBox(height: 8),
         const IllnessCard(),
-        const SizedBox(height: 8),
-        const MoveBreakButton(),
-        const SizedBox(height: 8),
-        const BreatheRow(),
         const SizedBox(height: 12),
         // Week at a glance
         Card(
@@ -359,18 +317,6 @@ class TodayTab extends ConsumerWidget {
           ),
         ),
 
-        if (ref.watch(healthProvider) case final h when h.fetched != null)
-          _ActionCard(
-            icon: Icons.watch_outlined,
-            title: 'From your watch',
-            subtitle: [
-              if (h.stepsToday != null) '${NumberFormat.decimalPattern().format(h.stepsToday)} steps today',
-              if (h.restingHeartRate != null) 'resting heart rate ${h.restingHeartRate} bpm',
-              if (h.stepsToday == null && h.restingHeartRate == null)
-                'No data yet. Open the Google Health app to sync.',
-            ].join(' · '),
-          ),
-
         if (plan.notes.isNotEmpty && (plan.gentleOnly || plan.notes.length > 1))
           Card(
             color: plan.gentleOnly ? scheme.errorContainer : scheme.secondaryContainer.withValues(alpha: 0.6),
@@ -388,8 +334,10 @@ class TodayTab extends ConsumerWidget {
           ),
 
         const SizedBox(height: 16),
-        const SectionHeader('More ways to move'),
-        for (final c in homeOrder(profile.goal))
+        const SectionHeader('Picked for you'),
+        // The two most useful for the person's goal; everything else is in Explore.
+        ...[
+          for (final c in homeOrder(profile.goal))
           ?switch (c) {
             HomeCard.quickMoves => _ActionCard(
               icon: Icons.bolt_outlined,
@@ -470,7 +418,86 @@ class TodayTab extends ConsumerWidget {
                       onTap: () => context.push(lastScan == null ? '/body-scan' : '/body-progress'),
                     ),
           },
+        ].take(2),
+        Card(
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            leading: Icon(Icons.grid_view_outlined, color: scheme.primary),
+            title: const Text('Looking for something else?'),
+            subtitle: const Text('Everything the app can do is in Explore.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => ref.read(homeTabProvider.notifier).show(HomeTab.explore),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+/// The big "today" card: blue-to-teal (sunny button for kids), one main button.
+class _TodayHero extends StatelessWidget {
+  const _TodayHero({
+    required this.kid,
+    required this.title,
+    required this.about,
+    required this.button,
+    required this.again,
+    required this.onStart,
+    required this.onShort,
+  });
+  final bool kid;
+  final String title;
+  final String about;
+  final String? button;
+  final bool again;
+  final VoidCallback onStart;
+  final VoidCallback? onShort;
+
+  @override
+  Widget build(BuildContext context) {
+    final hero = context.hero;
+    final text = Theme.of(context).textTheme;
+    final shape = Theme.of(context).cardTheme.shape;
+    final radius = shape is RoundedRectangleBorder ? shape.borderRadius : BorderRadius.circular(24);
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(gradient: hero.gradient, borderRadius: radius),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(kid ? "Today's mission" : "Today's workout", style: text.labelLarge?.copyWith(color: hero.onHero)),
+          const SizedBox(height: 4),
+          Text(title, style: text.headlineSmall?.copyWith(color: hero.onHero)),
+          const SizedBox(height: 4),
+          Text(about, style: text.bodyMedium?.copyWith(color: hero.onHero)),
+          if (button case final label?) ...[
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: hero.button,
+                  foregroundColor: hero.onButton,
+                  minimumSize: const Size.fromHeight(60),
+                  textStyle: text.titleMedium,
+                ),
+                icon: Icon(again ? Icons.replay : Icons.play_arrow_rounded),
+                label: Text(label),
+                onPressed: onStart,
+              ),
+            ),
+            if (onShort != null)
+              Center(
+                child: TextButton(
+                  style: TextButton.styleFrom(foregroundColor: hero.onHero),
+                  onPressed: onShort,
+                  child: const Text('Short on time? Pick how many minutes'),
+                ),
+              ),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -17,6 +17,7 @@ const screens = [
   '/',
   '/settings',
   '/library',
+  '/explore',
   '/my-exercises',
   '/cardio',
   '/cardio/session?free=walk',
@@ -58,7 +59,8 @@ const screens = [
 void main() {
   setUpAll(() => Hive.init(Directory.systemTemp.createTempSync().path));
 
-  for (final look in ['light', 'dark high contrast', 'kid']) {
+  // 'light' is a 72-year-old (easy-to-read look), 'kid' a 9-year-old (kids' look), 'adult' a 40-year-old (standard look).
+  for (final look in ['light', 'dark high contrast', 'kid', 'adult']) {
     for (final route in screens) {
       testWidgets('$route fits and is accessible ($look, 2x text, 360 dp)', (tester) async {
         tester.view.physicalSize = const Size(1080, 2220);
@@ -67,11 +69,12 @@ void main() {
         final storage = (await tester.runAsync(Storage.memory))!;
         final kid = look == 'kid';
         final dark = look == 'dark high contrast';
+        final adult = look == 'adult';
         final p = Profile(
           safetyAnswers: healthCheckAllNo,
           id: 'a',
           name: kid ? 'Sam' : 'Grandma Lakshmi',
-          age: kid ? 9 : 72,
+          age: kid ? 9 : (adult ? 40 : 72),
           sex: Sex.female,
           heightCm: kid ? 130 : 155,
           weightKg: kid ? 28 : 60,

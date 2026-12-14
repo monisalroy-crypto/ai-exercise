@@ -11,6 +11,7 @@ import '../../state/providers.dart';
 import '../../state/reminder_sync.dart';
 import '../onboarding/labels.dart';
 import 'exercise_tile.dart';
+import 'week_tools.dart';
 
 class PlanTab extends ConsumerWidget {
   const PlanTab({super.key});
@@ -64,6 +65,7 @@ class PlanTab extends ConsumerWidget {
             onTap: () => context.push('/programs'),
           ),
         ),
+        const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 4), child: WeekToolsRow()),
         for (final note in plan.notes)
           ListTile(leading: const Icon(Icons.info_outline), title: Text(note), dense: true),
         const Divider(),

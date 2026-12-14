@@ -6,6 +6,7 @@ import '../../core/auto_backup.dart';
 import '../../core/home_widget_sync.dart';
 import '../../state/providers.dart';
 import '../../state/reminder_sync.dart';
+import '../explore/explore_tab.dart';
 import '../food/food_tab.dart';
 import '../help/help.dart';
 import '../settings/lock_screen.dart';
@@ -14,6 +15,16 @@ import '../safety/safety_widgets.dart';
 import '../progress/progress_tab.dart';
 import 'plan_tab.dart';
 import 'today_tab.dart';
+
+/// Which bottom tab is open, so other screens (such as Today) can switch to Explore.
+final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
+
+class HomeTab extends Notifier<int> {
+  @override
+  int build() => 0;
+  void show(int tab) => state = tab;
+  static const explore = 4;
+}
 
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -33,9 +44,7 @@ final _widgetLinesProvider = Provider(
 );
 
 class _HomeShellState extends ConsumerState<HomeShell> {
-  int _index = 0;
-
-  static const _titles = ['Today', 'My plan', 'Food', 'Progress'];
+  static const _titles = ['Today', 'My plan', 'Food', 'Progress', 'Explore'];
 
   @override
   void initState() {
@@ -53,6 +62,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     if (ref.watch(lockedProvider)) return const LockScreen();
+    final index = ref.watch(homeTabProvider);
     ref.listen(activeProfileIdProvider, (_, _) => ref.read(healthProvider.notifier).refresh());
     ref.listen(allActivityProvider, (_, _) {
       if (ref.read(settingsProvider).remindersOn) syncReminder(ref);
@@ -60,12 +70,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     ref.listen(_widgetLinesProvider, (_, w) => syncHomeWidget(w));
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_index]),
+        title: Text(_titles[index]),
         actions: [
           IconButton(
             tooltip: 'How this screen works',
             icon: const Icon(Icons.help_outline),
-            onPressed: () => showTabHelp(context, _index),
+            onPressed: () => showTabHelp(context, index),
           ),
           IconButton(
             tooltip: 'Stop and get help',
@@ -85,17 +95,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         ],
       ),
       body: IndexedStack(
-        index: _index,
+        index: index,
         children: [
           const TodayTab(),
           const PlanTab(),
           if ((ref.watch(activeProfileProvider)?.age ?? 18) < 13) const KidFoodTab() else const FoodTab(),
           const ProgressTab(),
+          const ExploreTab(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        selectedIndex: index,
+        onDestinationSelected: (i) => ref.read(homeTabProvider.notifier).show(i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today), label: 'Today'),
           NavigationDestination(
@@ -112,6 +123,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             icon: Icon(Icons.insights_outlined),
             selectedIcon: Icon(Icons.insights),
             label: 'Progress',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.grid_view_outlined),
+            selectedIcon: Icon(Icons.grid_view_rounded),
+            label: 'Explore',
           ),
         ],
       ),

@@ -30,6 +30,7 @@ void main() {
       heightCm: 165,
       weightKg: 65,
       goal: Goal.stayActiveSenior,
+      look: AppLook.standard, // this tests the flow; big-text layouts are in design_audit_test
       daysPerWeek: 3,
     );
     await tester.runAsync(() => storage.write('profiles', [p.toJson()]));

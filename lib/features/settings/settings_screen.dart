@@ -8,6 +8,7 @@ import '../../core/notifications.dart';
 import '../../domain/progression.dart';
 import '../../domain/exercise_library.dart';
 import '../../domain/gym.dart';
+import '../../domain/models.dart' show AppLook, Profile, ProfileLook;
 import '../../core/update_check.dart';
 import '../../state/extra_providers.dart';
 import '../../state/providers.dart';
@@ -69,6 +70,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => context.push('/setup?child=1'),
           ),
           const _Header('Display'),
+          if (active != null) _LookPicker(profile: active),
           ListTile(
             title: const Text('Theme'),
             // Below the title, not beside it, so it still fits at the largest text size.
@@ -523,6 +525,51 @@ class _PowerSwitchState extends ConsumerState<_PowerSwitch> {
         await storage.write(key, v);
         if (mounted) setState(() {});
       },
+    );
+  }
+}
+
+
+/// The person's look: picked from their age unless they choose one (DESIGN.md section 2).
+class _LookPicker extends ConsumerWidget {
+  const _LookPicker({required this.profile});
+  final Profile profile;
+
+  static String _name(AppLook l) => switch (l) {
+    AppLook.auto => 'Match my age',
+    AppLook.kids => 'Kids',
+    AppLook.standard => 'Standard',
+    AppLook.easyRead => 'Easy to read',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shown = profile.effectiveLook;
+    return ListTile(
+      title: const Text('Look'),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            profile.look == AppLook.auto
+                ? 'Now showing: ${_name(shown).toLowerCase()}, picked from ${profile.name}\'s age.'
+                : 'Kids: playful and bright. Easy to read: bigger text and stronger contrast.',
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final l in AppLook.values)
+                ChoiceChip(
+                  label: Text(_name(l)),
+                  selected: profile.look == l,
+                  onSelected: (_) => ref.read(profilesProvider.notifier).upsert(profile.copyWith(look: l)),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

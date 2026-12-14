@@ -19,6 +19,21 @@ bool equipmentSatisfies(Set<Equipment> have, Equipment need) => switch (need) {
 
 enum AgeGroup { child, teen, adult, senior }
 
+/// How the app looks for this person. [auto] picks from their age: kids' look under 13,
+/// easy-to-read look from 65, standard otherwise. Changeable in Settings (DESIGN.md section 2).
+enum AppLook { auto, kids, standard, easyRead }
+
+extension ProfileLook on Profile {
+  /// The look actually shown: the person's choice, or one picked from their age.
+  AppLook get effectiveLook => look != AppLook.auto
+      ? look
+      : age < 13
+      ? AppLook.kids
+      : age >= 65
+      ? AppLook.easyRead
+      : AppLook.standard;
+}
+
 extension ProfileSitting on Profile {
   /// Every exercise must be done sitting: chosen in setup, or the person uses a wheelchair.
   bool get sitsOnly => seatedOnly || conditionIds.contains('wheelchair_user');
@@ -57,6 +72,7 @@ class Profile {
     this.pin,
     this.pausedExercises = const {},
     this.parentManaged = false,
+    this.look = AppLook.auto,
     this.why = '',
     this.actionPlan = const ActionPlan(),
     this.safeMode = false,
@@ -105,6 +121,7 @@ class Profile {
   final List<Prescribed> physioProgramme;
   final String rehabGoal;
   final bool parentManaged;
+  final AppLook look;
 
   /// The person's own reason for exercising, shown back to them.
   final String why;
@@ -140,6 +157,7 @@ class Profile {
     String? Function()? pin,
     Set<String>? pausedExercises,
     bool? parentManaged,
+    AppLook? look,
     String? why,
     ActionPlan? actionPlan,
     bool? safeMode,
@@ -169,6 +187,7 @@ class Profile {
       pin: pin != null ? pin() : this.pin,
       pausedExercises: pausedExercises ?? this.pausedExercises,
       parentManaged: parentManaged ?? this.parentManaged,
+      look: look ?? this.look,
       why: why ?? this.why,
       actionPlan: actionPlan ?? this.actionPlan,
       safeMode: safeMode ?? this.safeMode,
@@ -200,6 +219,7 @@ class Profile {
     'pin': pin,
     'pausedExercises': pausedExercises.toList(),
     'parentManaged': parentManaged,
+    'look': look.name,
     'why': why,
     'actionPlan': actionPlan.toJson(),
     'safeMode': safeMode,
@@ -230,6 +250,7 @@ class Profile {
     pin: j['pin'] as String?,
     pausedExercises: {...((j['pausedExercises'] as List?) ?? const []).cast<String>()},
     parentManaged: j['parentManaged'] as bool? ?? false,
+    look: AppLook.values.asNameMap()[j['look']] ?? AppLook.auto,
     why: j['why'] as String? ?? '',
     actionPlan: j['actionPlan'] == null ? const ActionPlan() : ActionPlan.fromJson(j['actionPlan'] as Map),
     safeMode: j['safeMode'] as bool? ?? false,
