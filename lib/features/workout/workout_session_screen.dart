@@ -116,6 +116,17 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   DateTime? _holdEnds;
   DateTime? _restEnds;
 
+  // While the app is in the background, a scheduled alert says when the rest is over, because the app's own
+  // timer may not run then. It is cancelled as soon as the app is back on screen.
+  late final AppLifecycleListener _life;
+
+  void _restAlertWhenHidden() {
+    final end = _restEnds;
+    if (end != null && _pausedAt == null && end.isAfter(DateTime.now()) && _items.isNotEmpty) {
+      Reminders.instance.restOver(at: end, next: _current.exercise.name);
+    }
+  }
+
   // Read up front: dispose() needs it, and ref can't be used once the screen is closing.
   late final AloneGuard _alone;
 
@@ -123,6 +134,10 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   void initState() {
     super.initState();
     _alone = ref.read(aloneGuardProvider.notifier);
+    _life = AppLifecycleListener(
+      onHide: _restAlertWhenHidden,
+      onShow: () => Reminders.instance.cancelId(Reminders.restId),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _alone.start(
         expected: Duration(minutes: widget.minutes ?? 45),
@@ -484,6 +499,8 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
 
   @override
   void dispose() {
+    _life.dispose();
+    Reminders.instance.cancelId(Reminders.restId);
     Reminders.instance.cancelId(Reminders.progressId);
     _alone.stopLater();
     _voice.stop();

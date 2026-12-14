@@ -1,5 +1,6 @@
 import 'conditions.dart';
 import 'exercise_library.dart';
+import 'rotation.dart';
 import 'models.dart';
 import 'programs.dart';
 import 'progression.dart';
@@ -36,6 +37,7 @@ class PlanBuilder {
     Readiness readiness = Readiness.ready,
     Program? program,
     int programWeek = 1,
+    bool rotate = false,
   }) {
     if (dayMode == DayMode.travel) p = p.copyWith(equipment: const {Equipment.none});
     final flare = dayMode == DayMode.flareUp;
@@ -79,10 +81,22 @@ class PlanBuilder {
 
     bool allowedAtLevel(Exercise e) => allowed(e) && e.level <= maxLevel;
 
+    // Ready-made programs keep their own moves; automatic plans swap paired moves every second block.
+    final rotateNow = rotate && program == null;
+    var rotated = false;
     Exercise? pickBest(List<String> idsHardestFirst) {
       for (final id in idsHardestFirst) {
         final e = exercisesById[id];
-        if (e != null && allowedAtLevel(e)) return e;
+        if (e != null && allowedAtLevel(e)) {
+          if (rotateNow && rotationPartners[e.id] != null) {
+            final other = exercisesById[rotationPartners[e.id]];
+            if (other != null && allowedAtLevel(other)) {
+              rotated = true;
+              return other;
+            }
+          }
+          return e;
+        }
       }
       return null;
     }
@@ -392,6 +406,7 @@ class PlanBuilder {
         'Each workout day trains different muscles (chest and shoulders, legs, back and arms), '
             'so each group rests at least two days before working again.',
       if (up) 'Stepping up a little: your recent sessions felt easy. Rate each session so the app can keep adjusting.',
+      if (rotated) rotationNote,
       if (progress == Progress.easier && !easier) 'A bit easier this week: your last sessions felt too hard.',
       if (easier) 'Easier this week because of the pain you reported. It goes back up when the pain settles.',
       if (p.conditionIds.contains('wheelchair_user'))

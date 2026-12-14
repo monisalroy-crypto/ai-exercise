@@ -13,6 +13,8 @@ import '../domain/camera_check.dart';
 import '../domain/food_library.dart';
 import '../domain/saved_lookups.dart';
 import '../domain/comeback.dart';
+import '../domain/rotation.dart';
+import '../domain/week_changes.dart';
 import '../domain/symptoms.dart';
 import '../domain/watch_protocol.dart';
 import '../domain/family.dart';
@@ -156,6 +158,7 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
     readiness: readiness,
     program: ref.watch(activeProgramProvider)?.$1,
     programWeek: ref.watch(activeProgramProvider)?.$2 ?? 1,
+    rotate: rotateExercises(ref.watch(workoutLogProvider), now),
   );
   final extra = [
     if (bpHigh) bloodPressurePauseNote,
@@ -181,14 +184,75 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
       : easyWeek
       ? applyEasyWeek(base0)
       : base0;
-  if (coach == null || coach.isEmpty) return base;
-  return applyCoachPlan(
-    base,
-    coach,
-    p,
-    pauseForPain: easier || resting || ref.watch(dayModeProvider) == DayMode.flareUp,
+  final moves = ref.watch(weekMovesProvider);
+  if (coach == null || coach.isEmpty) return applyWeekMoves(base, moves);
+  return applyWeekMoves(
+    applyCoachPlan(base, coach, p, pauseForPain: easier || resting || ref.watch(dayModeProvider) == DayMode.flareUp),
+    moves,
   );
 });
+
+/// Days moved for this week only ("Move a workout"). Cleared by itself when a new week starts.
+class WeekMovesNotifier extends Notifier<Map<int, int>> {
+  String get _key => 'weekMoves:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  Map<int, int> build() {
+    final raw = ref.read(storageProvider).read<Map<dynamic, dynamic>>(_key);
+    if (raw == null || raw['week'] != mondayOf(DateTime.now()).toIso8601String()) return const {};
+    return {
+      for (final e in ((raw['moves'] as Map?) ?? const {}).entries)
+        ?int.tryParse('${e.key}'): ?int.tryParse('${e.value}'),
+    };
+  }
+
+  Future<void> move(int from, int to) => _save({...state, from: to});
+
+  Future<void> undo() => _save(const {});
+
+  Future<void> _save(Map<int, int> next) async {
+    state = next;
+    await ref
+        .read(storageProvider)
+        .write(
+          _key,
+          next.isEmpty
+              ? null
+              : {
+                  'week': mondayOf(DateTime.now()).toIso8601String(),
+                  'moves': {for (final e in next.entries) '${e.key}': e.value},
+                },
+        );
+  }
+}
+
+final weekMovesProvider = NotifierProvider<WeekMovesNotifier, Map<int, int>>(WeekMovesNotifier.new);
+
+/// Named equipment setups ("Home", "Gym", "Hotel"), per profile. Picking one sets the profile's equipment.
+class EquipmentSetupsNotifier extends Notifier<List<EquipmentSetup>> {
+  String get _key => 'equipmentSetups:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  List<EquipmentSetup> build() => [
+    for (final j in ref.read(storageProvider).read<List<dynamic>>(_key) ?? const [])
+      if (j is Map) ?EquipmentSetup.fromJson(j),
+  ];
+
+  Future<void> save(EquipmentSetup s) async {
+    final rest = state.where((x) => x.name.toLowerCase() != s.name.toLowerCase()).toList();
+    state = [...rest, s].take(maxEquipmentSetups).toList();
+    await ref.read(storageProvider).write(_key, [for (final x in state) x.toJson()]);
+  }
+
+  Future<void> remove(String name) async {
+    state = state.where((x) => x.name != name).toList();
+    await ref.read(storageProvider).write(_key, [for (final x in state) x.toJson()]);
+  }
+}
+
+final equipmentSetupsProvider = NotifierProvider<EquipmentSetupsNotifier, List<EquipmentSetup>>(
+  EquipmentSetupsNotifier.new,
+);
 
 /// Breaks from sitting the person logged ("I stood up and moved"), last 30 days.
 class MoveBreaksNotifier extends Notifier<List<DateTime>> {

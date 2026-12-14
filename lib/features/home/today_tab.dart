@@ -29,6 +29,7 @@ import '../safety/safety_widgets.dart';
 import '../workout/snack_screen.dart';
 import '../workout/workout_session_screen.dart';
 import 'exercise_tile.dart';
+import 'week_tools.dart';
 
 const _encouragement = [
   'Every rep counts.',
@@ -127,6 +128,16 @@ class TodayTab extends ConsumerWidget {
         ],
         const WeatherCard(),
         const SizedBox(height: 20),
+        if (ref.watch(coachPlanProvider) case final coach? when coach.note.trim().isNotEmpty)
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              leading: Icon(Icons.sticky_note_2_outlined, color: scheme.primary),
+              title: Text('Note from ${coach.coachName.isEmpty ? 'your coach' : coach.coachName}'),
+              subtitle: Text(coach.note.trim()),
+              onTap: () => context.push('/my-coach'),
+            ),
+          ),
         if (!ref.watch(seenTourProvider))
           Card(
             color: scheme.primaryContainer,
@@ -284,6 +295,8 @@ class TodayTab extends ConsumerWidget {
         const CrashCheckCard(),
         const EnergyCheckCard(),
         _DayModeCard(mode: ref.watch(dayModeProvider)),
+        const WeekToolsRow(),
+        const BlockCheckCard(),
         const SizedBox(height: 8),
         const IllnessCard(),
         const SizedBox(height: 8),
