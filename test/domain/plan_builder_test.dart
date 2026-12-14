@@ -189,6 +189,10 @@ void main() {
     // Only one forgiven day per week.
     expect(currentStreak([log(0), log(2), log(4)], now: now), 2);
     expect(currentStreak([], now: now), 0);
+    // Children get no streak badges.
+    final logs = [log(0), log(1), log(2)];
+    expect(badgesFor(logs, now: now).map((b) => b.title), contains('3-day streak'));
+    expect(badgesFor(logs, now: now, child: true).where((b) => b.title.contains('streak')), isEmpty);
   });
 
   test('seated-only plan uses only chair exercises, including swaps', () {

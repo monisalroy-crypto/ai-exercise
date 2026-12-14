@@ -296,7 +296,7 @@ class ProgressTab extends ConsumerWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final b in badgesFor(logs))
+            for (final b in badgesFor(logs, child: (ref.watch(activeProfileProvider)?.age ?? 18) < 13))
               Chip(avatar: Icon(b.earned ? Icons.emoji_events : Icons.lock_outline), label: Text(b.title)),
           ],
         ),
