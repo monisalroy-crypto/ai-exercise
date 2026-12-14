@@ -561,20 +561,20 @@ Source: project files research/still-missing-ideas-2026-12-13.md.
 ### Approved 14 December 2026: 28 new ideas (owner said "1 to 28 in small batches")
 
 Ideas list: project files research thread "Build the 28 new app ideas". Built on branch `claude/project-thread-gh0p6q`
-and released once at the very end (owner's choice). Each batch is its own commit(s) with a git tag `batch-N` at its
-end, so any batch can be looked at or undone on its own (`git revert` the commits between `batch-(N-1)` and
-`batch-N`).
+and released once at the very end (owner's choice). Each batch is its own commit(s), and every commit message starts
+with "Batch N:", so any batch can be found (`git log --grep "Batch N:"`) and undone on its own (`git revert` those
+commits). The last commit of each batch is listed below.
 
-| Batch | Tag | Items | Status |
+| Batch | Last commit | Items | Status |
 |---|---|---|---|
-| 1 | batch-1 | 17 real-phone test checklist (docs/PHONE-TEST.md) | done |
-| 2 | batch-2 | 19 adaptive + themed app icon (phone and watch), 20 one shared phone/watch message file, 21 watch tile | to do |
-| 3 | batch-3 | 1 coming back after a break, 2 automatic weekly backup | to do |
-| 4 | batch-4 | 3 live heart rate on the watch, 14 watch buzz for camera reps and form tips | to do |
-| 5 | batch-5 | 4 pelvic floor training, 5 pregnancy and after-birth programmes | to do |
-| 6 | batch-6 | 18 stick-figure demos for the 11 newest exercises and open book | to do |
-| 7 | batch-7 | 11 extra ghee/oil/butter, 12 lookups saved for offline, 7 protein by weight and training day | to do |
-| 8 | batch-8 | 13 PDF lift and range trends, 8 lifetime timeline, 6 physio check for the camera | to do |
-| 9 | batch-9 | 9 brisk-walk beat, 10 balance games for 65+, 22 bed versions of exercises | to do |
-| 10 | batch-10 | 23 exercise rotation and block tests, 24 reschedule my week and equipment setups, 25 coach note on Today, 26 password on plan files, 27 rest timer with the app closed | to do |
-| 11 | batch-11 | 15 private-photo leak test, 16 build checks the food-data scripts, 28 split large code files | to do |
+| 1 | 1798de4 | 17 real-phone test checklist (docs/PHONE-TEST.md) | done |
+| 2 | - | 19 adaptive + themed app icon (phone and watch), 20 one shared phone/watch message file, 21 watch tile | to do |
+| 3 | - | 1 coming back after a break, 2 automatic weekly backup | to do |
+| 4 | - | 3 live heart rate on the watch, 14 watch buzz for camera reps and form tips | to do |
+| 5 | - | 4 pelvic floor training, 5 pregnancy and after-birth programmes | to do |
+| 6 | - | 18 stick-figure demos for the 11 newest exercises and open book | to do |
+| 7 | - | 11 extra ghee/oil/butter, 12 lookups saved for offline, 7 protein by weight and training day | to do |
+| 8 | - | 13 PDF lift and range trends, 8 lifetime timeline, 6 physio check for the camera | to do |
+| 9 | - | 9 brisk-walk beat, 10 balance games for 65+, 22 bed versions of exercises | to do |
+| 10 | - | 23 exercise rotation and block tests, 24 reschedule my week and equipment setups, 25 coach note on Today, 26 password on plan files, 27 rest timer with the app closed | to do |
+| 11 | - | 15 private-photo leak test, 16 build checks the food-data scripts, 28 split large code files | to do |
