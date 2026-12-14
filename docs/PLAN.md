@@ -575,6 +575,6 @@ commits). The last commit of each batch is listed below.
 | 6 | b10b7e4 | 18 stick-figure demos for the 11 newest exercises and open book | done |
 | 7 | 161c988 | 11 extra ghee/oil/butter, 12 lookups saved for offline, 7 protein by weight and training day | done |
 | 8 | 256dc36 | 13 PDF lift and range trends, 8 lifetime timeline, 6 physio check for the camera | done |
-| 9 | - | 9 brisk-walk beat, 10 balance games for 65+, 22 bed versions of exercises | to do |
+| 9 | 6fc7bb2 | 9 brisk-walk beat, 10 balance games for 65+, 22 bed versions of exercises | done |
 | 10 | - | 23 exercise rotation and block tests, 24 reschedule my week and equipment setups, 25 coach note on Today, 26 password on plan files, 27 rest timer with the app closed | to do |
 | 11 | - | 15 private-photo leak test, 16 build checks the food-data scripts, 28 split large code files | to do |
