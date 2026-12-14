@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../core/health_service.dart';
 import '../core/storage.dart';
 import '../core/watch_link.dart';
+import '../domain/comeback.dart';
 import '../domain/symptoms.dart';
 import '../domain/watch_protocol.dart';
 import '../domain/family.dart';
@@ -137,9 +138,11 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
   }
   ref.watch(myExercisesProvider);
   final gym = ref.watch(gymPrefsProvider);
-  final easyWeek = isEasyWeek(ref.watch(workoutLogProvider), now, gym.easyWeekEvery ?? defaultEasyWeekEvery(p));
+  final comeback = rebuilding ? null : comebackAt(ref.watch(workoutLogProvider), now);
+  final easyWeek =
+      comeback == null && isEasyWeek(ref.watch(workoutLogProvider), now, gym.easyWeekEvery ?? defaultEasyWeekEvery(p));
   var progress = progressFor(ref.watch(workoutLogProvider));
-  if (easyWeek && progress == Progress.harder) progress = Progress.same;
+  if ((easyWeek || comeback != null) && progress == Progress.harder) progress = Progress.same;
   if ((pacing.on || rebuilding || fasting) && progress == Progress.harder) progress = Progress.same;
   final built = PlanBuilder().build(
     p,
@@ -168,7 +171,13 @@ final planProvider = Provider<WeeklyPlan?>((ref) {
           gentleOnly: built.gentleOnly,
           maxLevel: built.maxLevel,
         );
-  final base = easyWeek && !resting ? applyEasyWeek(base0) : base0;
+  final base = resting
+      ? base0
+      : comeback != null
+      ? applyComeback(base0, comeback)
+      : easyWeek
+      ? applyEasyWeek(base0)
+      : base0;
   if (coach == null || coach.isEmpty) return base;
   return applyCoachPlan(
     base,
@@ -1153,10 +1162,19 @@ class MyExercisesNotifier extends Notifier<List<MyExercise>> {
 
 final myExercisesProvider = NotifierProvider<MyExercisesNotifier, List<MyExercise>>(MyExercisesNotifier.new);
 
-/// True this week when the active person is in a planned easy week.
+/// The first weeks back after a break, or null (lib/domain/comeback.dart).
+final comebackProvider = Provider<Comeback?>((ref) {
+  if (ref.watch(activeProfileProvider) == null) return null;
+  final now = DateTime.now();
+  if (ref.watch(illnessProvider)?.stageAt(now) == IllnessStage.rebuilding) return null;
+  return comebackAt(ref.watch(workoutLogProvider), now);
+});
+
+/// True this week when the active person is in a planned easy week (never during a comeback).
 final easyWeekProvider = Provider<bool>((ref) {
   final p = ref.watch(activeProfileProvider);
   if (p == null) return false;
+  if (ref.watch(comebackProvider) != null) return false;
   final every = ref.watch(gymPrefsProvider).easyWeekEvery ?? defaultEasyWeekEvery(p);
   return isEasyWeek(ref.watch(workoutLogProvider), DateTime.now(), every);
 });

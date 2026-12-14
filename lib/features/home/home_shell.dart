@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auto_backup.dart';
 import '../../core/home_widget_sync.dart';
 import '../../state/providers.dart';
 import '../../state/reminder_sync.dart';
@@ -45,6 +46,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ref.read(healthProvider.notifier).refresh();
       if (ref.read(settingsProvider).remindersOn) syncReminder(ref);
       syncHomeWidget(ref.read(_widgetLinesProvider));
+      AutoBackup(ref.read(storageProvider)).runIfDue();
     });
   }
 

@@ -570,6 +570,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
       allowHeavier: allowHeavier && !_lighter,
       easyWeek: ref.read(easyWeekProvider),
       kettlebell: _current.exercise.equipment == Equipment.kettlebell,
+      comebackFactor: ref.read(comebackProvider)?.weightFactor,
     );
   }
 

@@ -1,6 +1,7 @@
 package com.alroy.ai_exercise
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.telephony.SmsManager
@@ -13,10 +14,12 @@ import io.flutter.plugin.common.MethodChannel
 // FlutterFragmentActivity is needed for the Health Connect permission screen.
 class MainActivity : FlutterFragmentActivity() {
     private var smsPermissionResult: MethodChannel.Result? = null
+    private val backupFolder = BackupFolderChannel(this)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         GenAiChannel.register(flutterEngine)
+        backupFolder.register(flutterEngine)
         // Text message for the "exercising alone" check. Sent only to the number the person typed, only after
         // they turned the option on and Android's permission was given.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ai_exercise/sms").setMethodCallHandler { call, result ->
@@ -57,6 +60,14 @@ class MainActivity : FlutterFragmentActivity() {
 
     private fun hasSmsPermission() =
         ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+
+    @Deprecated("Android's folder picker still answers here")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!backupFolder.onActivityResult(requestCode, resultCode, data)) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
