@@ -30,6 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  watch_protocol:
+    path: packages/watch_protocol
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.

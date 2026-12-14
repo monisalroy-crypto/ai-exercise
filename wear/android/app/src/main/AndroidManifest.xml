@@ -28,6 +28,17 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- "AI Exercise today" tile: swipe sideways from the watch face to see it. -->
+        <service
+            android:name=".TodayTileService"
+            android:label="AI Exercise today"
+            android:icon="@drawable/ic_launcher_foreground"
+            android:exported="true"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <!-- Needs the phone app: today's session comes from the phone. -->

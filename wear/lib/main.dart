@@ -8,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:watch_connectivity/watch_connectivity.dart';
 
 import 'protocol.dart';
+import 'tile.dart';
 import 'workout.dart';
 
 void main() => runApp(const WatchApp());
@@ -104,10 +105,13 @@ class _HomeScreenState extends State<HomeScreen> {
           _loading = false;
         });
       }
+      if (s != null) updateTile(s);
     });
     try {
       _sub = widget.link.sessions().listen((s) {
-        if (s != null && mounted) setState(() => _session = s);
+        if (s == null) return;
+        updateTile(s);
+        if (mounted) setState(() => _session = s);
       });
     } catch (_) {}
   }
@@ -197,6 +201,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     _timer?.cancel();
     _keepScreenOn(false);
     if (_w.setsDone.isEmpty) return;
+    updateTile(widget.session, done: true);
     final now = DateTime.now();
     await widget.link.sendFinished(_w.result(now, '${now.millisecondsSinceEpoch}-${math.Random().nextInt(1 << 20)}'));
   }

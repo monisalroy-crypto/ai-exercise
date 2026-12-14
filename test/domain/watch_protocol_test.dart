@@ -20,11 +20,11 @@ Profile _p() => Profile(
 );
 
 void main() {
-  test('phone and watch use the same protocol file', () {
-    expect(
-      File('wear/lib/protocol.dart').readAsStringSync(),
-      File('lib/domain/watch_protocol.dart').readAsStringSync(),
-    );
+  test('phone and watch use the one shared protocol package', () {
+    const shared = "export 'package:watch_protocol/watch_protocol.dart';";
+    expect(File('wear/lib/protocol.dart').readAsStringSync(), contains(shared));
+    expect(File('lib/domain/watch_protocol.dart').readAsStringSync(), contains(shared));
+    expect(File('wear/pubspec.yaml').readAsStringSync(), contains('path: ../packages/watch_protocol'));
   });
 
   test('today\'s session for the watch matches the phone plan, with rest', () {
