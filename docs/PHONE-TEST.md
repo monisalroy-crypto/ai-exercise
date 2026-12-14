@@ -108,4 +108,22 @@ Sections are in order of how much could go wrong, highest first.
 | 10.2 | Turn on TalkBack (Android Settings > Accessibility). Try to start today's workout. | Every button is read out with a clear name. |
 | 10.3 | Settings > turn on "High contrast". | Text is easy to read everywhere. |
 
-New features from the current build round will be added to this list when they're released.
+## 11. New in this release
+
+| # | Try this | What should happen |
+|---|---|---|
+| 11.1 | Look at the app icon on the home screen. Then Android Settings > Wallpaper and style > turn on "Themed icons". | A white figure on green. With themed icons on, it takes your wallpaper colours. Same on the watch. |
+| 11.2 | Settings > Backup and restore > turn on "Back up by itself every week" and pick a folder. | It asks for a password and a folder. A backup file appears in that folder. |
+| 11.3 | Pixel Watch: swipe to the tiles and add the AI Exercise tile. | It shows today's workout. **Never tried on a real watch.** |
+| 11.4 | Pixel Watch: start a workout on the watch. | Your heart rate shows during rest and the average on the finish screen. The phone's history shows it too. **Never tried on a real watch.** |
+| 11.5 | Camera form check with the watch on. | The watch buzzes once per rep and with a different buzz for a form tip. |
+| 11.6 | Programs: look for "Active pregnancy", the two after-birth programmes and "Think and balance". Today > stretch routines: "Pelvic floor squeezes" and "Moves in bed". | They open and every move has clear steps. |
+| 11.7 | Walk, run and ride > a walk > pick a "Walking beat" of 100 > Start. | A steady click plays. It stops when you pause or finish. Check it mixes with your music. |
+| 11.8 | Food > add a food you looked up online or by barcode before, with the internet off. | It shows under "Looked up before". After adding a cooked dish, the "extra oil, ghee or butter" choice adds a separate line. |
+| 11.9 | Progress > "Your timeline". Progress > Reports > doctor PDF. | The timeline shows your history. The PDF has strength and camera range sections if you have that data. |
+| 11.10 | Physio > "Check the camera against your physio". | You can type your physio's number next to the camera's reading. |
+| 11.11 | Today > "Move a workout": move a workout to a free day this week. | It moves for this week only. "Put this week back to normal" undoes it. |
+| 11.12 | Today > "Where I train": add Home and Hotel with different equipment, then pick Hotel. | Today's plan changes to moves that use only the Hotel equipment. |
+| 11.13 | In a workout, finish a set so the rest starts, then go to the home screen and wait. | A "Rest is over" alert comes when the rest ends, even with the app in the background. Note if it is late. |
+| 11.14 | Coach mode: send a plan with a password. On the client phone, paste or open it. | It asks for the password, and refuses a wrong one. The coach's note shows on Today. |
+| 11.15 | After a break of 2 weeks or more from workouts. | Today's plan is lighter for a week or two, with a note saying why. |
