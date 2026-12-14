@@ -516,7 +516,7 @@ Source: project files research/still-missing-ideas-2026-12-13.md.
   jumps under the exercises' minimum ages); knee pain removes jumping and cutting.
 - 11 new exercises: jogging drills, side shuffle, Nordic hamstring lower, squat jump, side hops, plant and change
   direction, wheelchair pushing, pressure relief, seated band outward turn, pursed-lip breathing, walking backwards and
-  sideways. No stick-figure demos yet.
+  sideways. Stick-figure demos added 14 December 2026 (batch 6).
 - Understand your pain (Progress and Physio mode, 13+): 8 short lessons (hurt and harm, back, joints, the traffic
   light, flare-ups, sleep and stress, pacing, when to get checked), read aloud on tap, marked when read.
 - Fasting mode (Settings, 13+; for example Ramadan): until a chosen date, sessions are lighter, nothing steps up, a
