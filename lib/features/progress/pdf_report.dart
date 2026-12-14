@@ -9,9 +9,22 @@ import '../../domain/exercise_library.dart';
 import '../../domain/models.dart';
 import '../../domain/report.dart';
 import '../../domain/safety.dart';
+import '../../domain/timeline.dart';
+import '../../pose/form_rules.dart' show RangeCalibration, ruleFor;
 
 /// One-page summary to show a doctor or physiotherapist. Built on the phone.
-Future<Uint8List> buildPdfReport(Profile p, PeriodReport r, {List<Measurement> measurements = const []}) async {
+Future<Uint8List> buildPdfReport(
+  Profile p,
+  PeriodReport r, {
+  List<Measurement> measurements = const [],
+  List<WorkoutLog> logs = const [],
+  Map<String, List<RangeCalibration>> ranges = const {},
+}) async {
+  final lifts = liftChanges(logs, until: r.to).take(8).toList();
+  final rangeRows = [
+    for (final e in ranges.entries)
+      if (e.value.isNotEmpty && ruleFor(e.key) != null) (e.key, e.value.first, e.value.last),
+  ];
   final fmt = DateFormat('d MMM yyyy');
   final doc = pw.Document(title: 'Activity summary for ${p.name}', author: 'AI Exercise');
   final conditions = [
@@ -84,6 +97,24 @@ Future<Uint8List> buildPdfReport(Profile p, PeriodReport r, {List<Measurement> m
                         '(${fmt.format(e.value.first.date)} to ${fmt.format(e.value.last.date)})',
             ),
         ],
+        if (lifts.isNotEmpty) ...[
+          heading('Strength: heaviest weight, first time to latest'),
+          for (final l in lifts)
+            row(
+              exercisesById[l.id]?.name ?? l.id,
+              '${_n(l.firstKg)} kg (${fmt.format(l.firstDate)}) to ${_n(l.lastKg)} kg (${fmt.format(l.lastDate)})',
+            ),
+        ],
+        if (rangeRows.isNotEmpty) ...[
+          heading('Range of movement from the phone camera (estimate, degrees of movement)'),
+          for (final (id, first, last) in rangeRows)
+            row(
+              _rangeName(id),
+              identical(first, last)
+                  ? '${last.span.round()} (${fmt.format(last.date)})'
+                  : '${first.span.round()} (${fmt.format(first.date)}) to ${last.span.round()} (${fmt.format(last.date)})',
+            ),
+        ],
         heading('Physiotherapy exercises completed'),
         if (r.physioDone.isEmpty)
           pw.Text('None in this period.')
@@ -142,4 +173,11 @@ Map<String, List<Measurement>> _byName(List<Measurement> all) {
     out.putIfAbsent(m.name, () => []).add(m);
   }
   return out;
+}
+
+String _rangeName(String ruleId) {
+  for (final e in exerciseLibrary) {
+    if (e.formCheck == ruleId) return e.name;
+  }
+  return ruleId.replaceAll('_', ' ');
 }

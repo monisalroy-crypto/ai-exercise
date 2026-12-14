@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/camera_check.dart';
 import '../../domain/questionnaires.dart';
 import '../onboarding/labels.dart' show areaLabel;
 
@@ -162,6 +163,22 @@ class PhysioScreen extends ConsumerWidget {
               subtitle: const Text('One question: how is it today, as a percentage of normal? Left and right apart.'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _rateJoint(context, ref),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.straighten),
+              title: const Text('Check the camera against your physio'),
+              subtitle: Text(
+                [for (final id in cameraCheckMoves.keys) ?cameraCheckSummary(ref.watch(cameraChecksProvider), id)]
+                    .join('\n')
+                    .ifEmpty(
+                      'At a physio visit, find your range on camera while they measure the same move. See how close '
+                      'the camera is for you.',
+                    ),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _cameraCheck(context, ref),
             ),
           ),
           Text(
@@ -598,4 +615,85 @@ Future<void> _rateActivity(BuildContext context, WidgetRef ref) async {
           unit: 'of 10',
         ),
       );
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}
+
+/// Compare the camera's latest range with the physio's own measurement of the same move, taken the same day.
+Future<void> _cameraCheck(BuildContext context, WidgetRef ref) async {
+  var ruleId = cameraCheckMoves.keys.first;
+  final physio = TextEditingController();
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) {
+        final move = cameraCheckMoves[ruleId]!;
+        final last = ref.read(rangesProvider)[ruleId]?.lastOrNull;
+        final today = last != null && DateUtils.isSameDay(last.date, DateTime.now());
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                Text('Check the camera against your physio', style: Theme.of(ctx).textTheme.titleLarge),
+                const Text(
+                  '1. Open the camera form check on the move below and choose "Find my range".\n'
+                  '2. At the same visit, your physio measures the same movement with their own tool.\n'
+                  '3. Type their number here.',
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final e in cameraCheckMoves.entries)
+                      ChoiceChip(
+                        label: Text('${e.value.measure} (${e.value.move})'),
+                        selected: ruleId == e.key,
+                        onSelected: (_) => setState(() => ruleId = e.key),
+                      ),
+                  ],
+                ),
+                Text(
+                  last == null
+                      ? 'No camera range yet for ${move.move}. Do "Find my range" first.'
+                      : 'Camera today: ${cameraReading(last)}°${today ? '' : ' (from ${DateFormat.MMMd().format(last.date)}: do it again today for a fair check)'}.',
+                ),
+                TextField(
+                  controller: physio,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: '${move.measure} your physio measured (degrees)'),
+                ),
+                const Text(
+                  'This only shows how close the camera is for you. It doesn\'t make the camera a medical measurement.',
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: last == null ? null : () => Navigator.pop(ctx, true),
+                    child: const Text('Save the comparison'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+  final value = int.tryParse(physio.text.trim());
+  physio.dispose();
+  final last = ref.read(rangesProvider)[ruleId]?.lastOrNull;
+  if (ok != true || last == null || value == null || value < 0 || value > 200) return;
+  await ref
+      .read(cameraChecksProvider.notifier)
+      .add(CameraCheck(ruleId: ruleId, date: DateTime.now(), camera: cameraReading(last), physio: value));
+  if (context.mounted) {
+    final msg = cameraCheckSummary(ref.read(cameraChecksProvider), ruleId);
+    if (msg != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
 }

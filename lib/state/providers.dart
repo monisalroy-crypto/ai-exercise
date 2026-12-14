@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../core/health_service.dart';
 import '../core/storage.dart';
 import '../core/watch_link.dart';
+import '../domain/camera_check.dart';
 import '../domain/food_library.dart';
 import '../domain/saved_lookups.dart';
 import '../domain/comeback.dart';
@@ -1390,3 +1391,20 @@ class SavedLookupsNotifier extends Notifier<List<SavedLookup>> {
 }
 
 final savedLookupsProvider = NotifierProvider<SavedLookupsNotifier, List<SavedLookup>>(SavedLookupsNotifier.new);
+
+/// The active person's camera-against-physio comparisons (lib/domain/camera_check.dart).
+class CameraChecksNotifier extends Notifier<List<CameraCheck>> {
+  String get _key => 'cameraChecks:${ref.watch(activeProfileProvider)?.id}';
+
+  @override
+  List<CameraCheck> build() => [
+    for (final j in ref.read(storageProvider).read<List<dynamic>>(_key) ?? const []) ?CameraCheck.fromJson(j),
+  ];
+
+  Future<void> add(CameraCheck c) async {
+    state = [...state, c];
+    await ref.read(storageProvider).write(_key, [for (final x in state) x.toJson()]);
+  }
+}
+
+final cameraChecksProvider = NotifierProvider<CameraChecksNotifier, List<CameraCheck>>(CameraChecksNotifier.new);

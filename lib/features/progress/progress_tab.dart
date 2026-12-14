@@ -232,6 +232,16 @@ class ProgressTab extends ConsumerWidget {
         Card(
           margin: const EdgeInsets.only(top: 12),
           child: ListTile(
+            leading: const Icon(Icons.timeline),
+            title: const Text('Your timeline'),
+            subtitle: const Text('Everything so far, month by month: firsts, bests, scans and wins'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/timeline'),
+          ),
+        ),
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ListTile(
             leading: const Icon(Icons.summarize_outlined),
             title: const Text('Weekly and monthly reports'),
             subtitle: const Text('Including a PDF for your doctor or physio'),
