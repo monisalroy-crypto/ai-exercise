@@ -89,12 +89,14 @@ class AutoBackup {
     if (tree == null || (!force && !autoBackupDue(last, t))) return false;
     try {
       final pw = await _secure.read(key: _passwordKey);
-      if (pw == null || pw.isEmpty)
+      if (pw == null || pw.isEmpty) {
         return await _fail('The backup password is missing. Turn automatic backup off and on.');
+      }
       if (!await folder.has(tree)) return await _fail('The app can no longer reach the backup folder. Pick it again.');
       final bytes = await _backup.create(storage, pw);
-      if (!await folder.write(tree, autoBackupName(t), bytes))
+      if (!await folder.write(tree, autoBackupName(t), bytes)) {
         return await _fail('Couldn\'t save into the backup folder.');
+      }
       for (final old in autoBackupsToDelete(await folder.list(tree))) {
         await folder.delete(tree, old);
       }
