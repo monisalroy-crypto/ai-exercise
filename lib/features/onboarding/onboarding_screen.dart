@@ -39,6 +39,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   List<String> _customConditions = [];
   Set<BodyArea> _physio = {};
   bool _simple = false;
+  bool _simpleTouched = false; // the person has set simple mode themselves
   bool _seated = false;
   bool _noNumbers = false;
   bool _pauseDeficit = false;
@@ -133,6 +134,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _next() {
     if (_step == 0 && !(_formKey.currentState?.validate() ?? false)) return;
+    // From 65 the easy-to-read look starts with simple mode on; the switch can still turn it off.
+    if (_step == 0 && widget.editProfileId == null && !_simpleTouched && (int.tryParse(_age.text) ?? 0) >= 65) {
+      _simple = true;
+    }
     if (_step == 2) {
       final left = unansweredSafety(_safety).length;
       if (left > 0) {
@@ -289,7 +294,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           title: const Text('Simple mode'),
           subtitle: const Text('Bigger buttons and fewer choices. Good for children and older adults.'),
           value: _simple,
-          onChanged: (v) => setState(() => _simple = v),
+          onChanged: (v) => setState(() {
+            _simple = v;
+            _simpleTouched = true;
+          }),
         ),
         SwitchListTile(
           title: const Text('Seated exercises only'),

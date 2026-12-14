@@ -1,6 +1,6 @@
 ---
 name: design-check
-description: Use when building, changing or reviewing any screen, widget, dialog or user-facing text in this Flutter app, to keep the calm-and-clean look and plain language consistent with DESIGN.md.
+description: Use when building, changing or reviewing any screen, widget, dialog or user-facing text in this Flutter app, to keep the fresh-and-bright look and plain language consistent with DESIGN.md.
 ---
 
 # Design check for AI Exercise

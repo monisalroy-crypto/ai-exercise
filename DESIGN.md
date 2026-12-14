@@ -3,7 +3,7 @@
 The single source of truth for the app's look and feel. Every new or changed screen follows it.
 The code side lives in `lib/core/theme.dart`. If this file and the theme disagree, fix one of them in the same change.
 
-Style name: **calm and clean**. The app is for a whole family, from a 7-year-old to a grandparent, used
+Style name: **fresh and bright** (chosen by the user in December 2026, replacing "calm and clean"). The app is for a whole family, from a 7-year-old to a grandparent, used
 with sweaty hands, tired eyes and sometimes pain. Calm, clear and kind beats clever.
 
 ## 1. Principles (in priority order)
@@ -21,16 +21,21 @@ with sweaty hands, tired eyes and sometimes pain. Calm, clear and kind beats cle
 
 ## 2. Colour
 
-- Seed colour: **sage `#6B9080`**, Material 3 `ColorScheme.fromSeed`, `DynamicSchemeVariant.tonalSpot`.
+- Seed colour: **clear blue `#1E4FD8`**, Material 3 `ColorScheme.fromSeed`, `DynamicSchemeVariant.fidelity`. The
+  `tertiary` roles come from a **teal `#0E7C8C`** seed, so blue and teal sit together like the exercise demos.
+- The big "today" card on Today is the one place with a gradient: blue to teal, white words, a white main button
+  (`HeroColors` in `theme.dart`, fixed values checked for 4.5:1). Easy-to-read and high contrast use solid deep blue;
+  kids get a sunny yellow button.
 - Use only `ColorScheme` roles, never hard-coded colours (exceptions: white behind QR codes; white, black and the green/orange
   skeleton drawn over the live camera picture, which must stay readable whatever the camera shows; the food-group colours
   on the kids' plate, which always sit next to their names; and the exercise demos, which use the fixed blue
   `DemoPalette` in `theme.dart`: a see-through glowing body with skeleton and joint dots on a dark blue grid, the same in
   light and dark mode, chosen by the user in December 2026).
-- Background `surface`; cards `surfaceContainerLow`; navigation bar `surfaceContainerLow`.
+- Background `surface`; cards `surfaceContainerLowest` (white) with a 1 dp `outlineVariant` edge in light mode,
+  `surfaceContainerLow` in dark mode; navigation bar the same as cards, with a `secondaryContainer` pill.
 - `primary` for the one main action. `secondaryContainer` for helpful status cards (illness, programs).
   `tertiaryContainer` for "today is different" states (flare-up, travel). `error` / `errorContainer` only for safety and real problems.
-- Dark mode follows the phone by default. High contrast uses `contrastLevel: 1.0`.
+- Dark mode follows the phone by default. High contrast uses `contrastLevel: 1.0`; the easy-to-read look uses 0.5.
 - **Never use colour alone** to carry meaning: pair it with an icon or words (for example a red icon *and* "Stop").
 
 ## 3. Type
@@ -55,7 +60,8 @@ with sweaty hands, tired eyes and sometimes pain. Calm, clear and kind beats cle
 | Smallest touch target | 48 × 48 dp |
 | Navigation bar height | 72 |
 
-- No shadows (elevation 0). Separate things with surface tone and spacing, not lines and shadows.
+- No shadows (elevation 0). Separate things with surface tone, a thin card edge and spacing.
+- Kids' look: card radius 32, button radius 30, chip radius 20. Easy-to-read look: 2 dp card edges in `outline`.
 - Bottom sheets: drag handle on, wrapped in `SafeArea`, padding `20, 0, 20, 20`.
 - Lists leave 96 dp at the bottom when a floating button is present.
 
@@ -70,6 +76,11 @@ with sweaty hands, tired eyes and sometimes pain. Calm, clear and kind beats cle
 - **Empty states:** one sentence on what goes here and one button to add the first item.
 - **Icons:** Material Symbols, outlined style. Every icon-only button has a `tooltip`.
 - **Images and charts:** every one has a `semanticsLabel` or a text summary next to it.
+- **Finding things:** Today shows only what matters now (safety and check-in cards when due, today's workout, the
+  week, the goal, two picks for the person's goal) and ends with a link to **Explore**. Explore (5th tab,
+  `lib/domain/explore.dart`) lists every feature in plain groups with a search box. A new feature gets an Explore item
+  (with search words and age limits) rather than another card on Today.
+- **Section headers:** sentence case, `titleSmall` in `primary`, marked as headers for TalkBack.
 
 ## 6. Words
 
@@ -88,6 +99,10 @@ with sweaty hands, tired eyes and sometimes pain. Calm, clear and kind beats cle
 - No-numbers mode: hide calories, weight and body measurements everywhere, including charts and reports.
 
 ## 7. Modes
+
+- **Look by age** (`AppLook`, per profile, changeable in Settings > Display > Look; "Match my age" is the default):
+  under 13 the kids' look, 65 and over the easy-to-read look (text at least 1.3x, stronger contrast, simple mode
+  ticked at setup), everyone else the standard look. Every screen must pass the design audit in all of them.
 
 - **Simple mode:** bigger text, fewer choices, read-aloud on, one exercise per screen.
 - **Seated only:** only chair versions are offered.

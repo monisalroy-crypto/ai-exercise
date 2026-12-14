@@ -78,7 +78,7 @@ void main() {
     expect(container.read(workoutLogProvider).first.rpe, 3);
   });
 
-  testWidgets('stretch routine: Today shows it, it starts with no mood check and only stretches', (tester) async {
+  testWidgets('stretch routine: Explore shows it, it starts with no mood check and only stretches', (tester) async {
     final storage = (await tester.runAsync(Storage.memory))!;
     final p = Profile(
       safetyAnswers: healthCheckAllNo,
@@ -100,10 +100,15 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const AiExerciseApp()));
     await tester.pumpAndSettle();
 
-    final chip = find.text('Desk break · 4 min');
-    await tester.scrollUntilVisible(chip, 300, scrollable: find.byType(Scrollable).first);
-    await tester.ensureVisible(chip);
+    // Stretch routines live in Explore now (Today keeps only the two picks for the person's goal).
+    await tester.tap(find.text('Explore'));
     await settle(tester);
+    final tile = find.text('Stretch and loosen up');
+    await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).last);
+    await tester.tap(tile);
+    await settle(tester);
+    final chip = find.text('Desk break · 4 min');
+    await tester.scrollUntilVisible(chip, 300, scrollable: find.byType(Scrollable).last);
     await tester.tap(chip);
     await settle(tester);
     expect(find.text('How are you feeling today?'), findsNothing);

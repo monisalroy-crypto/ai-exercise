@@ -7,9 +7,11 @@ import 'features/breathe/breathe_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme.dart';
+import 'domain/models.dart' show AppLook, ProfileLook;
 import 'domain/exercise_library.dart';
 import 'features/food/meal_plan_screen.dart';
 import 'features/family/family_screen.dart';
+import 'features/explore/explore_tab.dart';
 import 'features/physio/physio_screen.dart';
 import 'features/help/help.dart';
 import 'features/coach/coach_screen.dart';
@@ -89,6 +91,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/skills', builder: (_, _) => const SkillPathsScreen()),
       GoRoute(path: '/programs', builder: (_, _) => const ProgramsScreen()),
+      GoRoute(
+        path: '/explore',
+        builder: (_, _) => Scaffold(appBar: AppBar(title: const Text('Explore')), body: const ExploreTab()),
+      ),
       GoRoute(path: '/tools', builder: (_, _) => const ToolsScreen()),
       GoRoute(path: '/alone-check', builder: (_, _) => const AloneCheckScreen()),
       GoRoute(path: '/fitness-check', builder: (_, _) => const FitnessCheckScreen()),
@@ -163,6 +169,7 @@ class AiExerciseApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final look = ref.watch(activeProfileProvider)?.effectiveLook ?? AppLook.standard;
     final router = ref.watch(routerProvider);
     ref.watch(myExercisesProvider); // puts the person's own exercises into the lookup
     ref.watch(watchSyncProvider); // today's session to the Pixel Watch app, if there is one
@@ -170,8 +177,8 @@ class AiExerciseApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'AI Exercise',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light, highContrast: settings.highContrast),
-      darkTheme: buildTheme(Brightness.dark, highContrast: settings.highContrast),
+      theme: buildTheme(Brightness.light, highContrast: settings.highContrast, look: look),
+      darkTheme: buildTheme(Brightness.dark, highContrast: settings.highContrast, look: look),
       themeMode: switch (settings.darkMode) {
         null => ThemeMode.system,
         true => ThemeMode.dark,
@@ -179,9 +186,9 @@ class AiExerciseApp extends ConsumerWidget {
       },
       routerConfig: router,
       builder: (context, child) {
-        // Text size from Settings; simple mode (and children) get at least 1.3x.
+        // Text size from Settings; simple mode (and children) and the easy-to-read look get at least 1.3x.
         final simple = ref.watch(activeProfileProvider)?.simpleMode ?? false;
-        final minScale = [settings.textScale, if (simple) 1.3].reduce((a, b) => a > b ? a : b);
+        final minScale = [settings.textScale, if (simple || look == AppLook.easyRead) 1.3].reduce((a, b) => a > b ? a : b);
         final guarded = AloneAlarmOverlay(child: child!);
         if (minScale <= 1.0) return guarded;
         final mq = MediaQuery.of(context);

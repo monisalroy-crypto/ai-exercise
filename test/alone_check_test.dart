@@ -22,6 +22,7 @@ Future<ProviderContainer> _app(WidgetTester tester, {int age = 70}) async {
     heightCm: 160,
     weightKg: 60,
     goal: Goal.values.first,
+    look: AppLook.standard, // this tests the flow; big-text layouts are in design_audit_test
   );
   await tester.runAsync(() async {
     await storage.write('profiles', [p.toJson()]);

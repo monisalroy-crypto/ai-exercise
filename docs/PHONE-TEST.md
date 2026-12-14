@@ -25,13 +25,13 @@ Sections are in order of how much could go wrong, highest first.
 
 | # | Try this | What should happen |
 |---|---|---|
-| 2.1 | Today > "Check my form with the camera", pick squats. | A setup checklist (body in view, distance, light, side-on). Counting starts only once all are ticked. |
+| 2.1 | Explore > "Check my form with the camera", pick squats. | A setup checklist (body in view, distance, light, side-on). Counting starts only once all are ticked. |
 | 2.2 | Do 10 squats, 3 of them deliberately shallow. | The count is right (or within 1). Shallow reps get a spoken tip. |
 | 2.3 | Step out of view for a few seconds, then come back. | No extra reps are counted while you're out of view. |
 | 2.4 | "Find my range": move slowly 3 times. | It saves "Your range: N° of movement". |
 | 2.5 | "Rep speed": set to steady, do fast reps. | It says "slow down". |
 | 2.6 | After a set: "Watch rep N again". | A slow skeleton replay of one rep, with the tip that was said. |
-| 2.7 | Today > "Just move, it guesses": do squats, then lunges. | It asks "Looks like: Squat. Yes, count it?" and gets the move right. |
+| 2.7 | Explore > "Check my form with the camera" > "Just move, it guesses": do squats, then lunges. | It asks "Looks like: Squat. Yes, count it?" and gets the move right. |
 | 2.8 | Progress > Camera games: try all three. | Bubbles pop with your hands and feet, freeze dance says dance and freeze, shapes are recognised. |
 | 2.9 | Progress > Body progress: do a front and side scan. | It finishes without freezing and the photos stay private (locked if you set a PIN). |
 
@@ -49,7 +49,7 @@ Sections are in order of how much could go wrong, highest first.
 
 | # | Try this | What should happen |
 |---|---|---|
-| 4.1 | Today > "Walk, run and ride", start a walking session, turn on "Count distance with GPS". Phone in pocket. | Spoken cues for each part and a buzz. A notification shows while counting. |
+| 4.1 | Explore > "Walk, run and ride", start a walking session, turn on "Count distance with GPS". Phone in pocket. | Spoken cues for each part and a buzz. A notification shows while counting. |
 | 4.2 | Walk a route you know the length of (for example, 1 km). | Distance within about 10%. Standing still doesn't add distance. |
 | 4.3 | Play music in another app during the session. | You can still hear the spoken cues. Note if the music is too loud over them. |
 | 4.4 | Lock the phone during a session. | The lock screen shows the current part and countdown. |
@@ -112,18 +112,22 @@ Sections are in order of how much could go wrong, highest first.
 
 | # | Try this | What should happen |
 |---|---|---|
-| 11.1 | Look at the app icon on the home screen. Then Android Settings > Wallpaper and style > turn on "Themed icons". | A white figure on green. With themed icons on, it takes your wallpaper colours. Same on the watch. |
+| 11.1 | Look at the app icon on the home screen. Then Android Settings > Wallpaper and style > turn on "Themed icons". | A white figure on blue. With themed icons on, it takes your wallpaper colours. Same on the watch. |
 | 11.2 | Settings > Backup and restore > turn on "Back up by itself every week" and pick a folder. | It asks for a password and a folder. A backup file appears in that folder. |
 | 11.3 | Pixel Watch: swipe to the tiles and add the AI Exercise tile. | It shows today's workout. **Never tried on a real watch.** |
 | 11.4 | Pixel Watch: start a workout on the watch. | Your heart rate shows during rest and the average on the finish screen. The phone's history shows it too. **Never tried on a real watch.** |
 | 11.5 | Camera form check with the watch on. | The watch buzzes once per rep and with a different buzz for a form tip. |
-| 11.6 | Programs: look for "Active pregnancy", the two after-birth programmes and "Think and balance". Today > stretch routines: "Pelvic floor squeezes" and "Moves in bed". | They open and every move has clear steps. |
+| 11.6 | Programs: look for "Active pregnancy", the two after-birth programmes and "Think and balance". Explore > "Stretch and loosen up": "Pelvic floor squeezes" and "Moves in bed". | They open and every move has clear steps. |
 | 11.7 | Walk, run and ride > a walk > pick a "Walking beat" of 100 > Start. | A steady click plays. It stops when you pause or finish. Check it mixes with your music. |
 | 11.8 | Food > add a food you looked up online or by barcode before, with the internet off. | It shows under "Looked up before". After adding a cooked dish, the "extra oil, ghee or butter" choice adds a separate line. |
 | 11.9 | Progress > "Your timeline". Progress > Reports > doctor PDF. | The timeline shows your history. The PDF has strength and camera range sections if you have that data. |
 | 11.10 | Physio > "Check the camera against your physio". | You can type your physio's number next to the camera's reading. |
-| 11.11 | Today > "Move a workout": move a workout to a free day this week. | It moves for this week only. "Put this week back to normal" undoes it. |
-| 11.12 | Today > "Where I train": add Home and Hotel with different equipment, then pick Hotel. | Today's plan changes to moves that use only the Hotel equipment. |
+| 11.11 | Plan (or Explore) > "Move a workout": move a workout to a free day this week. | It moves for this week only. "Put this week back to normal" undoes it. |
+| 11.12 | Plan (or Explore) > "Where I train": add Home and Hotel with different equipment, then pick Hotel. | Today's plan changes to moves that use only the Hotel equipment. |
 | 11.13 | In a workout, finish a set so the rest starts, then go to the home screen and wait. | A "Rest is over" alert comes when the rest ends, even with the app in the background. Note if it is late. |
 | 11.14 | Coach mode: send a plan with a password. On the client phone, paste or open it. | It asks for the password, and refuses a wrong one. The coach's note shows on Today. |
 | 11.15 | After a break of 2 weeks or more from workouts. | Today's plan is lighter for a week or two, with a note saying why. |
+| 11.16 | Open the app. | New blue look: a blue-to-teal "Today's workout" card with a white Start button. Today is short and ends with "Looking for something else?". |
+| 11.17 | Tap Explore (bottom right). Type "knee", then "doctor". | Every feature in groups. Searching shows physio and pain items for "knee", and reports for "doctor". |
+| 11.18 | Settings > Display > Look: try Kids, Standard, Easy to read, then Match my age. | Kids: yellow Start button and rounder shapes. Easy to read: bigger text, deep blue card, stronger edges. Match my age picks from the profile's age. |
+| 11.19 | On a child's profile (under 13) open Explore. | Camera games are at the top; coach mode, body progress and fasting are not shown. |
