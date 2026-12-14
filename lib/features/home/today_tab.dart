@@ -70,6 +70,7 @@ class TodayTab extends ConsumerWidget {
     final now = DateTime.now();
     final today = plan.forWeekday(now.weekday);
     final streak = currentStreak(logs, now: now);
+    final kid = profile.age < 13;
     final week = workoutsThisWeek(logs, now: now);
     final doneToday = logs.any((l) => l.date.year == now.year && l.date.month == now.month && l.date.day == now.day);
     final scheme = Theme.of(context).colorScheme;
@@ -317,11 +318,23 @@ class TodayTab extends ConsumerWidget {
                         style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                       ),
                       const SizedBox(height: 10),
+                      // Kids see a count that only goes up, never a streak (DESIGN.md: no streak pressure).
                       Row(
                         children: [
-                          Icon(Icons.local_fire_department_outlined, size: 20, color: scheme.tertiary),
+                          Icon(
+                            kid ? Icons.star_outline : Icons.local_fire_department_outlined,
+                            size: 20,
+                            color: scheme.tertiary,
+                          ),
                           const SizedBox(width: 6),
-                          Flexible(child: Text('$streak-day streak', style: text.labelLarge)),
+                          Flexible(
+                            child: Text(
+                              kid
+                                  ? '${logs.length} ${logs.length == 1 ? 'workout' : 'workouts'} done so far'
+                                  : '$streak-day streak',
+                              style: text.labelLarge,
+                            ),
+                          ),
                         ],
                       ),
                     ],

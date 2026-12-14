@@ -36,6 +36,13 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const AiExerciseApp()));
     await tester.pumpAndSettle();
     expect(find.text("Today's mission"), findsOneWidget);
+    // No streak pressure for children: a count that only goes up instead.
+    await tester.scrollUntilVisible(
+      find.text('0 workouts done so far'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('streak'), findsNothing);
 
     await tester.tap(find.text('Food'));
     await tester.pumpAndSettle();

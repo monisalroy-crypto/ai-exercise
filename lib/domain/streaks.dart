@@ -37,9 +37,20 @@ class Badge {
   final bool earned;
 }
 
-List<Badge> badgesFor(List<WorkoutLog> logs, {DateTime? now}) {
-  final streak = currentStreak(logs, now: now);
+/// Children (under 13) get no streak badges: DESIGN.md says no streak pressure for kids, so their badges only
+/// count workouts done and can never be lost.
+List<Badge> badgesFor(List<WorkoutLog> logs, {DateTime? now, bool child = false}) {
   final total = logs.length;
+  if (child) {
+    return [
+      Badge('First workout', total >= 1),
+      Badge('5 workouts', total >= 5),
+      Badge('10 workouts', total >= 10),
+      Badge('25 workouts', total >= 25),
+      Badge('50 workouts', total >= 50),
+    ];
+  }
+  final streak = currentStreak(logs, now: now);
   return [
     Badge('First workout', total >= 1),
     Badge('3-day streak', streak >= 3),
