@@ -3382,6 +3382,55 @@ const exerciseLibrary = <Exercise>[
     seated: true,
   ),
 
+  // ---------- Pelvic floor (NICE NG210; pregnancy, after birth, any age) ----------
+  Exercise(
+    id: 'pelvic_floor_slow',
+    name: 'Pelvic floor: long squeezes',
+    category: ExerciseCategory.physio,
+    steps: [
+      'Sit, stand or lie comfortably. Breathe normally and keep your tummy, bottom and thighs relaxed.',
+      'Squeeze and lift inside as if stopping yourself passing wind and holding in wee at the same time.',
+      'Hold for up to 10 seconds, then let go fully and rest for a few seconds. Build up the hold over weeks.',
+      'Don\'t practise by stopping your wee on the toilet. Nobody can see you doing these, so do them anywhere.',
+    ],
+    sets: 1,
+    reps: 10,
+    seated: true,
+    minAge: 13,
+    areas: {BodyArea.hip},
+  ),
+  Exercise(
+    id: 'pelvic_floor_quick',
+    name: 'Pelvic floor: quick squeezes',
+    category: ExerciseCategory.physio,
+    steps: [
+      'Sit, stand or lie comfortably and breathe normally.',
+      'Squeeze and lift your pelvic floor quickly, then let go straight away.',
+      'Do 10 quick squeezes, relaxing fully between each.',
+      'Tip: squeeze just before you cough, sneeze or lift something, to help stop leaks.',
+    ],
+    sets: 1,
+    reps: 10,
+    seated: true,
+    minAge: 13,
+    areas: {BodyArea.hip},
+  ),
+  Exercise(
+    id: 'seated_tummy_brace',
+    name: 'Tummy brace, sitting',
+    category: ExerciseCategory.physio,
+    steps: [
+      'Sit tall on a chair or a ball, feet flat, hands on your lower tummy.',
+      'Breathe in. As you breathe out, gently draw your lower tummy in and up, with your pelvic floor.',
+      'Hold for up to 10 seconds while breathing normally, then relax.',
+    ],
+    sets: 1,
+    reps: 8,
+    seated: true,
+    minAge: 13,
+    areas: {BodyArea.lowerBack},
+  ),
+
   // ---------- Balance (12-week programme) ----------
   Exercise(
     id: 'backward_walk',
