@@ -26,6 +26,8 @@ class FakeData implements WatchData {
   Stream<WatchSession?> sessions() => const Stream.empty();
   @override
   Future<void> sendFinished(WatchFinished f) async => sent.add(f);
+  @override
+  Stream<String> buzzes() => const Stream.empty();
 }
 
 void main() {

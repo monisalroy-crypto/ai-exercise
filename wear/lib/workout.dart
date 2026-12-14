@@ -16,6 +16,10 @@ class WatchWorkout {
   int remaining = 0;
   final Map<String, int> setsDone = {};
 
+  /// Heart-rate readings from the watch sensor during the session.
+  final List<int> heart = [];
+  int? get lastHeart => heart.isEmpty ? null : heart.last;
+
   WatchItem get current => session.items[item];
   bool get isLastSet => set >= current.sets;
   bool get isLastItem => item >= session.items.length - 1;
@@ -94,11 +98,16 @@ class WatchWorkout {
     stage = Stage.exercise;
   }
 
-  WatchFinished result(DateTime now, String id) => WatchFinished(
-    id: id,
-    date: now,
-    minutes: (now.difference(started).inSeconds / 60).ceil(),
-    setsDone: Map.of(setsDone),
-    person: session.person,
-  );
+  WatchFinished result(DateTime now, String id) {
+    final h = heartSummary(heart);
+    return WatchFinished(
+      id: id,
+      date: now,
+      minutes: (now.difference(started).inSeconds / 60).ceil(),
+      setsDone: Map.of(setsDone),
+      person: session.person,
+      heartAvg: h.avg,
+      heartMax: h.max,
+    );
+  }
 }

@@ -20,6 +20,10 @@ class HistoryScreen extends ConsumerWidget {
     final fmt = DateFormat.MMMd();
     final lb = ref.watch(settingsProvider).useLb;
     final stuck = plateauedExercises(ref.watch(workoutLogProvider));
+    final hearts = [
+      for (final l in ref.watch(workoutLogProvider))
+        if (l.heartAvg != null) l,
+    ]..sort((a, b) => b.date.compareTo(a.date));
     return Scaffold(
       appBar: AppBar(title: const Text('History and personal bests')),
       body: history.isEmpty
@@ -29,6 +33,18 @@ class HistoryScreen extends ConsumerWidget {
           : ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
+                if (hearts.isNotEmpty)
+                  ListTile(
+                    leading: const Icon(Icons.favorite_outline),
+                    title: const Text('Heart rate in watch sessions'),
+                    subtitle: Text(
+                      [
+                        for (final l in hearts.take(5))
+                          '${fmt.format(l.date)}: average ${l.heartAvg}'
+                              '${l.heartMax != null ? ', highest ${l.heartMax}' : ''} beats a minute',
+                      ].join('\n'),
+                    ),
+                  ),
                 for (final id in stuck.take(3))
                   if (exercisesById[id] case final e?) PlateauCard(exercise: e),
                 for (final h in history)

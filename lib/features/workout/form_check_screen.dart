@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/watch_link.dart';
 import '../../domain/exercise_library.dart';
 import '../../domain/models.dart';
 import '../../domain/plan_builder.dart';
@@ -54,6 +55,7 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
 
   // Skeleton-only recording of recent reps, for "watch that rep again". Memory only, never saved.
   final _replay = RepRecorder();
+  late final _buzzer = WatchBuzzer(ref.read(watchLinkProvider).buzz);
 
   bool _busy = false;
   String? _error;
@@ -199,8 +201,12 @@ class _FormCheckScreenState extends ConsumerState<FormCheckScreen> {
         if (fb.repJustCompleted) {
           _replay.repDone(fb.reps);
           _say('${fb.reps}', force: true);
+          _buzzer.rep();
         }
-        if (fb.cue != null) _say(fb.cue!);
+        if (fb.cue != null) {
+          _say(fb.cue!);
+          if (fb.inFrame) _buzzer.tip(fb.cue!, now);
+        }
       }
 
       if (mounted) {

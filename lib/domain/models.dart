@@ -455,7 +455,13 @@ class WorkoutLog {
     this.setRir = const {},
     this.extraSets = const {},
     this.sideReps = const {},
+    this.heartAvg,
+    this.heartMax,
   });
+
+  /// Average and highest heart rate (beats a minute) measured by the watch during the session, if any.
+  final int? heartAvg;
+  final int? heartMax;
 
   /// exercise id -> {'left': reps per set, 'right': reps per set}, when each side was logged apart.
   final Map<String, Map<String, List<int>>> sideReps;
@@ -505,6 +511,8 @@ class WorkoutLog {
     if (setRir.isNotEmpty) 'setRir': setRir,
     if (extraSets.isNotEmpty) 'extraSets': extraSets,
     if (sideReps.isNotEmpty) 'sideReps': sideReps,
+    if (heartAvg != null) 'heartAvg': heartAvg,
+    if (heartMax != null) 'heartMax': heartMax,
   };
 
   factory WorkoutLog.fromJson(Map<dynamic, dynamic> j) => WorkoutLog(
@@ -541,6 +549,8 @@ class WorkoutLog {
               if (s.value is List) '${s.key}': [for (final v in s.value as List) (v as num).toInt()],
           },
     },
+    heartAvg: (j['heartAvg'] as num?)?.toInt(),
+    heartMax: (j['heartMax'] as num?)?.toInt(),
   );
 
   /// Heaviest weight used for an exercise in this session, in kg.

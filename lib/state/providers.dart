@@ -1359,6 +1359,8 @@ Future<void> logWatchSessions(Ref ref, List<WatchFinished> list) async {
       date: f.date,
       exerciseIds: f.setsDone.keys.toList(),
       minutes: f.minutes,
+      heartAvg: f.heartAvg,
+      heartMax: f.heartMax,
     );
     if (ref.read(activeProfileProvider)?.id == f.person) {
       await ref.read(workoutLogProvider.notifier).add(log);

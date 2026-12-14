@@ -2,6 +2,10 @@
     <uses-feature android:name="android.hardware.type.watch" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Live heart rate during a session: "body sensors" up to Wear OS 5, "heart rate" from Wear OS 6. -->
+    <uses-permission android:name="android.permission.BODY_SENSORS" android:maxSdkVersion="35" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-feature android:name="android.hardware.sensor.heartrate" android:required="false" />
     <application
         android:label="AI Exercise"
         android:name="${applicationName}"

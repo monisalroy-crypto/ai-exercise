@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:watch_connectivity/watch_connectivity.dart';
 
+import 'heart.dart';
 import 'protocol.dart';
 import 'tile.dart';
 import 'workout.dart';
@@ -14,10 +15,11 @@ import 'workout.dart';
 void main() => runApp(const WatchApp());
 
 class WatchApp extends StatelessWidget {
-  const WatchApp({super.key, this.link});
+  const WatchApp({super.key, this.link, this.heart});
 
   /// Replaced in tests.
   final WatchData? link;
+  final HeartSource? heart;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -28,7 +30,7 @@ class WatchApp extends StatelessWidget {
       scaffoldBackgroundColor: Colors.black,
       visualDensity: VisualDensity.compact,
     ),
-    home: HomeScreen(link: link ?? PhoneData()),
+    home: HomeScreen(link: link ?? PhoneData(), heart: heart ?? WatchHeart()),
   );
 }
 
@@ -37,6 +39,9 @@ abstract class WatchData {
   Future<WatchSession?> session();
   Stream<WatchSession?> sessions();
   Future<void> sendFinished(WatchFinished f);
+
+  /// 'rep' or 'tip' from the phone's camera form check, while this app is open.
+  Stream<String> buzzes() => const Stream.empty();
 }
 
 /// The real link to the phone app over the Wear OS data connection.
@@ -67,6 +72,10 @@ class PhoneData implements WatchData {
   Stream<WatchSession?> sessions() => _w.contextStream.map(_parse);
 
   @override
+  Stream<String> buzzes() =>
+      _w.messageStream.map((m) => m['buzz']).where((k) => k == 'rep' || k == 'tip').cast<String>();
+
+  @override
   Future<void> sendFinished(WatchFinished f) async {
     // Keep the last 20, so a session finished while the phone was away still arrives later.
     var list = <Object?>[];
@@ -83,8 +92,9 @@ class PhoneData implements WatchData {
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.link});
+  const HomeScreen({super.key, required this.link, this.heart = const NoHeart()});
   final WatchData link;
+  final HeartSource heart;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -94,6 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
   WatchSession? _session;
   bool _loading = true;
   StreamSubscription<WatchSession?>? _sub;
+  StreamSubscription<String>? _buzzSub;
 
   @override
   void initState() {
@@ -114,11 +125,15 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) setState(() => _session = s);
       });
     } catch (_) {}
+    try {
+      _buzzSub = widget.link.buzzes().listen(buzzFor, onError: (_) {});
+    } catch (_) {}
   }
 
   @override
   void dispose() {
     _sub?.cancel();
+    _buzzSub?.cancel();
     super.dispose();
   }
 
@@ -143,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
           FilledButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => WorkoutScreen(session: s, link: widget.link),
+                builder: (_) => WorkoutScreen(session: s, link: widget.link, heart: widget.heart),
               ),
             ),
             child: const Text('Start'),
@@ -155,9 +170,10 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class WorkoutScreen extends StatefulWidget {
-  const WorkoutScreen({super.key, required this.session, required this.link});
+  const WorkoutScreen({super.key, required this.session, required this.link, this.heart = const NoHeart()});
   final WatchSession session;
   final WatchData link;
+  final HeartSource heart;
 
   @override
   State<WorkoutScreen> createState() => _WorkoutScreenState();
@@ -166,12 +182,18 @@ class WorkoutScreen extends StatefulWidget {
 class _WorkoutScreenState extends State<WorkoutScreen> {
   late final WatchWorkout _w = WatchWorkout(widget.session);
   Timer? _timer;
+  StreamSubscription<int>? _heartSub;
   bool _sent = false;
 
   @override
   void initState() {
     super.initState();
     _keepScreenOn(true);
+    try {
+      _heartSub = widget.heart.readings().listen((b) {
+        if (_w.stage != Stage.finished) _w.heart.add(b);
+      }, onError: (_) {});
+    } catch (_) {}
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_w.tick()) _buzz();
       if (_w.stage == Stage.finished) _finish();
@@ -199,6 +221,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (_sent) return;
     _sent = true;
     _timer?.cancel();
+    _heartSub?.cancel();
     _keepScreenOn(false);
     if (_w.setsDone.isEmpty) return;
     updateTile(widget.session, done: true);
@@ -209,6 +232,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _heartSub?.cancel();
     _keepScreenOn(false);
     super.dispose();
   }
@@ -223,7 +247,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           const Icon(Icons.check_circle, size: 32),
           Text('Well done', style: text.titleMedium),
           Text(
-            w.setsDone.isEmpty ? 'Nothing logged.' : 'Sent to your phone. Any pain? Note it there.',
+            w.setsDone.isEmpty
+                ? 'Nothing logged.'
+                : [
+                    if (heartSummary(w.heart).avg case final a?) 'Average heart rate $a.',
+                    'Sent to your phone. Any pain? Note it there.',
+                  ].join(' '),
             textAlign: TextAlign.center,
             style: text.bodySmall,
           ),
@@ -233,6 +262,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       Stage.rest => Round(
         children: [
           Text('Rest', style: text.labelMedium),
+          ?_heartLine(text),
           Text('${w.remaining}', style: text.displaySmall),
           Text(
             w.isLastSet ? 'Next: ${widget.session.items[w.item + 1].name}' : 'Next: set ${w.set + 1}',
@@ -260,6 +290,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       Stage.exercise => Round(
         children: [
           Text('${w.item + 1} of ${widget.session.items.length}', style: text.labelSmall),
+          ?_heartLine(text),
           Text(w.current.name, textAlign: TextAlign.center, style: text.titleMedium, maxLines: 2),
           Text(w.setLine, textAlign: TextAlign.center, style: text.bodySmall),
           if (w.current.seconds != null)
@@ -270,6 +301,22 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ],
       ),
     };
+  }
+}
+
+/// Small heart-rate line, or null before the first reading.
+extension on _WorkoutScreenState {
+  Widget? _heartLine(TextTheme text) {
+    final b = _w.lastHeart;
+    if (b == null) return null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        const Icon(Icons.favorite, size: 14, color: Colors.redAccent, semanticLabel: 'Heart rate'),
+        Text('$b', style: text.labelMedium),
+      ],
+    );
   }
 }
 
