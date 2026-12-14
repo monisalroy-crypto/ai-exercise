@@ -572,7 +572,7 @@ commits). The last commit of each batch is listed below.
 | 3 | dd1b901 | 1 coming back after a break, 2 automatic weekly backup | done |
 | 4 | 7da6d05 | 3 live heart rate on the watch, 14 watch buzz for camera reps and form tips | done |
 | 5 | cd2b6ee | 4 pelvic floor training, 5 pregnancy and after-birth programmes | done |
-| 6 | - | 18 stick-figure demos for the 11 newest exercises and open book | to do |
+| 6 | b10b7e4 | 18 stick-figure demos for the 11 newest exercises and open book | done |
 | 7 | - | 11 extra ghee/oil/butter, 12 lookups saved for offline, 7 protein by weight and training day | to do |
 | 8 | - | 13 PDF lift and range trends, 8 lifetime timeline, 6 physio check for the camera | to do |
 | 9 | - | 9 brisk-walk beat, 10 balance games for 65+, 22 bed versions of exercises | to do |
