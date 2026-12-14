@@ -569,7 +569,7 @@ commits). The last commit of each batch is listed below.
 |---|---|---|---|
 | 1 | 1798de4 | 17 real-phone test checklist (docs/PHONE-TEST.md) | done |
 | 2 | 63d8c0c | 19 adaptive + themed app icon (phone and watch), 20 one shared phone/watch message file, 21 watch tile | done |
-| 3 | - | 1 coming back after a break, 2 automatic weekly backup | to do |
+| 3 | dd1b901 | 1 coming back after a break, 2 automatic weekly backup | done |
 | 4 | - | 3 live heart rate on the watch, 14 watch buzz for camera reps and form tips | to do |
 | 5 | - | 4 pelvic floor training, 5 pregnancy and after-birth programmes | to do |
 | 6 | - | 18 stick-figure demos for the 11 newest exercises and open book | to do |
