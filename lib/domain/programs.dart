@@ -566,6 +566,29 @@ const programs = <Program>[
     ],
   ),
   Program(
+    id: 'think_and_balance',
+    title: 'Think and balance',
+    blurb:
+        'Balance moves done while you count, name things or recall lists, 3 times a week for 8 weeks. Real life '
+        'asks you to balance and think at once, and a review of 44 trials in older adults found this kind of '
+        'training cut falls more than balance alone (moderate-quality evidence). Always next to a kitchen counter.',
+    forWho: 'Adults over 65, or anyone who wobbles when distracted.',
+    weeks: 8,
+    daysPerWeek: 3,
+    level: 1,
+    sessions: [
+      ProgramSession('Balance and think', [
+        ['march', 'seated_march'],
+        ['dual_stand_count', 'single_leg_stand'],
+        ['dual_march_names', 'march'],
+        ['dual_heel_toe_months', 'heel_toe_walk'],
+        ['sit_to_stand'],
+        ['calf_raise', 'seated_heel_toe_raise'],
+        ['calf_stretch'],
+      ]),
+    ],
+  ),
+  Program(
     id: 'wheelchair',
     title: 'Wheelchair fitness',
     blurb:

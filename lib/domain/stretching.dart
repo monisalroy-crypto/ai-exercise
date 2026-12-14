@@ -179,6 +179,22 @@ const stretchRoutines = <StretchRoutine>[
       ['seated_tummy_brace'],
     ],
   ),
+  StretchRoutine(
+    id: 'in_bed',
+    title: 'Moves in bed',
+    blurb:
+        'Gentle moves lying in bed, about 6 minutes, for days you are ill, recovering or can\'t get up. They keep '
+        'blood moving and joints loose. After an operation, follow your own hospital\'s advice first.',
+    minutes: 6,
+    chains: [
+      ['ankle_pumps'],
+      ['quad_set'],
+      ['bed_glute_squeeze'],
+      ['heel_slide'],
+      ['knee_rolls'],
+      ['bed_arm_raise'],
+    ],
+  ),
 ];
 
 StretchRoutine? stretchRoutineById(String id) => stretchRoutines.where((r) => r.id == id).firstOrNull;

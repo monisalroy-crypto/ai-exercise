@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/location_tracker.dart';
+import '../../core/walk_beat.dart';
 import '../../core/notifications.dart';
 import '../../domain/cardio.dart';
 import '../../domain/models.dart';
@@ -49,6 +50,9 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
   int _part = 0;
   DateTime? _partEnds;
   bool _voiceOn = true;
+  // Steps a minute for the walking click, or null for no click.
+  int? _beat;
+  final _walkBeat = WalkBeat();
   bool _finishing = false;
 
   bool get _free => widget.free != null;
@@ -86,6 +90,7 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
     _ticker?.cancel();
     _gps?.stop();
     _tts.stop();
+    _walkBeat.stop();
     super.dispose();
   }
 
@@ -126,6 +131,7 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
       if (_parts.isNotEmpty) _partEnds = _startedAt!.add(Duration(seconds: _parts.first.seconds));
     });
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
+    if (_kind == CardioKind.walk && _beat != null) _walkBeat.start(_beat!);
     _say(_parts.isNotEmpty ? _parts.first.label : 'Go! Tap finish when you\'re done.');
   }
 
@@ -171,6 +177,7 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
         _pausedAt = DateTime.now();
         _gps?.pause();
         _tts.stop();
+        _walkBeat.stop();
       } else {
         final gap = DateTime.now().difference(_pausedAt!);
         _pausedTotal += gap;
@@ -178,6 +185,7 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
         _pausedAt = null;
         _shownPart = null;
         _gps?.resume();
+        if (_kind == CardioKind.walk && _beat != null) _walkBeat.start(_beat!);
       }
     });
   }
@@ -242,6 +250,7 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
     _ticker?.cancel();
     await _gps?.stop();
     _tts.stop();
+    _walkBeat.stop();
     final minutes = _moving.inMinutes;
     final meters = _gps != null && _gps!.tracker.meters >= 50 ? _gps!.tracker.meters : null;
     final others = ref.read(otherActivityProvider.notifier);
@@ -384,6 +393,29 @@ class _CardioSessionScreenState extends ConsumerState<CardioSessionScreen> {
                 'Talk test: you should be able to talk in short sentences. If you can\'t, slow down. '
                 'The app tells you out loud when to change, so you can put the phone in your pocket.',
               ),
+              if (_kind == CardioKind.walk) ...[
+                const SizedBox(height: 12),
+                Text('Walking beat', style: text.titleMedium),
+                const Text('A steady click to step in time with. 100 steps a minute is a brisk walk for most adults.'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Off'),
+                      selected: _beat == null,
+                      onSelected: (_) => setState(() => _beat = null),
+                    ),
+                    for (final b in walkBeatChoices)
+                      ChoiceChip(
+                        label: Text('$b a minute'),
+                        selected: _beat == b,
+                        onSelected: (_) => setState(() => _beat = b),
+                      ),
+                  ],
+                ),
+              ],
               if (_outdoor && (p?.age ?? 0) >= 13)
                 Text(
                   ref.watch(gpsOnProvider)

@@ -3431,6 +3431,79 @@ const exerciseLibrary = <Exercise>[
     areas: {BodyArea.lowerBack},
   ),
 
+  // ---------- Balance while thinking (dual task; 65+ falls evidence: PMC12743702) ----------
+  Exercise(
+    id: 'dual_stand_count',
+    name: 'One-leg stand, counting back',
+    category: ExerciseCategory.balance,
+    steps: [
+      'Stand next to a kitchen counter, one hand on it if you need.',
+      'Lift one foot. While you balance, count backwards from 100 in threes out loud: 100, 97, 94.',
+      'Put your foot down whenever you wobble. Switch legs.',
+      'Too easy? Let go of the counter, still standing next to it.',
+    ],
+    sets: 2,
+    seconds: 20,
+    traits: {Trait.balanceChallenge},
+    minAge: 8,
+  ),
+  Exercise(
+    id: 'dual_march_names',
+    name: 'March and name things A to Z',
+    category: ExerciseCategory.balance,
+    steps: [
+      'Stand next to a kitchen counter and march on the spot, lifting your knees.',
+      'For each step, say an animal starting with the next letter: ant, bear, cat.',
+      'Stuck on a letter? Skip it and keep marching. Next time try foods or towns.',
+    ],
+    sets: 2,
+    seconds: 45,
+    traits: {Trait.balanceChallenge},
+    minAge: 8,
+  ),
+  Exercise(
+    id: 'dual_heel_toe_months',
+    name: 'Heel-to-toe walk, months backwards',
+    category: ExerciseCategory.balance,
+    steps: [
+      'Walk along a kitchen counter, placing the heel of one foot right in front of the toes of the other.',
+      'As you walk, say the months backwards: December, November, October.',
+      'Hold the counter if you need. Stop and steady yourself whenever you lose your place or your balance.',
+    ],
+    sets: 2,
+    reps: 10,
+    traits: {Trait.balanceChallenge},
+    minAge: 8,
+  ),
+
+  // ---------- In bed (for days you can't get up, after illness or surgery) ----------
+  Exercise(
+    id: 'bed_glute_squeeze',
+    name: 'Bottom squeeze in bed',
+    category: ExerciseCategory.physio,
+    steps: [
+      'Lie on your back in bed with your legs straight.',
+      'Squeeze your bottom muscles together firmly.',
+      'Hold for 5 seconds, then relax fully.',
+    ],
+    reps: 10,
+    areas: {BodyArea.hip},
+    traits: {Trait.lyingOnBack},
+  ),
+  Exercise(
+    id: 'bed_arm_raise',
+    name: 'Arm raise lying in bed',
+    category: ExerciseCategory.mobility,
+    steps: [
+      'Lie on your back in bed. Hold your hands together, or a rolled towel between them.',
+      'Keeping your elbows fairly straight, lift your arms up and back over your head as far as is comfortable.',
+      'Lower them slowly back to your tummy. Stop short of any pain.',
+    ],
+    reps: 10,
+    areas: {BodyArea.shoulder},
+    traits: {Trait.lyingOnBack},
+  ),
+
   // ---------- Balance (12-week programme) ----------
   Exercise(
     id: 'backward_walk',

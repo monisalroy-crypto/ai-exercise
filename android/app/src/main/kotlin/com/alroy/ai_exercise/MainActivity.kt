@@ -19,6 +19,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         GenAiChannel.register(flutterEngine)
+        BeatChannel.register(flutterEngine)
         backupFolder.register(flutterEngine)
         // Text message for the "exercising alone" check. Sent only to the number the person typed, only after
         // they turned the option on and Android's permission was given.
