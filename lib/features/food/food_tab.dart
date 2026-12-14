@@ -95,7 +95,9 @@ class FoodTab extends ConsumerWidget {
               Builder(
                 builder: (context) {
                   final byMeal = proteinByMeal(today);
-                  final aim = proteinPerMealTarget(profile.age);
+                  final aim = proteinPerMealFor(profile);
+                  final training =
+                      isToday && (ref.watch(planProvider)?.forWeekday(DateTime.now().weekday).main.isNotEmpty ?? false);
                   final low = [
                     for (final e in byMeal.entries)
                       if (e.key != 'Snack' && e.value > 0 && e.value < aim) e.key.toLowerCase(),
@@ -104,7 +106,8 @@ class FoodTab extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       'Protein by meal: ${byMeal.entries.map((e) => '${e.key} ${e.value.round()} g').join(' · ')}'
-                      '${low.isEmpty ? '' : '. Try adding some protein to ${low.join(' and ')} (about $aim g a meal helps muscles).'}',
+                      '${low.isEmpty ? '' : '. Try adding some protein to ${low.join(' and ')} (about $aim g a meal helps muscles).'}'
+                      '${training ? ' Workout today: a meal with protein within a few hours after it helps.' : ''}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   );

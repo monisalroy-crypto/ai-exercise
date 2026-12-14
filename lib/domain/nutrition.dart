@@ -260,3 +260,38 @@ NutritionTargets withCalories(NutritionTargets t, AdaptiveCalories a) => Nutriti
   fibreG: (a.target / 1000 * 14).round(),
   note: 'Learned from your food log and weight trend. ${a.reason}',
 );
+
+/// Protein to aim for at a main meal from body weight: about 0.4 g per kg (Schoenfeld and Aragon 2018, J Int Soc
+/// Sports Nutr), at least the age-based amount and at most 40 g. Studies don't support a bigger daily amount on
+/// training days, so training days get a timing tip instead of a bigger number.
+int proteinPerMealFor(Profile p) {
+  final byWeight = (p.weightKg * 0.4).round();
+  final floor = proteinPerMealTarget(p.age);
+  return byWeight.clamp(floor, 40);
+}
+
+/// Extra cooking fat added to a home-cooked dish.
+enum CookingFat { oil, ghee, butter }
+
+String cookingFatLabel(CookingFat f) => switch (f) {
+  CookingFat.oil => 'Oil',
+  CookingFat.ghee => 'Ghee',
+  CookingFat.butter => 'Butter',
+};
+
+/// Grams in a level teaspoon of oil (USDA: 1 tbsp oil = 13.6 g); used for ghee and butter too, as an estimate.
+const cookingFatGramsPerTsp = 4.5;
+
+/// Calories, fat and saturated fat for [tsp] teaspoons, from USDA SR28 values per 100 g: vegetable oil 884 kcal and
+/// 100 g fat (saturated fat depends on the oil, so not counted); ghee (butter oil) 876 kcal, 99.5 g fat, 61.9 g
+/// saturated; butter 717 kcal, 81.1 g fat, 51.4 g saturated.
+({int kcal, double fatG, double? satFatG}) cookingFatFor(CookingFat f, double tsp) {
+  final g = tsp * cookingFatGramsPerTsp;
+  final (kcal, fat, sat) = switch (f) {
+    CookingFat.oil => (884.0, 100.0, null),
+    CookingFat.ghee => (876.0, 99.5, 61.9),
+    CookingFat.butter => (717.0, 81.1, 51.4),
+  };
+  double r(double v) => (v * 10).round() / 10;
+  return (kcal: (kcal * g / 100).round(), fatG: r(fat * g / 100), satFatG: sat == null ? null : r(sat * g / 100));
+}

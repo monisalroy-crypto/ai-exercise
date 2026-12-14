@@ -9,6 +9,8 @@ import 'package:uuid/uuid.dart';
 import '../core/health_service.dart';
 import '../core/storage.dart';
 import '../core/watch_link.dart';
+import '../domain/food_library.dart';
+import '../domain/saved_lookups.dart';
 import '../domain/comeback.dart';
 import '../domain/symptoms.dart';
 import '../domain/watch_protocol.dart';
@@ -1375,3 +1377,16 @@ Future<void> logWatchSessions(Ref ref, List<WatchFinished> list) async {
     await storage.write('watchSeen', keep.length > 200 ? keep.sublist(keep.length - 200) : keep);
   }
 }
+
+/// Foods found online that the person logged, kept for offline use (lib/domain/saved_lookups.dart).
+class SavedLookupsNotifier extends Notifier<List<SavedLookup>> {
+  @override
+  List<SavedLookup> build() => savedLookupsFrom(ref.read(storageProvider).read<List<dynamic>>(savedLookupsKey));
+
+  Future<void> remember(LibraryFood food, {String? barcode}) async {
+    state = rememberLookup(state, food, barcode: barcode);
+    await ref.read(storageProvider).write(savedLookupsKey, savedLookupsToJson(state));
+  }
+}
+
+final savedLookupsProvider = NotifierProvider<SavedLookupsNotifier, List<SavedLookup>>(SavedLookupsNotifier.new);

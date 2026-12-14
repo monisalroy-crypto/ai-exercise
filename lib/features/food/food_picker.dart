@@ -6,6 +6,8 @@ import '../../core/online_food.dart';
 import '../../domain/food_library.dart';
 import '../../domain/micros.dart';
 import '../../domain/models.dart';
+import '../../domain/nutrition.dart';
+import '../../domain/saved_lookups.dart';
 import '../../state/providers.dart';
 import 'barcode_screen.dart';
 import 'food_photo_screen.dart';
@@ -89,7 +91,12 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final results = searchFoods(_q);
+    final saved = searchSaved(ref.watch(savedLookupsProvider), _q);
+    final results = [
+      ...saved,
+      for (final f in searchFoods(_q))
+        if (!saved.any((s) => s.name == f.name)) f,
+    ];
     final full = ref.watch(settingsProvider).fullMacros;
     final avoid = ref.watch(allergiesProvider);
     return DraggableScrollableSheet(
@@ -188,6 +195,7 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
                         title: Text(f.name),
                         subtitle: Text(
                           [
+                            if (saved.contains(f)) 'Looked up before',
                             if (f.altName.isNotEmpty) f.altName,
                             f.serving,
                             if (full) '${f.proteinG.round()} g protein',
@@ -210,11 +218,13 @@ class _PickerSheetState extends ConsumerState<_PickerSheet> {
   }
 }
 
-Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) async {
+Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f, {String? barcode}) async {
   final perGram = f.serving == '100 g';
   final amounts = perGram ? const [0.25, 0.5, 1.0, 1.5, 2.0, 3.0] : const [0.5, 1.0, 1.5, 2.0, 3.0];
   var times = 1.0;
   var meal = _meal(DateTime.now());
+  CookingFat? fat;
+  var fatTsp = 1.0;
   String label(double t) => perGram
       ? '${(t * 100).round()} g'
       : t == 0.5
@@ -271,6 +281,36 @@ Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) as
                 '${(f.kcal * times).round()} kcal · ${(f.proteinG * times).round()} g protein',
                 style: Theme.of(ctx).textTheme.titleMedium,
               ),
+              Text('Cooked with extra oil, ghee or butter?', style: Theme.of(ctx).textTheme.titleSmall),
+              Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('No'),
+                    selected: fat == null,
+                    onSelected: (_) => setState(() => fat = null),
+                  ),
+                  for (final c in CookingFat.values)
+                    ChoiceChip(
+                      label: Text(cookingFatLabel(c)),
+                      selected: fat == c,
+                      onSelected: (_) => setState(() => fat = c),
+                    ),
+                ],
+              ),
+              if (fat case final c?) ...[
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final (t, l) in const [(1.0, '1 tsp'), (2.0, '2 tsp'), (3.0, '1 tbsp')])
+                      ChoiceChip(label: Text(l), selected: fatTsp == t, onSelected: (_) => setState(() => fatTsp = t)),
+                  ],
+                ),
+                Text(
+                  '${cookingFatLabel(c)} adds about ${cookingFatFor(c, fatTsp).kcal} kcal. Saved as its own line.',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
+              ],
               SegmentedButton<String>(
                 segments: const [
                   ButtonSegment(value: 'Breakfast', label: Text('Breakfast')),
@@ -314,6 +354,26 @@ Future<bool> _amountSheet(BuildContext context, WidgetRef ref, LibraryFood f) as
           micros: {for (final e in microsPerServing(f).entries) e.key: e.value * times},
         ),
       );
+  if (fat case final c?) {
+    final x = cookingFatFor(c, fatTsp);
+    final amount = fatTsp == 3 ? '1 tbsp' : '${fatTsp.round()} tsp';
+    await ref
+        .read(foodProvider.notifier)
+        .add(
+          FoodEntry(
+            id: uuid.v4(),
+            date: foodTimeFor(ref.read(foodDayProvider), meal),
+            name: '${cookingFatLabel(c)} in cooking, $amount',
+            calories: x.kcal,
+            fatG: x.fatG,
+            meal: meal,
+            micros: {'satFat': ?x.satFatG},
+          ),
+        );
+  }
+  if (f.source == FoodSource.openFoodFacts || f.source == FoodSource.usdaOnline) {
+    await ref.read(savedLookupsProvider.notifier).remember(f, barcode: barcode);
+  }
   return true;
 }
 
@@ -392,11 +452,13 @@ Future<_ScanOutcome> _scan(BuildContext context, WidgetRef ref) async {
     barrierDismissible: false,
     builder: (_) => const Center(child: CircularProgressIndicator()),
   );
-  final (result, food) = await lookUpBarcode(code);
+  // A product scanned and logged before is on the phone already, so it works without internet.
+  final known = savedForBarcode(ref.read(savedLookupsProvider), code);
+  final (result, food) = known != null ? (LookupResult.found, known) : await lookUpBarcode(code);
   if (!context.mounted) return _ScanOutcome.cancelled;
   Navigator.pop(context); // progress
   if (food != null) {
-    return await _amountSheet(context, ref, food) ? _ScanOutcome.saved : _ScanOutcome.cancelled;
+    return await _amountSheet(context, ref, food, barcode: code) ? _ScanOutcome.saved : _ScanOutcome.cancelled;
   }
   final typeOwn = await showDialog<bool>(
     context: context,
