@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App icon figure: a person with arms raised, kept inside the 66 dp safe zone so every
-     launcher shape (circle, squircle, rounded square) shows all of it. Also used as the
-     monochrome layer for Android 13+ themed icons. -->
+<!-- App icon: a heart outline with a pulse line through it ("Heartbeat", picked by the user
+     in December 2026). The heart sits inside the 66 dp safe zone so every launcher shape
+     shows all of it. Also used as the monochrome layer for Android 13+ themed icons. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,32m-6.5,0a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0" />
-    <path
         android:strokeColor="#FFFFFF"
         android:strokeWidth="6"
+        android:strokeLineJoin="round"
+        android:pathData="M54,78C46,71 30,61 30,47C30,39 36,33 43,33C48,33 52,36 54,40C56,36 60,33 65,33C72,33 78,39 78,47C78,61 62,71 54,78Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.5"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M40,38L54,50L68,38M54,45L54,65M54,65L44,82M54,65L64,82" />
+        android:pathData="M22,56H40L45,47L52,66L59,42L64,56H86" />
 </vector>

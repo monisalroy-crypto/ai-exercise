@@ -75,6 +75,8 @@ with sweaty hands, tired eyes and sometimes pain. Calm, clear and kind beats cle
 - **Sharing:** always show what will be sent before the share sheet opens, with switches to leave parts out.
 - **Empty states:** one sentence on what goes here and one button to add the first item.
 - **Icons:** Material Symbols, outlined style. Every icon-only button has a `tooltip`.
+- **App icon** (phone and watch): a white heart outline with a pulse line on a blue-to-teal gradient (`#2A5BE8` to
+  `#0E8C9C`), picked by the user in December 2026. The white layer doubles as the themed (monochrome) icon.
 - **Images and charts:** every one has a `semanticsLabel` or a text summary next to it.
 - **Finding things:** Today shows only what matters now (safety and check-in cards when due, today's workout, the
   week, the goal, two picks for the person's goal) and ends with a link to **Explore**. Explore (5th tab,
