@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise_library.dart' show exerciseLibrary;
 import '../../domain/explore.dart';
+import '../../domain/micro_workouts.dart';
 import '../../domain/plan_builder.dart' show suitsPerson;
 import '../../domain/stretching.dart';
 import '../../state/providers.dart';
@@ -287,7 +288,10 @@ Future<void> openExploreItem(BuildContext context, WidgetRef ref, ExploreItem i)
         for (final MapEntry(:key, :value) in moves.entries) (value, 'Counts reps and gives tips', '/form-check/$key'),
       ]);
     case ExploreAction.quickMovesSheet:
-      await _choose(context, 'Quick 1-minute moves', 'Busy day? Tap one. Even a minute counts.', [
+      final p = ref.read(activeProfileProvider);
+      await _choose(context, 'Quick 1 and 2 minute moves', 'Busy day? Tap one. Even a minute counts.', [
+        for (final w in microWorkouts)
+          if (p == null || microFits(w, suitsPerson(p))) (w.title, w.blurb, '/micro/${w.id}'),
         for (final s in snacks) (s.title, s.how, '/snack/${s.id}'),
       ]);
   }

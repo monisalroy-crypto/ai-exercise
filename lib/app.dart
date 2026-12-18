@@ -48,6 +48,9 @@ import 'features/export/spreadsheet_screen.dart';
 import 'domain/kids_games.dart';
 import 'features/kids/kids_games_screen.dart';
 import 'features/week_story/week_story_screen.dart';
+import 'domain/micro_workouts.dart';
+import 'features/scroll_swap/micro_workout_screen.dart';
+import 'features/scroll_swap/scroll_swap_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -62,6 +65,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final exercising =
           loc.startsWith('/workout') ||
           loc.startsWith('/snack') ||
+          loc.startsWith('/micro') ||
           loc.startsWith('/form-check') ||
           loc.startsWith('/cardio/session');
       if (exercising && (ref.read(planProvider)?.blocked ?? false)) return '/';
@@ -127,6 +131,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/snack/:id',
         builder: (_, s) => SnackScreen(snack: snacks.firstWhere((x) => x.id == s.pathParameters['id'])),
       ),
+      GoRoute(
+        path: '/micro/:id',
+        builder: (_, s) => MicroWorkoutScreen(
+          workout: microWorkoutById(s.pathParameters['id'] ?? '') ?? microWorkouts[1],
+          from: s.uri.queryParameters['from'],
+        ),
+      ),
+      GoRoute(path: '/scroll-swap', builder: (_, _) => const ScrollSwapScreen()),
       GoRoute(path: '/reports', builder: (_, _) => const ReportsScreen()),
       GoRoute(path: '/history', builder: (_, _) => const HistoryScreen()),
       GoRoute(path: '/timeline', builder: (_, _) => const TimelineScreen()),

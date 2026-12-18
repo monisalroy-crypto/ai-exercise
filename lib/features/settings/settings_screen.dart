@@ -225,6 +225,13 @@ class SettingsScreen extends ConsumerWidget {
                 await syncReminder(ref);
               },
             ),
+          ListTile(
+            leading: const Icon(Icons.swap_horiz),
+            title: const Text('Swap scrolling for moves'),
+            subtitle: const Text('Scroll-break nudge and reminders at the times you usually pick up your phone'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/scroll-swap'),
+          ),
           const _Header('Watch and Health Connect'),
           if (active != null && active.age < healthConnectMinAge)
             const ListTile(
@@ -528,7 +535,6 @@ class _PowerSwitchState extends ConsumerState<_PowerSwitch> {
     );
   }
 }
-
 
 /// The person's look: picked from their age unless they choose one (DESIGN.md section 2).
 class _LookPicker extends ConsumerWidget {

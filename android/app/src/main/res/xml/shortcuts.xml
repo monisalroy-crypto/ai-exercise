@@ -36,4 +36,16 @@
             android:targetClass="com.alroy.ai_exercise.MainActivity"
             android:data="aiexercise://open/breathe" />
     </shortcut>
+    <shortcut
+        android:shortcutId="move"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_move_short"
+        android:shortcutLongLabel="@string/shortcut_move_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.alroy.ai_exercise"
+            android:targetClass="com.alroy.ai_exercise.MainActivity"
+            android:data="aiexercise://open/micro/two_min" />
+    </shortcut>
 </shortcuts>

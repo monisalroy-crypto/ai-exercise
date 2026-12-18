@@ -472,6 +472,29 @@ Still open:
 - Pop-up panels and the camera form check aren't in the automatic check yet; they were fixed by reading the code.
 - Not yet checked on a real phone with TalkBack.
 
+## Swap scrolling for moves, 18 December 2026
+
+The user picked 3 of 7 ideas (1, 4 and 5) for swapping phone scrolling for movement:
+
+- **Scroll-break nudge** (idea 1). Opt-in. With "Usage access" on, a check every 15 minutes (WorkManager,
+  `ScrollNudge.kt`) sees whether social, video or news apps (or the person's own list) were on screen for 80% of the
+  chosen time (10 to 60 minutes) and one is open now. Then one kind notification offers the 2-minute move or sofa moves.
+  At most 1 to 5 a day, 45 minutes or more apart, never in quiet time, off while workouts are on hold. Only settings and
+  the last nudge time are saved; nothing leaves the phone. Needs `PACKAGE_USAGE_STATS` and `QUERY_ALL_PACKAGES`
+  (fine for a sideloaded app; Google Play would need a declaration for the second one).
+- **One-tap micro workouts** (idea 4). Five 60 to 120 second timed routines (`lib/domain/micro_workouts.dart`): 1-minute
+  wake-up, 2-minute body boost, 2-minute sofa moves, 1-minute phone-neck fix, 90-second in-bed stretch. Each move picks
+  the first option that suits the person, so seated-only people get chair versions. Started from Today, Explore, a new
+  home-screen widget (1 min / 2 min / Sofa), a "2-minute move" Quick Settings tile (reachable from the lock screen) and
+  an app shortcut. Android phones have no lock-screen widgets for other apps, so the tile and the nudge notification are
+  the lock-screen route.
+- **Trigger swaps** (idea 5). "Swap moments": the person turns on the times they usually scroll (waking in bed, lunch,
+  home on the sofa, after dinner, in bed at night) and can change each time. A daily reminder then offers a move that
+  needs no getting up; tapping it opens that move. Quick moves started from a nudge, reminder, widget or tile count as
+  "scroll swaps this week".
+
+Screen: Explore or Settings > "Swap scrolling for moves". Phone checks: `docs/PHONE-TEST.md` section 12.
+
 ## Honest limits
 
 - Body type from photos is an estimate; it cannot measure body fat accurately.

@@ -21,6 +21,7 @@ class MainActivity : FlutterFragmentActivity() {
         GenAiChannel.register(flutterEngine)
         BeatChannel.register(flutterEngine)
         backupFolder.register(flutterEngine)
+        ScrollNudge.register(flutterEngine, this)
         // Text message for the "exercising alone" check. Sent only to the number the person typed, only after
         // they turned the option on and Android's permission was given.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ai_exercise/sms").setMethodCallHandler { call, result ->
