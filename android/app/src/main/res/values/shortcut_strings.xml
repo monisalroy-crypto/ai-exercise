@@ -9,4 +9,13 @@
     <string name="shortcut_breathe_long">Slow breathing, 2 minutes</string>
     <string name="today_widget_description">Today\'s session and your week</string>
     <string name="today_widget_label">AI Exercise today</string>
+    <string name="shortcut_move_short">2-min move</string>
+    <string name="shortcut_move_long">2-minute body boost</string>
+    <string name="tile_quick_move">2-minute move</string>
+    <string name="quick_widget_label">AI Exercise quick move</string>
+    <string name="quick_widget_description">One tap starts a 1 or 2 minute move</string>
+    <string name="quick_widget_title">Swap a scroll for a move</string>
+    <string name="quick_widget_one">1 min</string>
+    <string name="quick_widget_two">2 min</string>
+    <string name="quick_widget_sofa">Sofa</string>
 </resources>

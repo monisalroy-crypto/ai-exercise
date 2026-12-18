@@ -131,3 +131,17 @@ Sections are in order of how much could go wrong, highest first.
 | 11.17 | Tap Explore (bottom right). Type "knee", then "doctor". | Every feature in groups. Searching shows physio and pain items for "knee", and reports for "doctor". |
 | 11.18 | Settings > Display > Look: try Kids, Standard, Easy to read, then Match my age. | Kids: yellow Start button and rounder shapes. Easy to read: bigger text, deep blue card, stronger edges. Match my age picks from the profile's age. |
 | 11.19 | On a child's profile (under 13) open Explore. | Camera games are at the top; coach mode, body progress and fasting are not shown. |
+
+## 12. Swap scrolling for moves
+
+| # | Try this | What should happen |
+|---|---|---|
+| 12.1 | Today > "Quick 1 and 2 minute moves" > "2-minute body boost" > Start. Don't touch the phone. | Six moves, 20 seconds each, move on by themselves with a buzz and a voice cue. "Done!" at the end, and it shows in your activity. |
+| 12.2 | Touch and hold the home screen > Widgets > AI Exercise > "Swap a scroll for a move". Tap 1 min, 2 min and Sofa. | Each button opens its quick move straight away. With a profile PIN, it asks for the PIN first. |
+| 12.3 | Swipe down twice > pencil > drag "2-minute move" into your tiles. Lock the phone, swipe down and tap it. | After unlocking, the 2-minute move opens. |
+| 12.4 | Touch and hold the AI Exercise icon. | A "2-min move" shortcut is in the list and opens the move. |
+| 12.5 | Explore > "Swap scrolling for moves" > turn on "Nudge me after long scrolling". Pick 10 min. | It asks for notifications, then explains "Usage access" and opens the phone page. Turn it on for AI Exercise and go back: the warning goes away. |
+| 12.6 | With the nudge on at 10 min, scroll Instagram, YouTube or TikTok nonstop for about 25 minutes. | One "Time for a 2-minute move?" notification within 10 to 25 minutes. Its buttons open the 2-minute move or the sofa moves. No second nudge for 45 minutes. **Not tried on a real phone yet.** |
+| 12.7 | "Which apps count": untick one app you scrolled in 12.6 and scroll it again. | No nudge for that app. "Use automatic" goes back to social, video and news apps. |
+| 12.8 | Swap moments: turn on "After dinner" and change its time to 2 minutes from now. | At that time a "Swap a scroll for a move?" reminder comes. Tapping it opens the sofa moves. Finishing adds to "scroll swaps this week". |
+| 12.9 | Quiet time: set it to cover now, with the nudge on. | No nudges during quiet time. |

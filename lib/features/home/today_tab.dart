@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../kids/pet_card.dart';
 import '../../domain/cardio.dart';
+import '../../domain/micro_workouts.dart';
 import '../../domain/models.dart';
 import '../../domain/readiness.dart';
 import '../../domain/reminders.dart';
@@ -341,14 +342,22 @@ class TodayTab extends ConsumerWidget {
           ?switch (c) {
             HomeCard.quickMoves => _ActionCard(
               icon: Icons.bolt_outlined,
-              title: 'Quick 1-minute moves',
-              subtitle: 'Busy day? Tap one. Even a minute counts.',
+              title: 'Quick 1 and 2 minute moves',
+              subtitle: 'Busy day, or about to scroll? Tap one. Even a minute counts.',
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  for (final w in microWorkouts)
+                    if (w.id != 'bed' && microFits(w, suitsPerson(profile)))
+                      ActionChip(label: Text(w.title), onPressed: () => context.push('/micro/${w.id}')),
                   for (final s in snacks)
                     ActionChip(label: Text(s.title), onPressed: () => context.push('/snack/${s.id}')),
+                  ActionChip(
+                    avatar: const Icon(Icons.swap_horiz),
+                    label: const Text('Swap scrolling for moves'),
+                    onPressed: () => context.push('/scroll-swap'),
+                  ),
                 ],
               ),
             ),

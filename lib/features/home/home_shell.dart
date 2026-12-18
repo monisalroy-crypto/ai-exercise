@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auto_backup.dart';
+import '../../app.dart';
 import '../../core/home_widget_sync.dart';
+import '../../core/notifications.dart';
+import '../../state/scroll_swap_provider.dart';
 import '../../state/providers.dart';
 import '../../state/reminder_sync.dart';
 import '../explore/explore_tab.dart';
@@ -46,6 +49,13 @@ final _widgetLinesProvider = Provider(
 class _HomeShellState extends ConsumerState<HomeShell> {
   static const _titles = ['Today', 'My plan', 'Food', 'Progress', 'Explore'];
 
+  /// Swap-moment reminders open their quick move when tapped. A profile PIN still applies (see the router).
+  Future<void> _listenForNotificationTaps() async {
+    final router = ref.read(routerProvider);
+    final first = await Reminders.instance.listenForTaps(router.push);
+    if (first != null && mounted) router.push(first);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +66,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       if (ref.read(settingsProvider).remindersOn) syncReminder(ref);
       syncHomeWidget(ref.read(_widgetLinesProvider));
       AutoBackup(ref.read(storageProvider)).runIfDue();
+      ref.read(scrollSwapProvider.notifier).sync();
+      _listenForNotificationTaps();
     });
   }
 

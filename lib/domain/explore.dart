@@ -92,11 +92,19 @@ const exploreItems = <ExploreItem>[
   ),
   ExploreItem(
     id: 'quick',
-    title: 'Quick 1-minute moves',
+    title: 'Quick 1 and 2 minute moves',
     subtitle: 'Busy day? Even a minute counts',
     group: ExploreGroup.workouts,
     action: ExploreAction.quickMovesSheet,
-    words: 'snack quick short minute busy stairs desk',
+    words: 'snack quick short minute busy stairs desk micro sofa neck bed',
+  ),
+  ExploreItem(
+    id: 'scroll_swap',
+    title: 'Swap scrolling for moves',
+    subtitle: 'A nudge after long scrolling, and reminders at your phone times',
+    group: ExploreGroup.workouts,
+    route: '/scroll-swap',
+    words: 'phone screen time social media scroll habit nudge widget tiktok instagram youtube',
   ),
   ExploreItem(
     id: 'camera',

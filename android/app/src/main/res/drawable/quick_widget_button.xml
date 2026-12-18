@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clear blue (#1E4FD8, the app's seed colour) button on the quick-move widget. White text on it is 6.9:1. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF1E4FD8" />
+    <corners android:radius="18dp" />
+</shape>

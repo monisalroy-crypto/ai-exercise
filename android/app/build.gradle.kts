@@ -81,4 +81,6 @@ dependencies {
     // On-device Gemini Nano for "your week in plain words" (no network, supported phones only).
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Scroll-break nudge: a light check every 15 minutes, only while the person has it on.
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
 }

@@ -15,6 +15,21 @@ class Reminders {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
+  /// Opens a screen when a notification that carries a route (such as a swap-moment reminder) is tapped.
+  void Function(String route)? onOpenRoute;
+
+  /// Starts listening for notification taps, and returns the route of the notification that opened the app, if any.
+  Future<String?> listenForTaps(void Function(String route) open) async {
+    onOpenRoute = open;
+    if (!await _init()) return null;
+    try {
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      final route = launch?.notificationResponse?.payload;
+      if ((launch?.didNotificationLaunchApp ?? false) && route != null && route.startsWith('/')) return route;
+    } catch (_) {}
+    return null;
+  }
+
   Future<bool> _init() async {
     if (_ready) return true;
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
@@ -29,6 +44,10 @@ class Reminders {
       }
       await _plugin.initialize(
         settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+        onDidReceiveNotificationResponse: (r) {
+          final route = r.payload;
+          if (route != null && route.startsWith('/')) onOpenRoute?.call(route);
+        },
       );
       _ready = true;
     } catch (e) {
@@ -224,5 +243,45 @@ class Reminders {
     try {
       await _plugin.cancel(id: id);
     } catch (_) {}
+  }
+
+  /// A daily "swap a scroll for a move" reminder at [hour]:[minute]. Tapping it opens [route].
+  Future<void> scheduleMoment({
+    required int id,
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+    required String route,
+  }) async {
+    if (!await _init()) return;
+    try {
+      await _plugin.cancel(id: id);
+      final now = tz.TZDateTime.now(tz.local);
+      var at = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+      if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
+      await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        payload: route,
+        scheduledDate: at,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'swap_moments',
+            'Swap moments',
+            channelDescription: 'A move you can do where you are, at the times you usually pick up your phone',
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+            category: AndroidNotificationCategory.reminder,
+            visibility: NotificationVisibility.public,
+          ),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (e) {
+      debugPrint('Could not schedule swap moment: $e');
+    }
   }
 }

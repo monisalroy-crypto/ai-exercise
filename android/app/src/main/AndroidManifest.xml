@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Only for the opt-in "exercising alone" check: texts the emergency contact the person typed. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
@@ -8,6 +9,12 @@
     <!-- Voice commands in workouts (opt-in, recognised on the phone). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Only for the opt-in scroll-break nudge: which app is on screen, read on the phone, never saved or sent.
+         The person turns it on in phone Settings > Usage access. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- Lets the scroll-break nudge see each app's category (social, video) and show app names in its list.
+         Sideloaded app; Google Play would need a declaration for this. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
     <!-- Distance for walks, runs and rides (opt-in, only while a session is going, never uploaded). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -85,6 +92,27 @@
             </intent-filter>
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="false" />
         </service>
+        <service
+            android:name=".QuickMoveTileService"
+            android:exported="true"
+            android:label="@string/tile_quick_move"
+            android:icon="@drawable/ic_quick_move"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="false" />
+        </service>
+        <!-- Home-screen widget: one tap starts a 1 or 2 minute move. -->
+        <receiver
+            android:name=".QuickMoveWidgetProvider"
+            android:exported="true"
+            android:label="@string/quick_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_move_widget_info" />
+        </receiver>
         <!-- Home-screen widget: today's session and the week so far. -->
         <receiver
             android:name=".TodayWidgetProvider"
